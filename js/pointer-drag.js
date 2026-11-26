@@ -6,6 +6,7 @@
     root.removeEventListener('pointermove', gesture.onPointerMove);
     root.removeEventListener('pointerup', gesture.onPointerUp);
     root.removeEventListener('pointercancel', gesture.onPointerCancel);
+    root.removeEventListener('lostpointercapture', gesture.onPointerCancel);
     if (typeof gesture.target.releasePointerCapture === 'function') {
       try {
         gesture.target.releasePointerCapture(gesture.pointerId);
@@ -39,7 +40,12 @@
       const gesture = { target, pointerId, handlers };
 
       gesture.onPointerMove = (moveEvent) => {
-        if (moveEvent.pointerId !== pointerId || !handlers.onMove) return;
+        if (moveEvent.pointerId !== pointerId) return;
+        if (moveEvent.buttons === 0) {
+          gesture.onPointerCancel(moveEvent);
+          return;
+        }
+        if (!handlers.onMove) return;
         handlers.onMove(moveEvent, { dx: moveEvent.clientX - startX, dy: moveEvent.clientY - startY });
       };
       gesture.onPointerUp = (upEvent) => {
@@ -57,6 +63,7 @@
       root.addEventListener('pointermove', gesture.onPointerMove);
       root.addEventListener('pointerup', gesture.onPointerUp);
       root.addEventListener('pointercancel', gesture.onPointerCancel);
+      root.addEventListener('lostpointercapture', gesture.onPointerCancel);
       if (typeof target.setPointerCapture === 'function') {
         try {
           target.setPointerCapture(pointerId);

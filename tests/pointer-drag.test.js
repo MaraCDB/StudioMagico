@@ -103,4 +103,43 @@ describe('PointerDrag', () => {
     expect(target.setPointerCapture).toHaveBeenCalledWith(7);
     expect(target.releasePointerCapture).toHaveBeenCalledWith(7);
   });
+
+  test('lost pointer capture cancels the gesture', () => {
+    firePointer(target, 'pointerdown', { clientX: 10, clientY: 10 });
+    firePointer(target, 'lostpointercapture');
+    expect(handlers.onCancel).toHaveBeenCalledTimes(1);
+    expect(handlers.onEnd).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+
+  test('lost pointer capture of another pointer is ignored', () => {
+    firePointer(target, 'pointerdown', { pointerId: 1 });
+    firePointer(target, 'lostpointercapture', { pointerId: 2 });
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(true);
+  });
+
+  test('pointermove without pressed buttons cancels the gesture', () => {
+    firePointer(target, 'pointerdown', { clientX: 10, clientY: 10 });
+    firePointer(window, 'pointermove', { clientX: 40, clientY: 25, buttons: 0 });
+    expect(handlers.onCancel).toHaveBeenCalledTimes(1);
+    expect(handlers.onMove).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+
+  test('a new gesture starts after a lost pointerup', () => {
+    firePointer(target, 'pointerdown', { clientX: 10, clientY: 10 });
+    firePointer(window, 'pointermove', { buttons: 0 });
+    firePointer(target, 'pointerdown', { clientX: 20, clientY: 20 });
+    expect(handlers.onStart).toHaveBeenCalledTimes(2);
+    expect(window.PointerDrag.isActive()).toBe(true);
+  });
+
+  test('releasing the gesture does not fire cancel on later lost capture', () => {
+    firePointer(target, 'pointerdown');
+    firePointer(target, 'pointerup');
+    firePointer(target, 'lostpointercapture');
+    expect(handlers.onEnd).toHaveBeenCalledTimes(1);
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+  });
 });
