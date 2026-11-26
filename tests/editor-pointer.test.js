@@ -242,4 +242,56 @@ describe('editor pointer gestures', () => {
     expect(down.defaultPrevented).toBe(false);
     expect(window.PointerDrag.isActive()).toBe(false);
   });
+
+  test('pressing a photo ends text editing and saves the text', () => {
+    const { window, canvas } = app;
+    window.editor.addTextElement(20, 20);
+    const data = window.APP_STATE.textElements[0];
+    const textEl = canvas.querySelector('.text-el');
+    const content = textEl.querySelector('.text-content');
+    content.tabIndex = 0;
+    window.editor.addPhoto(photoSource, 1);
+    window.editor.startEditingTextElement(data.id);
+    content.textContent = 'hello';
+    expect(window.document.activeElement).toBe(content);
+    const photoEl = canvas.querySelector('.photo-el');
+    firePointer(photoEl, 'pointerdown', { clientX: 350, clientY: 233 });
+    expect(window.document.activeElement).not.toBe(content);
+    expect(textEl.classList.contains('editing')).toBe(false);
+    expect(data.testo).toBe('hello');
+  });
+
+  test('pressing a shape ends text editing and saves the text', () => {
+    const { window, canvas } = app;
+    window.editor.addTextElement(20, 20);
+    const data = window.APP_STATE.textElements[0];
+    const textEl = canvas.querySelector('.text-el');
+    const content = textEl.querySelector('.text-content');
+    content.tabIndex = 0;
+    window.editor.addShape('cerchio');
+    window.editor.startEditingTextElement(data.id);
+    content.textContent = 'hello';
+    expect(window.document.activeElement).toBe(content);
+    const shapeEl = canvas.querySelector('.shape-el');
+    firePointer(shapeEl, 'pointerdown', { clientX: 350, clientY: 233 });
+    expect(window.document.activeElement).not.toBe(content);
+    expect(textEl.classList.contains('editing')).toBe(false);
+    expect(data.testo).toBe('hello');
+  });
+
+  test('a single click on a non-editing text does not focus or edit it', () => {
+    const { window, canvas } = app;
+    window.editor.addTextElement(20, 20);
+    const textEl = canvas.querySelector('.text-el');
+    const content = textEl.querySelector('.text-content');
+    content.tabIndex = 0;
+    window.editor.deselectAllTextElements();
+    firePointer(textEl, 'pointerdown', { clientX: 100, clientY: 100 });
+    content.focus();
+    firePointer(textEl, 'pointerup');
+    content.click();
+    expect(window.document.activeElement).not.toBe(content);
+    expect(textEl.classList.contains('editing')).toBe(false);
+    expect(textEl.classList.contains('selected')).toBe(true);
+  });
 });

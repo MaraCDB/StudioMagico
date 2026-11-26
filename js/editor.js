@@ -996,6 +996,7 @@ window.editor = {
           return false;
         }
         event.stopPropagation();
+        this._blurActiveTextContent();
         this._selectPhoto(data.id);
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
@@ -1293,6 +1294,7 @@ window.editor = {
           return false;
         }
         event.stopPropagation();
+        this._blurActiveTextContent();
         this._selectShape(data.id);
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
@@ -1543,6 +1545,16 @@ window.editor = {
   },
 
   /**
+   * Blurs the focused text content, which ends its editing and saves its text.
+   * Pointer down on photos and shapes is cancelled, so the browser no longer does it.
+   * @private
+   */
+  _blurActiveTextContent() {
+    const active = document.activeElement;
+    if (active && active.classList.contains('text-content')) active.blur();
+  },
+
+  /**
    * Entra in modalità editing per un elemento testo
    * (lo seleziona, aggiunge classe .editing, mette focus
    * sul contenteditable con cursore alla fine).
@@ -1621,6 +1633,10 @@ window.editor = {
       if (!el.classList.contains('editing')) {
         e.preventDefault();
       }
+    });
+
+    content.addEventListener('focus', () => {
+      if (!el.classList.contains('editing')) content.blur();
     });
 
     content.addEventListener('input', () => {
