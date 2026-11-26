@@ -1,0 +1,245 @@
+const { loadApp } = require('./helpers/load-app');
+const { firePointer } = require('./helpers/pointer');
+
+const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
+const photoSource = 'data:image/png;base64,AAAA';
+
+function openEditor() {
+  const app = loadApp();
+  const { window } = app;
+  window.scrollTo = () => {};
+  window.APP_STATE.tipo = 'biglietto';
+  window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+  window.editor.init();
+  const canvas = window.document.getElementById('card-canvas');
+  canvas.getBoundingClientRect = () => canvasRect;
+  return { ...app, canvas };
+}
+
+function stubRect(element, rect) {
+  element.getBoundingClientRect = () => ({
+    ...rect,
+    right: rect.left + rect.width,
+    bottom: rect.top + rect.height,
+  });
+}
+
+describe('editor pointer gestures', () => {
+  let app;
+
+  beforeEach(() => {
+    app = openEditor();
+  });
+
+  afterEach(() => {
+    app.window.PointerDrag.cancelActive();
+  });
+
+  test('sticker follows touch drag', () => {
+    const { window, canvas } = app;
+    window.editor.addSticker('A');
+    const data = window.APP_STATE.stickers[0];
+    data.x = 50;
+    const el = canvas.querySelector('.sticker-el');
+    const down = firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
+    expect(down.defaultPrevented).toBe(true);
+    expect(el.classList.contains('dragging')).toBe(true);
+    firePointer(el, 'pointermove', { clientX: 420, clientY: 233 });
+    expect(data.x).toBeCloseTo(60, 5);
+    expect(el.style.left).toBe(data.x + '%');
+    firePointer(el, 'pointerup', { clientX: 420, clientY: 233 });
+    expect(el.classList.contains('dragging')).toBe(false);
+    expect(data.x).toBeCloseTo(60, 5);
+  });
+
+  test('sticker drag is clamped to the canvas', () => {
+    const { window, canvas } = app;
+    window.editor.addSticker('A');
+    const data = window.APP_STATE.stickers[0];
+    const el = canvas.querySelector('.sticker-el');
+    firePointer(el, 'pointerdown', { clientX: 0, clientY: 0 });
+    firePointer(el, 'pointermove', { clientX: -5000, clientY: -5000 });
+    expect(data.x).toBe(0);
+    expect(data.y).toBe(0);
+    firePointer(el, 'pointerup');
+  });
+
+  test('pointercancel restores start state', () => {
+    const { window, canvas } = app;
+    window.editor.addSticker('A');
+    const data = window.APP_STATE.stickers[0];
+    data.x = 50;
+    const el = canvas.querySelector('.sticker-el');
+    firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
+    firePointer(el, 'pointermove', { clientX: 420, clientY: 233 });
+    expect(data.x).not.toBe(50);
+    firePointer(el, 'pointercancel');
+    expect(data.x).toBe(50);
+    expect(el.style.left).toBe('50%');
+    expect(el.classList.contains('dragging')).toBe(false);
+  });
+
+  test('remove button pointerdown does not start a sticker drag', () => {
+    const { window, canvas } = app;
+    window.editor.addSticker('A');
+    const el = canvas.querySelector('.sticker-el');
+    firePointer(el.querySelector('.remove-btn'), 'pointerdown');
+    expect(el.classList.contains('dragging')).toBe(false);
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+
+  test('text element follows mouse drag', () => {
+    const { window, canvas } = app;
+    window.editor.addTextElement(20, 20);
+    const data = window.APP_STATE.textElements[0];
+    const el = canvas.querySelector('.text-el');
+    firePointer(el, 'pointerdown', { clientX: 100, clientY: 100, pointerType: 'mouse' });
+    firePointer(el, 'pointermove', { clientX: 170, clientY: 100, pointerType: 'mouse' });
+    expect(data.x).toBeCloseTo(30, 5);
+    expect(data.y).toBeCloseTo(20, 5);
+    firePointer(el, 'pointerup', { pointerType: 'mouse' });
+    expect(el.classList.contains('dragging')).toBe(false);
+  });
+
+  test('editing text element is not dragged', () => {
+    const { window, canvas } = app;
+    window.editor.addTextElement(20, 20);
+    const data = window.APP_STATE.textElements[0];
+    const el = canvas.querySelector('.text-el');
+    el.classList.add('editing');
+    const down = firePointer(el, 'pointerdown', { clientX: 100, clientY: 100 });
+    firePointer(el, 'pointermove', { clientX: 170, clientY: 100 });
+    expect(down.defaultPrevented).toBe(false);
+    expect(data.x).toBe(20);
+    expect(data.y).toBe(20);
+  });
+
+  test('text drag cancel restores position', () => {
+    const { window, canvas } = app;
+    window.editor.addTextElement(20, 20);
+    const data = window.APP_STATE.textElements[0];
+    const el = canvas.querySelector('.text-el');
+    firePointer(el, 'pointerdown', { clientX: 100, clientY: 100 });
+    firePointer(el, 'pointermove', { clientX: 170, clientY: 100 });
+    firePointer(el, 'pointercancel');
+    expect(data.x).toBe(20);
+    expect(el.style.left).toBe('20%');
+    expect(el.classList.contains('dragging')).toBe(false);
+  });
+
+  test('photo drag moves the center and selects the photo', () => {
+    const { window, canvas } = app;
+    window.editor.addPhoto(photoSource, 1);
+    const data = window.APP_STATE.photos[0];
+    const el = canvas.querySelector('.photo-el');
+    window.APP_STATE.selectedPhotoId = null;
+    firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
+    expect(window.APP_STATE.selectedPhotoId).toBe(data.id);
+    firePointer(el, 'pointermove', { clientX: 420, clientY: 233 });
+    expect(data.xPct).toBeCloseTo(60, 5);
+    expect(data.yPct).toBe(50);
+    const snapshotsBefore = window.APP_STATE.undoStack.length;
+    firePointer(el, 'pointerup');
+    expect(window.APP_STATE.undoStack.length).toBe(snapshotsBefore + 1);
+  });
+
+  test('photo resize via handle works with touch', () => {
+    const { window, canvas } = app;
+    window.editor.addPhoto(photoSource, 1);
+    const data = window.APP_STATE.photos[0];
+    const el = canvas.querySelector('.photo-el');
+    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
+    const handle = el.querySelector('.photo-handle-br');
+    const widthBefore = data.widthPct;
+    firePointer(handle, 'pointerdown', { clientX: 400, clientY: 250, pointerType: 'touch' });
+    firePointer(handle, 'pointermove', { clientX: 450, clientY: 250, pointerType: 'touch' });
+    expect(data.widthPct).toBeCloseTo(widthBefore * 2, 5);
+    firePointer(handle, 'pointerup', { pointerType: 'touch' });
+  });
+
+  test('photo resize cancel restores width', () => {
+    const { window, canvas } = app;
+    window.editor.addPhoto(photoSource, 1);
+    const data = window.APP_STATE.photos[0];
+    const el = canvas.querySelector('.photo-el');
+    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
+    const handle = el.querySelector('.photo-handle-br');
+    const widthBefore = data.widthPct;
+    firePointer(handle, 'pointerdown', { clientX: 400, clientY: 250 });
+    firePointer(handle, 'pointermove', { clientX: 450, clientY: 250 });
+    firePointer(handle, 'pointercancel');
+    expect(data.widthPct).toBe(widthBefore);
+    expect(el.style.width).toBe(widthBefore + '%');
+  });
+
+  test('photo rotate follows the pointer angle and cancel restores it', () => {
+    const { window, canvas } = app;
+    window.editor.addPhoto(photoSource, 1);
+    const data = window.APP_STATE.photos[0];
+    const el = canvas.querySelector('.photo-el');
+    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
+    const handle = el.querySelector('.photo-rotate-handle');
+    firePointer(handle, 'pointerdown', { clientX: 350, clientY: 150 });
+    firePointer(handle, 'pointermove', { clientX: 400, clientY: 250 });
+    expect(data.rotation).toBeCloseTo(90, 5);
+    firePointer(handle, 'pointercancel');
+    expect(data.rotation).toBe(0);
+  });
+
+  test('photo delete button pointerdown does not start a photo drag', () => {
+    const { window, canvas } = app;
+    window.editor.addPhoto(photoSource, 1);
+    const el = canvas.querySelector('.photo-el');
+    firePointer(el.querySelector('.photo-delete-btn'), 'pointerdown');
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+
+  test('shape drag, resize and rotate work with pointer events', () => {
+    const { window, canvas } = app;
+    window.editor.addShape('cerchio');
+    const data = window.APP_STATE.shapes[0];
+    const el = canvas.querySelector('.shape-el');
+    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
+
+    firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
+    firePointer(el, 'pointermove', { clientX: 420, clientY: 233 });
+    firePointer(el, 'pointerup');
+    expect(data.xPct).toBeCloseTo(60, 5);
+
+    const resizeHandle = el.querySelector('.shape-handle-br');
+    const widthBefore = data.widthPct;
+    firePointer(resizeHandle, 'pointerdown', { clientX: 400, clientY: 250 });
+    firePointer(resizeHandle, 'pointermove', { clientX: 450, clientY: 250 });
+    firePointer(resizeHandle, 'pointerup');
+    expect(data.widthPct).toBeCloseTo(widthBefore * 2, 5);
+
+    const rotateHandle = el.querySelector('.shape-rotate-handle');
+    firePointer(rotateHandle, 'pointerdown', { clientX: 350, clientY: 150 });
+    firePointer(rotateHandle, 'pointermove', { clientX: 400, clientY: 250 });
+    firePointer(rotateHandle, 'pointerup');
+    expect(data.rotation).toBeCloseTo(90, 5);
+  });
+
+  test('shape drag cancel restores position', () => {
+    const { window, canvas } = app;
+    window.editor.addShape('cerchio');
+    const data = window.APP_STATE.shapes[0];
+    const el = canvas.querySelector('.shape-el');
+    firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
+    firePointer(el, 'pointermove', { clientX: 420, clientY: 233 });
+    firePointer(el, 'pointercancel');
+    expect(data.xPct).toBe(50);
+    expect(el.style.left).toBe('50%');
+  });
+
+  test('shape body does not start a drag while the bucket tool is active', () => {
+    const { window, canvas } = app;
+    window.editor.addShape('cerchio');
+    window.tools.color.active = true;
+    window.tools.color.activeTab = 'bucket';
+    const el = canvas.querySelector('.shape-el');
+    const down = firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
+    expect(down.defaultPrevented).toBe(false);
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+});

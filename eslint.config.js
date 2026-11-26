@@ -12,6 +12,7 @@ module.exports = [
         module: 'readonly',
         require: 'readonly',
         html2canvas: 'readonly',
+        PointerDrag: 'readonly',
       },
     },
     rules: {

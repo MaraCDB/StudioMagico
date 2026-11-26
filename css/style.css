@@ -1239,6 +1239,17 @@ body.mode-editor-colora .step-bar {
   transition: none;
 }
 
+.sticker-el,
+.text-el,
+.photo-el,
+.photo-handle,
+.photo-rotate-handle,
+.shape-el,
+.shape-handle,
+.shape-rotate-handle {
+  touch-action: none;
+}
+
 .sticker-el .remove-btn {
   position: absolute;
   top: -8px;

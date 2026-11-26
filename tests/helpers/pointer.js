@@ -1,7 +1,7 @@
 /**
  * Dispatches a synthetic pointer-like event on a target.
  * jsdom has no PointerEvent, so a MouseEvent carries the pointer properties.
- * @param {EventTarget} target
+ * @param {Element|Document|Window} target
  * @param {string} type
  * @param {{pointerId?: number, clientX?: number, clientY?: number, pointerType?: string, isPrimary?: boolean, button?: number}} [options]
  * @returns {MouseEvent} the dispatched event
@@ -11,7 +11,8 @@ function firePointer(
   type,
   { pointerId = 1, clientX = 0, clientY = 0, pointerType = 'touch', isPrimary = true, button = 0 } = {}
 ) {
-  const EventConstructor = target.ownerDocument.defaultView.MouseEvent;
+  const ownerWindow = target.ownerDocument ? target.ownerDocument.defaultView : target.defaultView || target;
+  const EventConstructor = ownerWindow.MouseEvent;
   const event = new EventConstructor(type, { bubbles: true, cancelable: true, clientX, clientY, button });
   Object.defineProperty(event, 'pointerId', { value: pointerId });
   Object.defineProperty(event, 'pointerType', { value: pointerType });

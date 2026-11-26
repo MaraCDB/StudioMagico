@@ -772,10 +772,7 @@ window.editor = {
     const removeBtn = document.createElement('div');
     removeBtn.className = 'remove-btn';
     removeBtn.textContent = '×';
-    removeBtn.addEventListener('mousedown', (e) => {
-      // evita che il mousedown sulla X avvii il drag
-      e.stopPropagation();
-    });
+    removeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     removeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._removeSticker(data.id);
@@ -804,62 +801,43 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
 
-    let dragging = false;
-    let startMouseX = 0, startMouseY = 0;
     let startX = 0, startY = 0;
-    let canvasW = 0, canvasH = 0;
-    let stickerWPct = 0, stickerHPct = 0;
+    let canvasWidth = 0, canvasHeight = 0;
+    let stickerWidthPct = 0, stickerHeightPct = 0;
 
-    const onMouseDown = (e) => {
-      // ignora se il click parte dalla X
-      if (e.target && e.target.classList && e.target.classList.contains('remove-btn')) {
-        return;
-      }
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      canvasW = rect.width;
-      canvasH = rect.height;
-      const sRect = el.getBoundingClientRect();
-      stickerWPct = (sRect.width / canvasW) * 100;
-      stickerHPct = (sRect.height / canvasH) * 100;
-      startMouseX = e.clientX;
-      startMouseY = e.clientY;
-      startX = data.x;
-      startY = data.y;
-      dragging = true;
-      el.classList.add('dragging');
-      document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', onMouseUp);
-    };
-
-    const onMouseMove = (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startMouseX;
-      const dy = e.clientY - startMouseY;
-      const dxPct = canvasW ? (dx / canvasW) * 100 : 0;
-      const dyPct = canvasH ? (dy / canvasH) * 100 : 0;
-      let newX = startX + dxPct;
-      let newY = startY + dyPct;
-      // impedisci di uscire dai bordi
-      const maxX = Math.max(0, 100 - stickerWPct);
-      const maxY = Math.max(0, 100 - stickerHPct);
-      newX = Math.max(0, Math.min(maxX, newX));
-      newY = Math.max(0, Math.min(maxY, newY));
-      el.style.left = newX + '%';
-      el.style.top = newY + '%';
-      data.x = newX;
-      data.y = newY;
-    };
-
-    const onMouseUp = () => {
-      if (!dragging) return;
-      dragging = false;
-      el.classList.remove('dragging');
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-    };
-
-    el.addEventListener('mousedown', onMouseDown);
+    PointerDrag.attach(el, {
+      onStart: () => {
+        const rect = canvas.getBoundingClientRect();
+        canvasWidth = rect.width;
+        canvasHeight = rect.height;
+        const stickerRect = el.getBoundingClientRect();
+        stickerWidthPct = (stickerRect.width / canvasWidth) * 100;
+        stickerHeightPct = (stickerRect.height / canvasHeight) * 100;
+        startX = data.x;
+        startY = data.y;
+        el.classList.add('dragging');
+      },
+      onMove: (event, { dx, dy }) => {
+        const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
+        const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
+        const maxX = Math.max(0, 100 - stickerWidthPct);
+        const maxY = Math.max(0, 100 - stickerHeightPct);
+        const newX = Math.max(0, Math.min(maxX, startX + dxPct));
+        const newY = Math.max(0, Math.min(maxY, startY + dyPct));
+        el.style.left = newX + '%';
+        el.style.top = newY + '%';
+        data.x = newX;
+        data.y = newY;
+      },
+      onEnd: () => el.classList.remove('dragging'),
+      onCancel: () => {
+        data.x = startX;
+        data.y = startY;
+        el.style.left = startX + '%';
+        el.style.top = startY + '%';
+        el.classList.remove('dragging');
+      },
+    });
   },
 
   /**
@@ -965,26 +943,14 @@ window.editor = {
     const delBtn = document.createElement('div');
     delBtn.className = 'photo-delete-btn';
     delBtn.textContent = '×';
-    delBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+    delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._removePhoto(data.id);
     });
     el.appendChild(delBtn);
 
-    // click sul corpo seleziona; mousedown sul corpo (non sulle maniglie)
-    // avvia il drag per spostare la foto
-    el.addEventListener('mousedown', (e) => {
-      // se il mousedown è su una maniglia o sul bottone elimina, lascia perdere
-      if (e.target.classList.contains('photo-handle')   ||
-          e.target.classList.contains('photo-rotate-handle') ||
-          e.target.classList.contains('photo-delete-btn')) {
-        return;
-      }
-      e.stopPropagation();
-      this._selectPhoto(data.id);
-      this._attachPhotoMoveDrag(el, data, e);
-    });
+    this._attachPhotoMoveDrag(el, data);
 
     canvas.appendChild(el);
     return el;
@@ -1011,78 +977,87 @@ window.editor = {
 
   /**
    * Gestisce il drag del corpo foto: aggiorna xPct/yPct (centro).
-   * Avviato dal mousedown sul corpo (non sulle maniglie).
+   * Seleziona la foto all'inizio del gesto (non sulle maniglie).
    * @private
    */
-  _attachPhotoMoveDrag(el, data, startEvent) {
+  _attachPhotoMoveDrag(el, data) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const cw = rect.width, ch = rect.height;
-    const startMouseX = startEvent.clientX;
-    const startMouseY = startEvent.clientY;
-    const startX = data.xPct;
-    const startY = data.yPct;
+    let canvasWidth = 0, canvasHeight = 0;
+    let startX = 0, startY = 0;
     let moved = false;
 
-    const onMove = (e) => {
-      const dx = e.clientX - startMouseX;
-      const dy = e.clientY - startMouseY;
-      const dxPct = cw ? (dx / cw) * 100 : 0;
-      const dyPct = ch ? (dy / ch) * 100 : 0;
-      data.xPct = Math.max(0, Math.min(100, startX + dxPct));
-      data.yPct = Math.max(0, Math.min(100, startY + dyPct));
-      this._applyPhotoStyle(el, data);
-      moved = true;
-    };
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      if (moved) this.saveSnapshot();
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    PointerDrag.attach(el, {
+      onStart: (event) => {
+        const target = event.target;
+        if (target.classList.contains('photo-handle') ||
+            target.classList.contains('photo-rotate-handle') ||
+            target.classList.contains('photo-delete-btn')) {
+          return false;
+        }
+        event.stopPropagation();
+        this._selectPhoto(data.id);
+        const rect = canvas.getBoundingClientRect();
+        canvasWidth = rect.width;
+        canvasHeight = rect.height;
+        startX = data.xPct;
+        startY = data.yPct;
+        moved = false;
+      },
+      onMove: (event, { dx, dy }) => {
+        const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
+        const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
+        data.xPct = Math.max(0, Math.min(100, startX + dxPct));
+        data.yPct = Math.max(0, Math.min(100, startY + dyPct));
+        this._applyPhotoStyle(el, data);
+        moved = true;
+      },
+      onEnd: () => {
+        if (moved) this.saveSnapshot();
+      },
+      onCancel: () => {
+        data.xPct = startX;
+        data.yPct = startY;
+        this._applyPhotoStyle(el, data);
+      },
+    });
   },
 
   /**
    * Aggancia il resize uniforme su una maniglia agli angoli.
-   * Il centro della foto resta fisso; il fattore di scala è dato
-   * dalla distanza cursore→centro relativa a quella iniziale.
+   * Il centro della foto resta fisso; il fattore di scala
+   * è il rapporto tra distanza corrente e iniziale dal centro.
    * @private
    */
   _attachPhotoResize(el, handle, data) {
-    handle.addEventListener('mousedown', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      const canvas = document.getElementById('card-canvas');
-      if (!canvas) return;
+    let centerX = 0, centerY = 0;
+    let startDistance = 1;
+    let startWidthPct = 0;
+    let moved = false;
 
-      const elRect = el.getBoundingClientRect();
-      const centerX = elRect.left + elRect.width / 2;
-      const centerY = elRect.top  + elRect.height / 2;
-      const dx0 = e.clientX - centerX;
-      const dy0 = e.clientY - centerY;
-      const d0  = Math.hypot(dx0, dy0) || 1;
-      const w0  = data.widthPct;
-      let moved = false;
-
-      const onMove = (ev) => {
-        const dx = ev.clientX - centerX;
-        const dy = ev.clientY - centerY;
-        const d  = Math.hypot(dx, dy);
-        const scale = d / d0;
-        // clamp 5%..95% del canvas
-        data.widthPct = Math.max(5, Math.min(95, w0 * scale));
+    PointerDrag.attach(handle, {
+      onStart: (event) => {
+        event.stopPropagation();
+        const elRect = el.getBoundingClientRect();
+        centerX = elRect.left + elRect.width / 2;
+        centerY = elRect.top + elRect.height / 2;
+        startDistance = Math.hypot(event.clientX - centerX, event.clientY - centerY) || 1;
+        startWidthPct = data.widthPct;
+        moved = false;
+      },
+      onMove: (event) => {
+        const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
+        data.widthPct = Math.max(5, Math.min(95, startWidthPct * (distance / startDistance)));
         this._applyPhotoStyle(el, data);
         moved = true;
-      };
-      const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+      },
+      onEnd: () => {
         if (moved) this.saveSnapshot();
-      };
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      },
+      onCancel: () => {
+        data.widthPct = startWidthPct;
+        this._applyPhotoStyle(el, data);
+      },
     });
   },
 
@@ -1091,31 +1066,34 @@ window.editor = {
    * @private
    */
   _attachPhotoRotate(el, handle, data) {
-    handle.addEventListener('mousedown', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
+    let centerX = 0, centerY = 0;
+    let startAngle = 0;
+    let startRotation = 0;
+    let moved = false;
 
-      const elRect = el.getBoundingClientRect();
-      const centerX = elRect.left + elRect.width / 2;
-      const centerY = elRect.top  + elRect.height / 2;
-      const a0 = Math.atan2(e.clientY - centerY, e.clientX - centerX);
-      const r0 = data.rotation || 0;
-      let moved = false;
-
-      const onMove = (ev) => {
-        const a = Math.atan2(ev.clientY - centerY, ev.clientX - centerX);
-        const deltaDeg = ((a - a0) * 180) / Math.PI;
-        data.rotation = (r0 + deltaDeg) % 360;
+    PointerDrag.attach(handle, {
+      onStart: (event) => {
+        event.stopPropagation();
+        const elRect = el.getBoundingClientRect();
+        centerX = elRect.left + elRect.width / 2;
+        centerY = elRect.top + elRect.height / 2;
+        startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
+        startRotation = data.rotation || 0;
+        moved = false;
+      },
+      onMove: (event) => {
+        const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
+        data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
         this._applyPhotoStyle(el, data);
         moved = true;
-      };
-      const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+      },
+      onEnd: () => {
         if (moved) this.saveSnapshot();
-      };
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      },
+      onCancel: () => {
+        data.rotation = startRotation;
+        this._applyPhotoStyle(el, data);
+      },
     });
   },
 
@@ -1262,33 +1240,14 @@ window.editor = {
     const delBtn = document.createElement('div');
     delBtn.className = 'shape-delete-btn';
     delBtn.textContent = '×';
-    delBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+    delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._removeShape(data.id);
     });
     el.appendChild(delBtn);
 
-    // Click sul corpo:
-    //   - se il secchiello è attivo, NON fare drag né selezione: lascia che
-    //     il click bolla fino a #card-canvas così il bucket handler colpisca
-    //     il path .colorable interno e lo colori via colorZone.
-    //   - altrimenti: seleziona (mostra maniglie) e avvia drag.
-    el.addEventListener('mousedown', (e) => {
-      if (e.target.classList.contains('shape-handle')   ||
-          e.target.classList.contains('shape-rotate-handle') ||
-          e.target.classList.contains('shape-delete-btn')) {
-        return;
-      }
-      const colorTool = window.tools && window.tools.color;
-      if (colorTool && colorTool.active && colorTool.activeTab === 'bucket') {
-        // lascia perdere drag: il click colorerà la forma via .colorable
-        return;
-      }
-      e.stopPropagation();
-      this._selectShape(data.id);
-      this._attachShapeMoveDrag(el, data, e);
-    });
+    this._attachShapeMoveDrag(el, data);
 
     canvas.appendChild(el);
     return el;
@@ -1308,94 +1267,122 @@ window.editor = {
     el.style.transform = `translate(-50%, -50%) rotate(${data.rotation || 0}deg)`;
   },
 
-  /** Drag del corpo: aggiorna xPct/yPct del centro. @private */
-  _attachShapeMoveDrag(el, data, startEvent) {
+  /**
+   * Drag del corpo: aggiorna xPct/yPct del centro.
+   * Con il secchiello attivo non seleziona né trascina: il click arriva al canvas
+   * così il bucket handler colora il path .colorable.
+   * @private
+   */
+  _attachShapeMoveDrag(el, data) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const cw = rect.width, ch = rect.height;
-    const startMouseX = startEvent.clientX;
-    const startMouseY = startEvent.clientY;
-    const startX = data.xPct;
-    const startY = data.yPct;
+    let canvasWidth = 0, canvasHeight = 0;
+    let startX = 0, startY = 0;
     let moved = false;
 
-    const onMove = (e) => {
-      const dx = e.clientX - startMouseX;
-      const dy = e.clientY - startMouseY;
-      const dxPct = cw ? (dx / cw) * 100 : 0;
-      const dyPct = ch ? (dy / ch) * 100 : 0;
-      data.xPct = Math.max(0, Math.min(100, startX + dxPct));
-      data.yPct = Math.max(0, Math.min(100, startY + dyPct));
-      this._applyShapeStyle(el, data);
-      moved = true;
-    };
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      if (moved) this.saveSnapshot();
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    PointerDrag.attach(el, {
+      onStart: (event) => {
+        const target = event.target;
+        if (target.classList.contains('shape-handle') ||
+            target.classList.contains('shape-rotate-handle') ||
+            target.classList.contains('shape-delete-btn')) {
+          return false;
+        }
+        const colorTool = window.tools && window.tools.color;
+        if (colorTool && colorTool.active && colorTool.activeTab === 'bucket') {
+          return false;
+        }
+        event.stopPropagation();
+        this._selectShape(data.id);
+        const rect = canvas.getBoundingClientRect();
+        canvasWidth = rect.width;
+        canvasHeight = rect.height;
+        startX = data.xPct;
+        startY = data.yPct;
+        moved = false;
+      },
+      onMove: (event, { dx, dy }) => {
+        const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
+        const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
+        data.xPct = Math.max(0, Math.min(100, startX + dxPct));
+        data.yPct = Math.max(0, Math.min(100, startY + dyPct));
+        this._applyShapeStyle(el, data);
+        moved = true;
+      },
+      onEnd: () => {
+        if (moved) this.saveSnapshot();
+      },
+      onCancel: () => {
+        data.xPct = startX;
+        data.yPct = startY;
+        this._applyShapeStyle(el, data);
+      },
+    });
   },
 
   /** Resize uniforme da centro: stesso pattern delle foto. @private */
   _attachShapeResize(el, handle, data) {
-    handle.addEventListener('mousedown', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
+    let centerX = 0, centerY = 0;
+    let startDistance = 1;
+    let startWidthPct = 0;
+    let moved = false;
 
-      const elRect = el.getBoundingClientRect();
-      const centerX = elRect.left + elRect.width / 2;
-      const centerY = elRect.top  + elRect.height / 2;
-      const d0 = Math.hypot(e.clientX - centerX, e.clientY - centerY) || 1;
-      const w0 = data.widthPct;
-      let moved = false;
-
-      const onMove = (ev) => {
-        const d = Math.hypot(ev.clientX - centerX, ev.clientY - centerY);
-        const scale = d / d0;
-        data.widthPct = Math.max(3, Math.min(95, w0 * scale));
+    PointerDrag.attach(handle, {
+      onStart: (event) => {
+        event.stopPropagation();
+        const elRect = el.getBoundingClientRect();
+        centerX = elRect.left + elRect.width / 2;
+        centerY = elRect.top + elRect.height / 2;
+        startDistance = Math.hypot(event.clientX - centerX, event.clientY - centerY) || 1;
+        startWidthPct = data.widthPct;
+        moved = false;
+      },
+      onMove: (event) => {
+        const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
+        data.widthPct = Math.max(3, Math.min(95, startWidthPct * (distance / startDistance)));
         this._applyShapeStyle(el, data);
         moved = true;
-      };
-      const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+      },
+      onEnd: () => {
         if (moved) this.saveSnapshot();
-      };
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      },
+      onCancel: () => {
+        data.widthPct = startWidthPct;
+        this._applyShapeStyle(el, data);
+      },
     });
   },
 
   /** Rotazione attorno al centro: stesso pattern delle foto. @private */
   _attachShapeRotate(el, handle, data) {
-    handle.addEventListener('mousedown', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
+    let centerX = 0, centerY = 0;
+    let startAngle = 0;
+    let startRotation = 0;
+    let moved = false;
 
-      const elRect = el.getBoundingClientRect();
-      const centerX = elRect.left + elRect.width / 2;
-      const centerY = elRect.top  + elRect.height / 2;
-      const a0 = Math.atan2(e.clientY - centerY, e.clientX - centerX);
-      const r0 = data.rotation || 0;
-      let moved = false;
-
-      const onMove = (ev) => {
-        const a = Math.atan2(ev.clientY - centerY, ev.clientX - centerX);
-        const deltaDeg = ((a - a0) * 180) / Math.PI;
-        data.rotation = (r0 + deltaDeg) % 360;
+    PointerDrag.attach(handle, {
+      onStart: (event) => {
+        event.stopPropagation();
+        const elRect = el.getBoundingClientRect();
+        centerX = elRect.left + elRect.width / 2;
+        centerY = elRect.top + elRect.height / 2;
+        startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
+        startRotation = data.rotation || 0;
+        moved = false;
+      },
+      onMove: (event) => {
+        const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
+        data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
         this._applyShapeStyle(el, data);
         moved = true;
-      };
-      const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+      },
+      onEnd: () => {
         if (moved) this.saveSnapshot();
-      };
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      },
+      onCancel: () => {
+        data.rotation = startRotation;
+        this._applyShapeStyle(el, data);
+      },
     });
   },
 
@@ -1606,7 +1593,7 @@ window.editor = {
     removeBtn.className = 'remove-btn';
     removeBtn.textContent = '×';
     removeBtn.title = 'Elimina';
-    removeBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+    removeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     removeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._removeTextElement(data.id);
@@ -1661,7 +1648,7 @@ window.editor = {
       this.startEditingTextElement(data.id);
     });
 
-    this._attachTextDrag(el, data, handle);
+    this._attachTextDrag(el, data);
 
     canvas.appendChild(el);
     return el;
@@ -1688,64 +1675,44 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
 
-    let dragging = false;
-    let startMouseX = 0, startMouseY = 0;
+    let canvasWidth = 0, canvasHeight = 0;
+    let elementWidthPct = 0, elementHeightPct = 0;
     let startX = 0, startY = 0;
-    let canvasW = 0, canvasH = 0;
-    let elemWPct = 0, elemHPct = 0;
 
-    const onMouseDown = (e) => {
-      // ignora click sulla X di rimozione
-      if (e.target && e.target.classList && e.target.classList.contains('remove-btn')) return;
-      // se l'utente sta editando il testo, non avviare il drag:
-      // lascia che mouse/cursor interagiscano col contenteditable
-      if (el.classList.contains('editing')) return;
-      e.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      canvasW = rect.width;
-      canvasH = rect.height;
-      const eRect = el.getBoundingClientRect();
-      elemWPct = canvasW ? (eRect.width / canvasW) * 100 : 0;
-      elemHPct = canvasH ? (eRect.height / canvasH) * 100 : 0;
-      startMouseX = e.clientX;
-      startMouseY = e.clientY;
-      startX = data.x;
-      startY = data.y;
-      dragging = true;
-      el.classList.add('dragging');
-      document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', onMouseUp);
-    };
-
-    const onMouseMove = (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startMouseX;
-      const dy = e.clientY - startMouseY;
-      const dxPct = canvasW ? (dx / canvasW) * 100 : 0;
-      const dyPct = canvasH ? (dy / canvasH) * 100 : 0;
-      let newX = startX + dxPct;
-      let newY = startY + dyPct;
-      const maxX = Math.max(0, 100 - elemWPct);
-      const maxY = Math.max(0, 100 - elemHPct);
-      newX = Math.max(0, Math.min(maxX, newX));
-      newY = Math.max(0, Math.min(maxY, newY));
-      el.style.left = newX + '%';
-      el.style.top = newY + '%';
-      data.x = newX;
-      data.y = newY;
-    };
-
-    const onMouseUp = () => {
-      if (!dragging) return;
-      dragging = false;
-      el.classList.remove('dragging');
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
-    };
-
-    // drag dall'intero elemento (più intuitivo per i bambini),
-    // non solo dalla maniglia ⠿
-    el.addEventListener('mousedown', onMouseDown);
+    PointerDrag.attach(el, {
+      onStart: () => {
+        if (el.classList.contains('editing')) return false;
+        const rect = canvas.getBoundingClientRect();
+        canvasWidth = rect.width;
+        canvasHeight = rect.height;
+        const elementRect = el.getBoundingClientRect();
+        elementWidthPct = canvasWidth ? (elementRect.width / canvasWidth) * 100 : 0;
+        elementHeightPct = canvasHeight ? (elementRect.height / canvasHeight) * 100 : 0;
+        startX = data.x;
+        startY = data.y;
+        el.classList.add('dragging');
+      },
+      onMove: (event, { dx, dy }) => {
+        const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
+        const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
+        const maxX = Math.max(0, 100 - elementWidthPct);
+        const maxY = Math.max(0, 100 - elementHeightPct);
+        const newX = Math.max(0, Math.min(maxX, startX + dxPct));
+        const newY = Math.max(0, Math.min(maxY, startY + dyPct));
+        el.style.left = newX + '%';
+        el.style.top = newY + '%';
+        data.x = newX;
+        data.y = newY;
+      },
+      onEnd: () => el.classList.remove('dragging'),
+      onCancel: () => {
+        data.x = startX;
+        data.y = startY;
+        el.style.left = startX + '%';
+        el.style.top = startY + '%';
+        el.classList.remove('dragging');
+      },
+    });
   },
 
   /**
