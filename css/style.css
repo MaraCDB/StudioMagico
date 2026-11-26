@@ -3,32 +3,61 @@
    ======================================================= */
 
 :root {
-  /* Palette */
-  --crema: #FFF8F0;
-  --rosa: #FF6B9D;
-  --giallo: #FFD93D;
-  --menta: #5ECFB1;
-  --blu: #6BAEFF;
-  --viola: #C77DFF;
-  --arancio: #FF9A3C;
-  --dark: #2A2438;
+  --magic-pink: #FF6B9D;
+  --magic-coral: #FF8A5B;
+  --magic-gold: #FFC93D;
+  --magic-mint: #5EE0B0;
+  --magic-sky: #6BC5FF;
+  --magic-violet: #B57BFF;
+  --magic-rose: #FF9EC7;
 
-  /* Tipografia */
-  --font-display: 'Baloo 2', system-ui, sans-serif;
-  --font-body: 'Quicksand', system-ui, sans-serif;
+  --ink: #2E2A3B;
+  --ink-soft: #5A5470;
+  --ink-faint: #908AA8;
 
-  /* Raggi */
+  --paper: #FFFDF9;
+  --paper-warm: #FFF6EC;
+  --surface: #FFFFFF;
+  --surface-tint: #F7F3FF;
+  --sheet-paper: #FFF8F0;
+
+  --grad-magic: linear-gradient(135deg, #FF6B9D 0%, #B57BFF 50%, #6BC5FF 100%);
+  --grad-sunset: linear-gradient(135deg, #FF8A5B 0%, #FF6B9D 100%);
+  --grad-aurora: linear-gradient(135deg, #5EE0B0 0%, #6BC5FF 50%, #B57BFF 100%);
+
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+
   --r-sm: 12px;
   --r-md: 20px;
   --r-lg: 28px;
   --r-xl: 36px;
   --r-pill: 999px;
 
-  /* Ombre morbide */
-  --sh-sm: 0 4px 14px rgba(42, 36, 56, 0.08);
-  --sh-md: 0 10px 28px rgba(42, 36, 56, 0.12);
-  --sh-lg: 0 18px 48px rgba(42, 36, 56, 0.18);
-  --sh-rosa: 0 10px 28px rgba(255, 107, 157, 0.35);
+  --shadow-sm: 0 2px 8px rgba(46, 42, 59, 0.08);
+  --shadow-md: 0 8px 24px rgba(46, 42, 59, 0.12);
+  --shadow-lg: 0 16px 48px rgba(181, 123, 255, 0.22);
+  --shadow-pop: 0 12px 32px rgba(255, 107, 157, 0.30);
+
+  --font-display: 'Baloo 2', sans-serif;
+  --font-body: 'Quicksand', sans-serif;
+  --font-script: 'Pacifico', cursive;
+  --font-hand: 'Caveat', cursive;
+
+  --crema: var(--paper);
+  --rosa: var(--magic-pink);
+  --giallo: var(--magic-gold);
+  --menta: var(--magic-mint);
+  --blu: var(--magic-sky);
+  --viola: var(--magic-violet);
+  --arancio: var(--magic-coral);
+  --dark: var(--ink);
+
+  --sh-sm: var(--shadow-sm);
+  --sh-md: var(--shadow-md);
+  --sh-lg: var(--shadow-lg);
+  --sh-rosa: var(--shadow-pop);
   --sh-viola: 0 10px 28px rgba(199, 125, 255, 0.35);
 }
 
@@ -50,10 +79,10 @@ body {
   color: var(--dark);
   background-color: var(--crema);
   background-image:
-    radial-gradient(circle at 8% 18%, rgba(255, 217, 61, 0.18) 0%, transparent 28%),
-    radial-gradient(circle at 92% 12%, rgba(199, 125, 255, 0.18) 0%, transparent 28%),
-    radial-gradient(circle at 50% 95%, rgba(94, 207, 177, 0.18) 0%, transparent 32%),
-    radial-gradient(circle at 85% 78%, rgba(107, 174, 255, 0.16) 0%, transparent 28%);
+    radial-gradient(circle at 8% 18%, rgba(255, 201, 61, 0.18) 0%, transparent 28%),
+    radial-gradient(circle at 92% 12%, rgba(181, 123, 255, 0.18) 0%, transparent 28%),
+    radial-gradient(circle at 50% 95%, rgba(94, 224, 176, 0.18) 0%, transparent 32%),
+    radial-gradient(circle at 85% 78%, rgba(107, 197, 255, 0.16) 0%, transparent 28%);
   background-attachment: fixed;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -72,7 +101,7 @@ button {
   align-items: center;
   gap: 24px;
   padding: 18px 36px;
-  background: #ffffffcc;
+  background: rgba(255, 253, 249, 0.82);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-radius: 0 0 var(--r-xl) var(--r-xl);
@@ -98,7 +127,7 @@ button {
   transition: transform 0.2s ease, background 0.2s ease;
 }
 .logo:hover {
-  background: rgba(199, 125, 255, 0.08);
+  background: rgba(181, 123, 255, 0.08);
   transform: translateY(-1px);
 }
 .logo:active {
@@ -124,12 +153,7 @@ button {
 }
 
 .logo-text {
-  background: linear-gradient(
-    135deg,
-    var(--rosa) 0%,
-    var(--viola) 50%,
-    var(--blu) 100%
-  );
+  background: var(--grad-magic);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -157,9 +181,9 @@ button {
 
 .step.active {
   opacity: 1;
-  background: linear-gradient(135deg, var(--rosa), var(--viola));
+  background: var(--grad-magic);
   color: white;
-  box-shadow: var(--sh-rosa);
+  box-shadow: var(--shadow-pop);
 }
 
 .step.completed {
@@ -225,7 +249,7 @@ button {
 
 .menu-subtitle {
   font-size: 18px;
-  opacity: 0.65;
+  color: var(--ink-soft);
   margin: 0 0 52px;
 }
 
@@ -236,7 +260,7 @@ button {
 }
 
 .path-card {
-  background: white;
+  background: var(--surface);
   border-radius: var(--r-xl);
   padding: 44px 28px 36px;
   border: 4px solid transparent;
@@ -294,7 +318,7 @@ button {
 
 .path-desc {
   font-size: 15px;
-  opacity: 0.6;
+  color: var(--ink-soft);
   line-height: 1.4;
   max-width: 280px;
 }
@@ -885,9 +909,9 @@ body.mode-editor-colora .step-bar {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--rosa), var(--viola));
+  background: var(--grad-magic);
   color: white;
-  box-shadow: var(--sh-rosa);
+  box-shadow: var(--shadow-pop);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -952,7 +976,7 @@ body.mode-editor-colora .step-bar {
 #toolbar {
   grid-column: 1;
   grid-row: 2;
-  background: white;
+  background: var(--surface);
   border-radius: var(--r-lg);
   padding: 18px 16px;
   box-shadow: var(--sh-sm);
@@ -999,7 +1023,7 @@ body.mode-editor-colora .step-bar {
   border-radius: var(--r-md);
   box-shadow: var(--sh-lg);
   overflow: hidden;
-  background: var(--crema);
+  background: var(--sheet-paper);
 }
 
 /* Aspect-ratio dinamico per tipo */
@@ -1027,7 +1051,7 @@ body.mode-editor-colora .step-bar {
 .tool-btn {
   width: 100%;
   min-height: 60px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   border: 3px solid transparent;
   background: var(--crema);
   cursor: pointer;
@@ -1071,9 +1095,9 @@ body.mode-editor-colora .step-bar {
 }
 
 .tool-btn.active {
-  background: linear-gradient(135deg, var(--rosa), var(--viola));
-  border-color: var(--dark);
-  box-shadow: var(--sh-rosa);
+  background: var(--grad-magic);
+  border-color: var(--ink);
+  box-shadow: var(--shadow-pop);
   transform: scale(1.02);
 }
 
