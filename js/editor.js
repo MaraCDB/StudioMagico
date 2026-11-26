@@ -1577,7 +1577,7 @@ window.editor = {
       const sel = window.getSelection();
       sel.removeAllRanges();
       sel.addRange(range);
-    } catch (_) { /* selection può fallire se vuoto */ }
+    } catch { /* selection può fallire se vuoto */ }
   },
 
   /**
@@ -1684,7 +1684,7 @@ window.editor = {
    * con clamp ai bordi del canvas (stesso pattern degli sticker).
    * @private
    */
-  _attachTextDrag(el, data, handle) {
+  _attachTextDrag(el, data) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
 
@@ -2087,7 +2087,7 @@ window.editor = {
     let el = null;
     try {
       el = canvas.querySelector('#' + CSS.escape(elementId));
-    } catch (_) {
+    } catch {
       el = canvas.querySelector('#' + elementId);
     }
     if (el) {
@@ -2152,7 +2152,7 @@ window.editor = {
 
     // ResizeObserver per seguire il card-canvas
     if (this._brushResizeObserver) {
-      try { this._brushResizeObserver.disconnect(); } catch (_) {}
+      try { this._brushResizeObserver.disconnect(); } catch {}
     }
     if (typeof ResizeObserver !== 'undefined') {
       this._brushResizeObserver = new ResizeObserver(() => setSize());
@@ -2287,7 +2287,7 @@ window.editor = {
     let snap = null;
     try {
       snap = JSON.parse(JSON.stringify(state));
-    } catch (_) {
+    } catch {
       snap = null;
     }
     state.undoStack = undo;
@@ -2386,7 +2386,7 @@ window.editor = {
     let snap = null;
     try {
       snap = JSON.parse(JSON.stringify(state));
-    } catch (_) {
+    } catch {
       snap = null;
     }
     state.undoStack = undo;
@@ -3486,7 +3486,6 @@ window.editor = {
     toast.textContent = message;
     document.body.appendChild(toast);
     // forza un reflow per far partire l'animazione
-    // eslint-disable-next-line no-unused-expressions
     toast.offsetHeight;
     toast.classList.add('show');
     setTimeout(() => {
@@ -3723,7 +3722,7 @@ window.editor = {
       if (k.charAt(0) === '_') return;
       try {
         snap[k] = JSON.parse(JSON.stringify(state[k]));
-      } catch (_) { /* salta valori non serializzabili */ }
+      } catch { /* salta valori non serializzabili */ }
     });
 
     const draft = {
@@ -3869,7 +3868,7 @@ window.editor = {
     Object.keys(snap).forEach(k => {
       try {
         window.APP_STATE[k] = JSON.parse(JSON.stringify(snap[k]));
-      } catch (_) { /* skip */ }
+      } catch { /* skip */ }
     });
     // reset di campi che non vanno persistiti
     window.APP_STATE.undoStack = [];

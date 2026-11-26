@@ -1294,7 +1294,7 @@ window.tools.color = {
       const url = URL.createObjectURL(blob);
       const img = new Image();
       img.onload = () => {
-        try { ctx.drawImage(img, 0, 0, w, h); } catch (_) {}
+        try { ctx.drawImage(img, 0, 0, w, h); } catch {}
         URL.revokeObjectURL(url);
         this._refCanvas = ref;
         this._refCacheKey = cacheKey;
@@ -1330,7 +1330,7 @@ window.tools.color = {
         }
         return new XMLSerializer().serializeToString(svg);
       }
-    } catch (_) { /* fallback */ }
+    } catch { /* fallback */ }
     return svgStr;
   },
 
