@@ -1864,89 +1864,69 @@ window.editor = {
     return wrapper;
   },
 
-  /**
-   * Collega il drag a una striscia di washi tape. Sposta entrambi
-   * gli endpoint dello stesso delta (così l'angolo e la lunghezza
-   * restano invariati e basta aggiornare wrapper.left / wrapper.top).
-   * Se il movimento è significativo, sopprime il click successivo
-   * così che il popup di selezione non si apra dopo un drag.
-   * @private
-   */
   _attachTapeDrag(wrapper, strip, tapeObj) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
 
-    let dragging = false;
     let moved = false;
-    let startMouseX = 0, startMouseY = 0;
+    let canvasWidth = 0, canvasHeight = 0;
     let startX1 = 0, startY1 = 0, startX2 = 0, startY2 = 0;
-    let canvasW = 0, canvasH = 0;
 
-    const onMouseDown = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const rect = canvas.getBoundingClientRect();
-      canvasW = rect.width;
-      canvasH = rect.height;
-      startMouseX = e.clientX;
-      startMouseY = e.clientY;
-      startX1 = tapeObj.x1;
-      startY1 = tapeObj.y1;
-      startX2 = tapeObj.x2;
-      startY2 = tapeObj.y2;
-      dragging = true;
-      moved = false;
-      wrapper.classList.add('dragging');
-      document.addEventListener('mousemove', onMouseMove);
-      document.addEventListener('mouseup', onMouseUp);
-    };
-
-    const onMouseMove = (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startMouseX;
-      const dy = e.clientY - startMouseY;
-      if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) moved = true;
-      const dxPct = canvasW ? (dx / canvasW) * 100 : 0;
-      const dyPct = canvasH ? (dy / canvasH) * 100 : 0;
-
-      // clamp del delta così che entrambi gli endpoint restino in [0, 100]
-      const minX = -Math.min(startX1, startX2);
-      const maxX =  100 - Math.max(startX1, startX2);
-      const minY = -Math.min(startY1, startY2);
-      const maxY =  100 - Math.max(startY1, startY2);
-      const clampedDx = Math.max(minX, Math.min(maxX, dxPct));
-      const clampedDy = Math.max(minY, Math.min(maxY, dyPct));
-
-      tapeObj.x1 = startX1 + clampedDx;
-      tapeObj.y1 = startY1 + clampedDy;
-      tapeObj.x2 = startX2 + clampedDx;
-      tapeObj.y2 = startY2 + clampedDy;
-
-      // l'angolo è preservato (delta uguale sui due punti), basta
-      // muovere il wrapper — la rotazione è già su transform-origin 0,0
+    const applyTapePosition = () => {
       wrapper.style.left = tapeObj.x1 + '%';
       wrapper.style.top  = tapeObj.y1 + '%';
     };
 
-    const onMouseUp = () => {
-      if (!dragging) return;
-      dragging = false;
-      wrapper.classList.remove('dragging');
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
+    PointerDrag.attach(strip, {
+      onStart: (event) => {
+        event.stopPropagation();
+        const rect = canvas.getBoundingClientRect();
+        canvasWidth = rect.width;
+        canvasHeight = rect.height;
+        startX1 = tapeObj.x1;
+        startY1 = tapeObj.y1;
+        startX2 = tapeObj.x2;
+        startY2 = tapeObj.y2;
+        moved = false;
+        wrapper.classList.add('dragging');
+      },
+      onMove: (event, { dx, dy }) => {
+        if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) moved = true;
+        const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
+        const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
 
-      // se è stato un vero drag (non un click), inghiottisci il prossimo
-      // click così che il popup di selezione non si apra subito dopo
-      if (moved) {
-        const swallow = (ev) => {
-          ev.stopPropagation();
-          ev.preventDefault();
+        const minX = -Math.min(startX1, startX2);
+        const maxX =  100 - Math.max(startX1, startX2);
+        const minY = -Math.min(startY1, startY2);
+        const maxY =  100 - Math.max(startY1, startY2);
+        const clampedDx = Math.max(minX, Math.min(maxX, dxPct));
+        const clampedDy = Math.max(minY, Math.min(maxY, dyPct));
+
+        tapeObj.x1 = startX1 + clampedDx;
+        tapeObj.y1 = startY1 + clampedDy;
+        tapeObj.x2 = startX2 + clampedDx;
+        tapeObj.y2 = startY2 + clampedDy;
+        applyTapePosition();
+      },
+      onEnd: () => {
+        wrapper.classList.remove('dragging');
+        if (!moved) return;
+        const swallowClick = (clickEvent) => {
+          clickEvent.stopPropagation();
+          clickEvent.preventDefault();
         };
-        strip.addEventListener('click', swallow, { once: true, capture: true });
-      }
-    };
-
-    strip.addEventListener('mousedown', onMouseDown);
+        strip.addEventListener('click', swallowClick, { once: true, capture: true });
+        setTimeout(() => strip.removeEventListener('click', swallowClick, true), 100);
+      },
+      onCancel: () => {
+        tapeObj.x1 = startX1;
+        tapeObj.y1 = startY1;
+        tapeObj.x2 = startX2;
+        tapeObj.y2 = startY2;
+        applyTapePosition();
+        wrapper.classList.remove('dragging');
+      },
+    });
   },
 
   /**

@@ -1587,12 +1587,14 @@ body.mode-editor-colora .step-bar {
   pointer-events: none;
   /* sopra al brush-canvas, sotto agli sticker (e al testo) */
   z-index: 20;
+  touch-action: none;
 }
 
 /* la striscia vera e propria — è qui che catturiamo click e drag */
 .tape-el .tape-strip {
   pointer-events: all;
   cursor: grab;
+  touch-action: none;
   transition: filter 0.2s;
 }
 
@@ -1794,6 +1796,7 @@ body.mode-editor-colora .step-bar {
   height: 100%;
   pointer-events: none;
   z-index: 10;
+  touch-action: none;
 }
 
 #brush-canvas.brush-tab-active {

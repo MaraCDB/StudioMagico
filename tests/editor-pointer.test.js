@@ -294,4 +294,89 @@ describe('editor pointer gestures', () => {
     expect(textEl.classList.contains('editing')).toBe(false);
     expect(textEl.classList.contains('selected')).toBe(true);
   });
+
+  describe('washi tape drag', () => {
+    function addTape() {
+      const { window, canvas } = app;
+      const tape = { id: 'tape-test', x1: 10, y1: 20, x2: 30, y2: 20, tipo: 0 };
+      window.APP_STATE.tapes = [tape];
+      window.editor.renderTape(tape);
+      const strip = canvas.querySelector('.tape-strip');
+      const wrapper = canvas.querySelector('.tape-el');
+      return { tape, strip, wrapper };
+    }
+
+    test('tape handle drag with touch', () => {
+      const { tape, strip, wrapper } = addTape();
+      const down = firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93, pointerType: 'touch' });
+      expect(down.defaultPrevented).toBe(true);
+      expect(wrapper.classList.contains('dragging')).toBe(true);
+      firePointer(strip, 'pointermove', { clientX: 210, clientY: 93, pointerType: 'touch' });
+      expect(tape.x1).toBeCloseTo(20, 5);
+      expect(tape.x2).toBeCloseTo(40, 5);
+      expect(tape.y1).toBeCloseTo(20, 5);
+      expect(wrapper.style.left).toBe(tape.x1 + '%');
+      firePointer(strip, 'pointerup', { pointerType: 'touch' });
+      expect(wrapper.classList.contains('dragging')).toBe(false);
+    });
+
+    test('tape drag is clamped inside the canvas', () => {
+      const { tape, strip } = addTape();
+      firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93 });
+      firePointer(strip, 'pointermove', { clientX: 9000, clientY: 93 });
+      expect(tape.x2).toBeCloseTo(100, 5);
+      expect(tape.x1).toBeCloseTo(80, 5);
+      firePointer(strip, 'pointerup');
+    });
+
+    test('tape drag cancel restores the start position', () => {
+      const { tape, strip, wrapper } = addTape();
+      firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93 });
+      firePointer(strip, 'pointermove', { clientX: 280, clientY: 93 });
+      expect(tape.x2).not.toBe(30);
+      firePointer(strip, 'pointercancel');
+      expect(tape.x1).toBe(10);
+      expect(tape.x2).toBe(30);
+      expect(wrapper.style.left).toBe('10%');
+      expect(wrapper.classList.contains('dragging')).toBe(false);
+    });
+
+    function clickStrip(strip) {
+      const click = new strip.ownerDocument.defaultView.MouseEvent('click', { bubbles: true, cancelable: true });
+      strip.dispatchEvent(click);
+      return click;
+    }
+
+    function dragStrip(strip) {
+      firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93 });
+      firePointer(strip, 'pointermove', { clientX: 210, clientY: 93 });
+      firePointer(strip, 'pointerup');
+    }
+
+    test('a real drag swallows the next click only once', () => {
+      const { strip } = addTape();
+      dragStrip(strip);
+      expect(clickStrip(strip).defaultPrevented).toBe(true);
+      expect(clickStrip(strip).defaultPrevented).toBe(false);
+    });
+
+    test('the swallow listener expires when no click follows the drag', () => {
+      jest.useFakeTimers();
+      try {
+        const { strip } = addTape();
+        dragStrip(strip);
+        jest.advanceTimersByTime(150);
+        expect(clickStrip(strip).defaultPrevented).toBe(false);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    test('a tap without movement does not swallow the click', () => {
+      const { strip } = addTape();
+      firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93 });
+      firePointer(strip, 'pointerup');
+      expect(clickStrip(strip).defaultPrevented).toBe(false);
+    });
+  });
 });

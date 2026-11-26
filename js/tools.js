@@ -846,12 +846,6 @@ window.tools.color = {
   activeTab: 'bucket',
   _docClickHandler: null,
   _bucketClickHandler: null,
-  _brushDown: null,
-  _brushMove: null,
-  _brushUp: null,
-  _brushTouchStart: null,
-  _brushTouchMove: null,
-  _brushTouchEnd: null,
   _currentStroke: null,
   _drawing: false,
 
@@ -1334,7 +1328,7 @@ window.tools.color = {
     return svgStr;
   },
 
-  /* -------- Pennello: mouse + touch sul brush-canvas ---------- */
+  /* -------- Pennello: pointer events sul brush-canvas ---------- */
 
   _attachBrushHandlers() {
     const brushCanvas = document.getElementById('brush-canvas');
@@ -1402,48 +1396,25 @@ window.tools.color = {
       this._currentStroke = null;
     };
 
-    // MOUSE
-    this._brushDown = (e) => {
-      if (!isBrush()) return;
-      e.preventDefault();
-      startStroke(e.clientX, e.clientY);
-    };
-    this._brushMove = (e) => {
-      if (!this._drawing) return;
-      e.preventDefault();
-      addPoint(e.clientX, e.clientY);
-    };
-    this._brushUp = () => {
-      endStroke();
-    };
-    brushCanvas.addEventListener('mousedown', this._brushDown);
-    document.addEventListener('mousemove', this._brushMove);
-    document.addEventListener('mouseup',   this._brushUp);
-
-    // TOUCH
-    this._brushTouchStart = (e) => {
-      if (!isBrush()) return;
-      if (!e.touches || e.touches.length === 0) return;
-      e.preventDefault();
-      const t = e.touches[0];
-      startStroke(t.clientX, t.clientY);
-    };
-    this._brushTouchMove = (e) => {
-      if (!this._drawing) return;
-      if (!e.touches || e.touches.length === 0) return;
-      e.preventDefault();
-      const t = e.touches[0];
-      addPoint(t.clientX, t.clientY);
-    };
-    this._brushTouchEnd = (e) => {
-      if (!this._drawing) return;
-      e.preventDefault();
-      endStroke();
-    };
-    brushCanvas.addEventListener('touchstart', this._brushTouchStart, { passive: false });
-    brushCanvas.addEventListener('touchmove',  this._brushTouchMove,  { passive: false });
-    brushCanvas.addEventListener('touchend',   this._brushTouchEnd,   { passive: false });
-    brushCanvas.addEventListener('touchcancel',this._brushTouchEnd,   { passive: false });
+    PointerDrag.attach(brushCanvas, {
+      onStart: (event) => {
+        if (!isBrush()) return false;
+        startStroke(event.clientX, event.clientY);
+      },
+      onMove: (event) => {
+        addPoint(event.clientX, event.clientY);
+      },
+      onEnd: () => {
+        endStroke();
+      },
+      onCancel: () => {
+        this._drawing = false;
+        this._currentStroke = null;
+        if (window.editor && typeof window.editor.redrawBrush === 'function') {
+          window.editor.redrawBrush();
+        }
+      },
+    });
   }
 };
 
