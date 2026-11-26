@@ -3902,10 +3902,10 @@ window.editor = {
         height: canvas.offsetHeight
       }));
       const dataURL = out.toDataURL('image/png');
-      const tipo = (window.APP_STATE && window.APP_STATE.tipo) || 'studiomagico';
+      const cardType = (window.APP_STATE && window.APP_STATE.tipo) || 'studiomagico';
       const a = document.createElement('a');
       a.href = dataURL;
-      a.download = `studiomagico-${tipo}-${Date.now()}.png`;
+      a.download = `studiomagico-${cardType}-${Date.now()}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -1,9 +1,14 @@
 const { loadApp } = require('./helpers/load-app');
 
-function openEditor(tipo = 'biglietto') {
-  const app = loadApp();
+function openEditor(tipo = 'biglietto', { phoneStage = false } = {}) {
+  const app = phoneStage ? loadApp({ width: 390, height: 844 }) : loadApp();
   const { window } = app;
   window.scrollTo = () => {};
+  if (phoneStage) {
+    const stageEl = window.document.getElementById('canvas-wrapper');
+    Object.defineProperty(stageEl, 'clientWidth', { value: 390, configurable: true });
+    Object.defineProperty(stageEl, 'clientHeight', { value: 600, configurable: true });
+  }
   window.APP_STATE.tipo = tipo;
   window.APP_STATE.template = window.TEMPLATES[tipo][0];
   window.editor.init();
@@ -59,8 +64,9 @@ describe('editor sheet stage', () => {
   });
 
   test('export captures unscaled sheet', async () => {
-    const { window, canvas } = openEditor();
+    const { window, canvas } = openEditor('biglietto', { phoneStage: true });
     const transformBefore = canvas.style.transform;
+    expect(transformBefore).toContain('scale(0.511');
     const transformsSeen = [];
     window.html2canvas = jest.fn(async () => {
       transformsSeen.push(canvas.style.transform);
@@ -74,8 +80,9 @@ describe('editor sheet stage', () => {
   });
 
   test('print neutralizes the sheet and restores it afterwards', () => {
-    const { window, canvas } = openEditor();
+    const { window, canvas } = openEditor('biglietto', { phoneStage: true });
     const transformBefore = canvas.style.transform;
+    expect(transformBefore).toContain('scale(0.511');
     window.editor._prePrint();
     expect(canvas.style.transform).toContain('scale(1)');
     window.editor._postPrint();

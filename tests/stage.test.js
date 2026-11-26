@@ -60,6 +60,94 @@ describe('sheet stage', () => {
     expect(stageEl.style.height).toBe(`${466.67 + 96}px`);
   });
 
+  test('desktop fit depends on stage width only', () => {
+    const { stageEl, sheetEl } = mountStage({ mobile: false, width: 946, height: 100 });
+    SheetStage.setSheetSize({ width: 500, height: 666.67 });
+    expect(sheetEl.style.transform).toContain('scale(1)');
+    expect(stageEl.style.height).toBe(`${666.67 + 96}px`);
+    SheetStage.setSheetSize({ width: 900, height: 225 });
+    expect(sheetEl.style.transform).toContain('scale(0.944');
+    expect(SheetStage.getFitScale()).toBeCloseTo(850 / 900, 3);
+    expect(stageEl.style.height).toBe(`${225 * (850 / 900) + 96}px`);
+  });
+
+  test('indicator shows percentage of the fit scale', () => {
+    const stageEl = document.createElement('div');
+    const sheetEl = document.createElement('div');
+    const indicatorEl = document.createElement('span');
+    stubMatchMedia(true);
+    Object.defineProperty(stageEl, 'clientWidth', { value: 390 });
+    Object.defineProperty(stageEl, 'clientHeight', { value: 600 });
+    SheetStage.mount({ stageEl, sheetEl, indicatorEl });
+    SheetStage.setSheetSize({ width: 700, height: 466.67 });
+    expect(indicatorEl.textContent).toBe('100%');
+    expect(indicatorEl.hidden).toBe(true);
+    const restore = SheetStage.neutralize();
+    expect(indicatorEl.textContent).toBe('196%');
+    expect(indicatorEl.hidden).toBe(false);
+    restore();
+  });
+
+  test('fit follows the stage size observed after mount', () => {
+    const observers = [];
+    window.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+        this.disconnect = jest.fn();
+        observers.push(this);
+      }
+      observe() {}
+    };
+    stubMatchMedia(true);
+    const stageEl = document.createElement('div');
+    const sheetEl = document.createElement('div');
+    let stageHeight = 518;
+    Object.defineProperty(stageEl, 'clientWidth', { value: 390 });
+    Object.defineProperty(stageEl, 'clientHeight', { get: () => stageHeight });
+    SheetStage.mount({ stageEl, sheetEl });
+    SheetStage.setSheetSize({ width: 220, height: 660 });
+    const staleScale = SheetStage.getFitScale();
+    stageHeight = 320;
+    observers[0].callback();
+    expect(SheetStage.getFitScale()).toBeLessThan(staleScale);
+    expect(SheetStage.getFitScale()).toBeCloseTo((320 - 32) / 660, 3);
+    SheetStage.mount({ stageEl, sheetEl });
+    expect(observers[0].disconnect).toHaveBeenCalled();
+    delete window.ResizeObserver;
+  });
+
+  test('desktop height-only size changes do not refit', () => {
+    const observers = [];
+    window.ResizeObserver = class {
+      constructor(callback) {
+        this.callback = callback;
+        this.disconnect = () => {};
+        observers.push(this);
+      }
+      observe() {}
+    };
+    const { stageEl, sheetEl } = mountStage({ mobile: false, width: 946 });
+    SheetStage.setSheetSize({ width: 900, height: 225 });
+    const transformBefore = sheetEl.style.transform;
+    Object.defineProperty(stageEl, 'clientHeight', { value: 999, configurable: true });
+    observers[observers.length - 1].callback();
+    expect(sheetEl.style.transform).toBe(transformBefore);
+    Object.defineProperty(stageEl, 'clientWidth', { value: 600, configurable: true });
+    observers[observers.length - 1].callback();
+    expect(sheetEl.style.transform).not.toBe(transformBefore);
+    delete window.ResizeObserver;
+  });
+
+  test('fit is postponed while neutralized and applied on restore', () => {
+    const { stageEl, sheetEl } = mountStage();
+    const restore = SheetStage.neutralize();
+    Object.defineProperty(stageEl, 'clientWidth', { value: 300, configurable: true });
+    SheetStage.fit();
+    expect(sheetEl.style.transform).toContain('scale(1)');
+    restore();
+    expect(sheetEl.style.transform).toContain('scale(0.3');
+  });
+
   test('neutralize sets scale 1', () => {
     const { stageEl, sheetEl } = mountStage();
     const before = sheetEl.style.transform;

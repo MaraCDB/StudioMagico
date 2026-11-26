@@ -4,8 +4,6 @@
   const mobileQuery = '(max-width: 760px), (orientation: landscape) and (max-height: 500px)';
   const mobilePadding = 16;
   const desktopPadding = 48;
-  const desktopBottomMargin = 24;
-  const desktopMinimumHeight = 320;
   const freeSheetHeight = 600;
 
   const fixedSheetSizes = {
@@ -28,6 +26,10 @@
   let view = { scale: 1, x: 0, y: 0 };
   let fitScale = 1;
   let resizeHandler = null;
+  let sizeObserver = null;
+  let neutralizedDepth = 0;
+  let refitPending = false;
+  let observedSize = { width: 0, height: 0 };
 
   function isMobile() {
     return typeof root.matchMedia === 'function' && root.matchMedia(mobileQuery).matches;
@@ -37,7 +39,7 @@
     view = nextView;
     sheetEl.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
     if (indicatorEl) {
-      indicatorEl.textContent = `${Math.round(view.scale * 100)}%`;
+      indicatorEl.textContent = `${Math.round(view.scale / fitScale * 100)}%`;
       indicatorEl.hidden = isAtFit();
     }
   }
@@ -65,32 +67,46 @@
 
   /**
    * Fits the sheet inside the stage and writes the sheet transform.
-   * On desktop the stage height follows the scaled sheet; on mobile the stage is flex and keeps its own height.
+   * On desktop the fit depends on the stage width only and the stage height follows the scaled sheet;
+   * on mobile the stage is flex and the fit uses both its dimensions.
+   * While the sheet is neutralized the refit is postponed until the restore.
    */
   function fit() {
     if (!stageEl || !sheetEl) return;
+    if (neutralizedDepth > 0) {
+      refitPending = true;
+      return;
+    }
     const mobile = isMobile();
     const padding = mobile ? mobilePadding : desktopPadding;
+    if (mobile) stageEl.style.height = '';
     const stageWidth = stageEl.clientWidth;
-    let stageHeight;
-    if (mobile) {
-      stageEl.style.height = '';
-      stageHeight = stageEl.clientHeight;
-    } else {
-      const top = stageEl.getBoundingClientRect().top;
-      stageHeight = Math.max(desktopMinimumHeight, root.innerHeight - top - desktopBottomMargin);
-    }
+    const stageHeight = mobile ? stageEl.clientHeight : sheetSize.height + 2 * padding;
+    observedSize = { width: stageWidth, height: stageEl.clientHeight };
     if (!stageWidth || !stageHeight || !sheetSize.width || !sheetSize.height) {
+      if (!mobile) stageEl.style.height = '';
       fitScale = 1;
       applyView({ scale: 1, x: 0, y: 0 });
       return;
     }
-    fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: stageHeight }, sheetSize, padding);
-    if (!mobile) {
-      stageHeight = sheetSize.height * fitScale + 2 * padding;
-      stageEl.style.height = `${stageHeight}px`;
+    if (mobile) {
+      fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: stageHeight }, sheetSize, padding);
+      applyView(ZoomMath.centerView({ width: stageWidth, height: stageHeight }, sheetSize, fitScale));
+      return;
     }
-    applyView(ZoomMath.centerView({ width: stageWidth, height: stageHeight }, sheetSize, fitScale));
+    fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: Infinity }, sheetSize, padding);
+    const scaledStageHeight = sheetSize.height * fitScale + 2 * padding;
+    stageEl.style.height = `${scaledStageHeight}px`;
+    applyView(ZoomMath.centerView({ width: stageWidth, height: scaledStageHeight }, sheetSize, fitScale));
+    observedSize = { width: stageWidth, height: stageEl.clientHeight };
+  }
+
+  function handleStageResize() {
+    const nextWidth = stageEl.clientWidth;
+    const nextHeight = stageEl.clientHeight;
+    const widthChanged = nextWidth !== observedSize.width;
+    const heightChanged = nextHeight !== observedSize.height;
+    if (widthChanged || (heightChanged && isMobile())) fit();
   }
 
   /**
@@ -102,6 +118,10 @@
       root.removeEventListener('resize', resizeHandler);
       resizeHandler = null;
     }
+    if (sizeObserver) {
+      sizeObserver.disconnect();
+      sizeObserver = null;
+    }
     stageEl = elements.stageEl;
     sheetEl = elements.sheetEl;
     indicatorEl = elements.indicatorEl || null;
@@ -112,6 +132,10 @@
     sheetEl.style.transformOrigin = '0 0';
     resizeHandler = fit;
     root.addEventListener('resize', resizeHandler);
+    if (typeof root.ResizeObserver === 'function') {
+      sizeObserver = new root.ResizeObserver(handleStageResize);
+      sizeObserver.observe(stageEl);
+    }
   }
 
   /**
@@ -148,9 +172,17 @@
     const previousFitScale = fitScale;
     const previousOverflow = stageEl.style.overflow;
     stageEl.style.overflow = 'visible';
+    neutralizedDepth += 1;
     applyView({ scale: 1, x: 0, y: 0 });
     return function restore() {
       stageEl.style.overflow = previousOverflow;
+      neutralizedDepth -= 1;
+      if (neutralizedDepth > 0) return;
+      if (refitPending) {
+        refitPending = false;
+        fit();
+        return;
+      }
       fitScale = previousFitScale;
       applyView(previousView);
     };
