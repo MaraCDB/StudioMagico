@@ -92,4 +92,16 @@ describe('boot error reporting', () => {
     expect(editor).toBe(window.editor);
     expect(tools).toBe(window.tools);
   });
+
+  test('boots the app exactly once: native DOMContentLoaded does not run init again', async () => {
+    const { window, document, editor } = loadApp();
+    const firstTypeCard = document.querySelector('#step1 .type-card');
+    expect(firstTypeCard).not.toBeNull();
+    const setBodyMode = jest.spyOn(editor, '_setBodyMode');
+
+    await new Promise((resolve) => window.setTimeout(resolve, 50));
+
+    expect(setBodyMode).not.toHaveBeenCalled();
+    expect(document.querySelector('#step1 .type-card')).toBe(firstTypeCard);
+  });
 });
