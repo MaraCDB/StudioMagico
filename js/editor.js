@@ -1544,11 +1544,6 @@ window.editor = {
     });
   },
 
-  /**
-   * Blurs the focused text content, which ends its editing and saves its text.
-   * Pointer down on photos and shapes is cancelled, so the browser no longer does it.
-   * @private
-   */
   _blurActiveTextContent() {
     const active = document.activeElement;
     if (active && active.classList.contains('text-content')) active.blur();
