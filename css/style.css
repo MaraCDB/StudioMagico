@@ -1006,20 +1006,20 @@ body.mode-editor-colora .step-bar {
   grid-row: 2;
   background: white;
   border-radius: var(--r-lg);
-  padding: 48px;
+  padding: 0;
   box-shadow: var(--sh-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 500px;
+  position: relative;
+  min-height: 320px;
   background-image:
     radial-gradient(circle, rgba(42, 36, 56, 0.06) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 #card-canvas {
-  width: 100%;
-  position: relative;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
   border-radius: var(--r-md);
   box-shadow: var(--sh-lg);
   overflow: hidden;
@@ -1027,13 +1027,13 @@ body.mode-editor-colora .step-bar {
 }
 
 /* Aspect-ratio dinamico per tipo */
-.ratio-biglietto        { aspect-ratio: 3 / 2;     max-width: 700px; }
-.ratio-striscione       { aspect-ratio: 4 / 1;     max-width: 900px; }
-.ratio-certificato      { aspect-ratio: 3 / 4;     max-width: 500px; }
-.ratio-segnalibro       { aspect-ratio: 1 / 3;     max-width: 220px; }
-.ratio-invito           { aspect-ratio: 297 / 210; max-width: 600px; }
-.ratio-colora-portrait  { aspect-ratio: 210 / 297; max-width: 560px; }
-.ratio-colora-landscape { aspect-ratio: 297 / 210; max-width: 800px; }
+.ratio-biglietto        { aspect-ratio: 3 / 2; }
+.ratio-striscione       { aspect-ratio: 4 / 1; }
+.ratio-certificato      { aspect-ratio: 3 / 4; }
+.ratio-segnalibro       { aspect-ratio: 1 / 3; }
+.ratio-invito           { aspect-ratio: 297 / 210; }
+.ratio-colora-portrait  { aspect-ratio: 210 / 297; }
+.ratio-colora-landscape { aspect-ratio: 297 / 210; }
 
 .canvas-text {
   position: absolute;
@@ -2336,6 +2336,10 @@ body.printing .test-shape-svg {
   }
 
   #card-canvas {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
     width: 100% !important;
     height: 100% !important;
     max-width: none !important;
@@ -3150,7 +3154,6 @@ body.mode-my-tpls .step-bar {
   #canvas-wrapper {
     grid-column: 1;
     grid-row: 3;
-    padding: 24px;
   }
   #panel-sticker,
   #panel-text,

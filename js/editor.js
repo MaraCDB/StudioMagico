@@ -37,9 +37,8 @@ const SHAPES = {
  * Ogni voce descrive dove e come posizionare un campo
  * compilato nello step 3 all'interno del canvas.
  *
- * I valori di font-size usano clamp() così da scalare
- * bene con la dimensione del canvas (che ha max-width
- * variabile per tipo).
+ * I valori di font-size sono in px: il foglio ha misura fissa
+ * di riferimento e viene scalato con transform.
  */
 const TEXT_LAYOUTS = {
   biglietto: [
@@ -51,7 +50,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '86%',
-        fontSize: 'clamp(20px, 4.2vw, 38px)',
+        fontSize: '38px',
         fontWeight: '800',
         color: 'white',
         textShadow: '0 3px 10px rgba(0,0,0,0.18)'
@@ -64,7 +63,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translate(-50%, -50%)',
         width: '78%',
-        fontSize: 'clamp(14px, 2.7vw, 22px)',
+        fontSize: '22px',
         fontWeight: '500',
         color: 'white',
         lineHeight: '1.45',
@@ -77,7 +76,7 @@ const TEXT_LAYOUTS = {
         bottom: '12%',
         right: '8%',
         maxWidth: '50%',
-        fontSize: 'clamp(14px, 2.4vw, 22px)',
+        fontSize: '22px',
         fontWeight: '700',
         color: 'white',
         fontStyle: 'italic',
@@ -95,7 +94,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translate(-50%, -50%)',
         width: '92%',
-        fontSize: 'clamp(28px, 7.5vw, 72px)',
+        fontSize: '72px',
         fontWeight: '800',
         color: 'white',
         letterSpacing: '-1px',
@@ -109,7 +108,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translate(-50%, -50%)',
         width: '88%',
-        fontSize: 'clamp(14px, 3vw, 26px)',
+        fontSize: '26px',
         fontWeight: '600',
         color: 'white',
         textShadow: '0 2px 10px rgba(0,0,0,0.2)'
@@ -125,7 +124,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '85%',
-        fontSize: 'clamp(22px, 5vw, 40px)',
+        fontSize: '40px',
         fontWeight: '800',
         color: '#2A2438',
         letterSpacing: '-0.5px'
@@ -138,7 +137,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '78%',
-        fontSize: 'clamp(13px, 2.4vw, 18px)',
+        fontSize: '18px',
         fontWeight: '500',
         color: '#2A2438',
         lineHeight: '1.5',
@@ -153,7 +152,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '80%',
-        fontSize: 'clamp(13px, 2.2vw, 18px)',
+        fontSize: '18px',
         fontWeight: '600',
         color: '#2A2438',
         fontStyle: 'italic',
@@ -170,7 +169,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '90%',
-        fontSize: 'clamp(15px, 3.8vw, 22px)',
+        fontSize: '22px',
         fontWeight: '800',
         color: 'white',
         textShadow: '0 2px 8px rgba(0,0,0,0.22)',
@@ -184,7 +183,7 @@ const TEXT_LAYOUTS = {
         left: '50%',
         transform: 'translateX(-50%)',
         width: '84%',
-        fontSize: 'clamp(11px, 2.6vw, 14px)',
+        fontSize: '14px',
         fontWeight: '500',
         color: 'white',
         fontStyle: 'italic',
@@ -352,24 +351,16 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     canvas.className = '';
-    if (state.tipo === 'libero') {
-      const fs = state.freeSize || { w: 15, h: 10 };
-      const ratio = fs.w / fs.h;
-      canvas.style.width = `min(90vw, ${ratio * 600}px)`;
-      canvas.style.aspectRatio = `${fs.w} / ${fs.h}`;
-      canvas.style.maxWidth = 'none';
-    } else if (state.tipo === 'colora') {
-      canvas.style.width = '';
-      canvas.style.aspectRatio = '';
-      canvas.style.maxWidth = '';
-      const orientation = (state.template && state.template.orientation) || 'portrait';
+    const orientation = (state.template && state.template.orientation) || 'portrait';
+    if (state.tipo === 'colora') {
       canvas.classList.add('ratio-colora-' + orientation);
-    } else {
-      canvas.style.width = '';
-      canvas.style.aspectRatio = '';
-      canvas.style.maxWidth = '';
+    } else if (state.tipo !== 'libero') {
       canvas.classList.add(`ratio-${state.tipo}`);
     }
+    window.SheetStage.mount({ stageEl: document.getElementById('canvas-wrapper'), sheetEl: canvas });
+    window.SheetStage.setSheetSize(
+      window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
+    );
 
     // 3. iniezione dell'SVG del template come sfondo del canvas
     //    (oppure fallback al background CSS se l'svg non è disponibile)
@@ -650,7 +641,7 @@ window.editor = {
    */
   _textStyleForSvgZone(layoutEntry) {
     const base = {
-      fontSize: 'clamp(14px, 2.6vw, 22px)',
+      fontSize: '22px',
       fontWeight: '500',
       color: '#2A2438',
       lineHeight: '1.3',
@@ -671,7 +662,7 @@ window.editor = {
     out.textShadow = '0 1px 2px rgba(255,255,255,0.55)';
     if (!out.lineHeight) out.lineHeight = '1.3';
     if (!out.fontWeight) out.fontWeight = '500';
-    if (!out.fontSize)   out.fontSize   = 'clamp(14px, 2.6vw, 22px)';
+    if (!out.fontSize)   out.fontSize   = '22px';
     return out;
   },
 
@@ -1795,9 +1786,9 @@ window.editor = {
     canvas.querySelectorAll(`.tape-el[data-tape-id="${tapeObj.id}"]`)
       .forEach(el => el.remove());
 
-    const rect = canvas.getBoundingClientRect();
-    const cw = rect.width  || 1;
-    const ch = rect.height || 1;
+    const sheetSize = window.SheetStage.layoutSize(canvas);
+    const cw = sheetSize.width  || 1;
+    const ch = sheetSize.height || 1;
     const x1px = (tapeObj.x1 / 100) * cw;
     const y1px = (tapeObj.y1 / 100) * ch;
     const x2px = (tapeObj.x2 / 100) * cw;
@@ -2095,13 +2086,13 @@ window.editor = {
 
     // adatta subito le dimensioni se il canvas è già stato layoutato
     const setSize = () => {
-      const r = cardCanvas.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return false;
+      const size = window.SheetStage.layoutSize(cardCanvas);
+      if (size.width <= 0 || size.height <= 0) return false;
       // evita reset inutili se la dimensione non è cambiata
-      if (brushCanvas.width !== Math.round(r.width) ||
-          brushCanvas.height !== Math.round(r.height)) {
-        brushCanvas.width  = Math.round(r.width);
-        brushCanvas.height = Math.round(r.height);
+      if (brushCanvas.width !== size.width ||
+          brushCanvas.height !== size.height) {
+        brushCanvas.width  = size.width;
+        brushCanvas.height = size.height;
         this.redrawBrush();
       }
       return true;
@@ -2570,6 +2561,7 @@ window.editor = {
     this._printing = true;
 
     document.body.classList.add('printing');
+    this._restoreStage = window.SheetStage.neutralize();
 
     // memorizza ed elimina .selected da text-el e tape-el
     this._printSelectedTexts = Array.from(
@@ -2599,6 +2591,10 @@ window.editor = {
     this._printing = false;
 
     document.body.classList.remove('printing');
+    if (this._restoreStage) {
+      this._restoreStage();
+      this._restoreStage = null;
+    }
 
     (this._printSelectedTexts || []).forEach(el => el.classList.add('selected'));
     (this._printSelectedTapes || []).forEach(el => el.classList.add('selected'));
@@ -3360,17 +3356,17 @@ window.editor = {
     if (!previewEl || !canvas) return;
     previewEl.innerHTML = '';
 
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    const sheetSize = window.SheetStage.layoutSize(canvas);
+    if (!sheetSize.width || !sheetSize.height) return;
 
     const MAX_W = 300;
     const MAX_H = 180;
-    const scale = Math.min(MAX_W / rect.width, MAX_H / rect.height);
+    const scale = Math.min(MAX_W / sheetSize.width, MAX_H / sheetSize.height);
 
     const wrap = document.createElement('div');
     wrap.className = 'tpl-preview-wrap';
-    wrap.style.width  = Math.round(rect.width  * scale) + 'px';
-    wrap.style.height = Math.round(rect.height * scale) + 'px';
+    wrap.style.width  = Math.round(sheetSize.width  * scale) + 'px';
+    wrap.style.height = Math.round(sheetSize.height * scale) + 'px';
 
     const clone = canvas.cloneNode(true);
     clone.id = '';
@@ -3381,8 +3377,8 @@ window.editor = {
     clone.style.left = '0';
     clone.style.transformOrigin = 'top left';
     clone.style.transform = `scale(${scale})`;
-    clone.style.width  = rect.width  + 'px';
-    clone.style.height = rect.height + 'px';
+    clone.style.width  = sheetSize.width  + 'px';
+    clone.style.height = sheetSize.height + 'px';
     clone.style.margin = '0';
     clone.style.boxShadow = 'none';
     // disattiva eventuali interattività residue dei cloni
@@ -3896,7 +3892,7 @@ window.editor = {
     this._showToast('⏳ Sto generando l\'immagine...');
 
     try {
-      const out = await window.html2canvas(canvas, {
+      const out = await window.SheetStage.withNeutralTransform(() => window.html2canvas(canvas, {
         backgroundColor: null,
         scale: 2,
         useCORS: true,
@@ -3904,7 +3900,7 @@ window.editor = {
         // tagliato esattamente alle dimensioni del card-canvas
         width: canvas.offsetWidth,
         height: canvas.offsetHeight
-      });
+      }));
       const dataURL = out.toDataURL('image/png');
       const tipo = (window.APP_STATE && window.APP_STATE.tipo) || 'studiomagico';
       const a = document.createElement('a');
