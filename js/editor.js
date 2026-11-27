@@ -1871,6 +1871,7 @@ window.editor = {
     PointerDrag.attach(strip, {
       onStart: (event) => {
         event.stopPropagation();
+        this._blurActiveTextContent();
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
         canvasHeight = rect.height;

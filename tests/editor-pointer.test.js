@@ -329,6 +329,23 @@ describe('editor pointer gestures', () => {
       firePointer(strip, 'pointerup');
     });
 
+    test('pressing a washi tape ends text editing and saves the text', () => {
+      const { window, canvas } = app;
+      window.editor.addTextElement(20, 20);
+      const data = window.APP_STATE.textElements[0];
+      const textEl = canvas.querySelector('.text-el');
+      const content = textEl.querySelector('.text-content');
+      content.tabIndex = 0;
+      const { strip } = addTape();
+      window.editor.startEditingTextElement(data.id);
+      content.textContent = 'hello';
+      expect(window.document.activeElement).toBe(content);
+      firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93 });
+      expect(window.document.activeElement).not.toBe(content);
+      expect(textEl.classList.contains('editing')).toBe(false);
+      expect(data.testo).toBe('hello');
+    });
+
     test('tape drag cancel restores the start position', () => {
       const { tape, strip, wrapper } = addTape();
       firePointer(strip, 'pointerdown', { clientX: 140, clientY: 93 });
