@@ -1,4 +1,7 @@
 const SheetStage = require('../js/stage');
+const ZoomMath = require('../js/zoom-math');
+const PointerDrag = require('../js/pointer-drag');
+const { firePointer } = require('./helpers/pointer');
 const { window } = globalThis;
 const { document } = window;
 
@@ -22,6 +25,7 @@ function mountStage({ mobile = true, width = 390, height = 600 } = {}) {
 describe('sheet stage', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+    delete window.ResizeObserver;
   });
 
   test('reference sizes', () => {
@@ -113,7 +117,6 @@ describe('sheet stage', () => {
     expect(SheetStage.getFitScale()).toBeCloseTo((320 - 32) / 660, 3);
     SheetStage.mount({ stageEl, sheetEl });
     expect(observers[0].disconnect).toHaveBeenCalled();
-    delete window.ResizeObserver;
   });
 
   test('desktop height-only size changes do not refit', () => {
@@ -135,7 +138,6 @@ describe('sheet stage', () => {
     Object.defineProperty(stageEl, 'clientWidth', { value: 600, configurable: true });
     observers[observers.length - 1].callback();
     expect(sheetEl.style.transform).not.toBe(transformBefore);
-    delete window.ResizeObserver;
   });
 
   test('fit is postponed while neutralized and applied on restore', () => {
@@ -177,5 +179,242 @@ describe('sheet stage', () => {
     Object.defineProperty(el, 'offsetWidth', { value: 700 });
     Object.defineProperty(el, 'offsetHeight', { value: 466 });
     expect(SheetStage.layoutSize(el)).toEqual({ width: 700, height: 466 });
+  });
+
+  test('neutralize restore is one-shot', () => {
+    const { stageEl, sheetEl } = mountStage();
+    const firstRestore = SheetStage.neutralize();
+    const secondRestore = SheetStage.neutralize();
+    firstRestore();
+    firstRestore();
+    Object.defineProperty(stageEl, 'clientWidth', { value: 300, configurable: true });
+    SheetStage.fit();
+    expect(sheetEl.style.transform).toContain('scale(1)');
+    secondRestore();
+    expect(sheetEl.style.transform).toContain('scale(0.3');
+  });
+
+  describe('zoom and pan', () => {
+    function mountZoomStage({ controls = false, ...options } = {}) {
+      const mounted = mountStage(options);
+      const indicatorEl = document.createElement('span');
+      indicatorEl.className = 'zoom-indicator';
+      mounted.stageEl.appendChild(indicatorEl);
+      if (controls) {
+        ['in', 'out', 'fit'].forEach((action) => {
+          const button = document.createElement('button');
+          button.dataset.zoomAction = action;
+          mounted.stageEl.appendChild(button);
+        });
+      }
+      SheetStage.mount({ stageEl: mounted.stageEl, sheetEl: mounted.sheetEl });
+      SheetStage.setSheetSize({ width: 700, height: 466.67 });
+      return { ...mounted, indicatorEl };
+    }
+
+    function stubResizeObserver() {
+      const observers = [];
+      window.ResizeObserver = class {
+        constructor(callback) {
+          this.callback = callback;
+          this.disconnect = jest.fn();
+          observers.push(this);
+        }
+        observe() {}
+      };
+      return observers;
+    }
+
+    function fireWheel(target, options) {
+      const event = new window.WheelEvent('wheel', { bubbles: true, cancelable: true, ...options });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    afterEach(() => {
+      PointerDrag.cancelActive();
+      PointerDrag.setSuspended(false);
+    });
+
+    test('pinch zooms and cancels active drag', () => {
+      const { stageEl, sheetEl } = mountZoomStage();
+      const dragEl = document.createElement('div');
+      stageEl.appendChild(dragEl);
+      const onCancel = jest.fn();
+      PointerDrag.attach(dragEl, { onCancel });
+      const fitScale = SheetStage.getFitScale();
+      firePointer(dragEl, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 300 });
+      expect(PointerDrag.isActive()).toBe(true);
+      firePointer(dragEl, 'pointerdown', { pointerId: 2, clientX: 200, clientY: 300, isPrimary: false });
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      firePointer(dragEl, 'pointermove', { pointerId: 1, clientX: 50, clientY: 300 });
+      firePointer(dragEl, 'pointermove', { pointerId: 2, clientX: 250, clientY: 300, isPrimary: false });
+      expect(SheetStage.getView().scale).toBeCloseTo(fitScale * 2, 5);
+      expect(sheetEl.style.transform).toContain(`scale(${SheetStage.getView().scale})`);
+      firePointer(dragEl, 'pointerup', { pointerId: 1 });
+      firePointer(dragEl, 'pointerup', { pointerId: 2, isPrimary: false });
+      firePointer(dragEl, 'pointerdown', { pointerId: 3, clientX: 10, clientY: 10 });
+      expect(PointerDrag.isActive()).toBe(true);
+      firePointer(dragEl, 'pointerup', { pointerId: 3 });
+    });
+
+    test('lifting one finger ends the pinch and drags nothing', () => {
+      const { stageEl } = mountZoomStage();
+      const dragEl = document.createElement('div');
+      stageEl.appendChild(dragEl);
+      PointerDrag.attach(dragEl, {});
+      firePointer(dragEl, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 300 });
+      firePointer(dragEl, 'pointerdown', { pointerId: 2, clientX: 200, clientY: 300, isPrimary: false });
+      firePointer(dragEl, 'pointerup', { pointerId: 2, isPrimary: false });
+      const viewAfterLift = SheetStage.getView();
+      firePointer(dragEl, 'pointermove', { pointerId: 1, clientX: 50, clientY: 300 });
+      expect(SheetStage.getView()).toEqual(viewAfterLift);
+      firePointer(dragEl, 'pointerdown', { pointerId: 4, clientX: 10, clientY: 10 });
+      expect(PointerDrag.isActive()).toBe(false);
+      firePointer(dragEl, 'pointerup', { pointerId: 1 });
+      firePointer(dragEl, 'pointerup', { pointerId: 4 });
+      firePointer(dragEl, 'pointerdown', { pointerId: 5, clientX: 10, clientY: 10 });
+      expect(PointerDrag.isActive()).toBe(true);
+      firePointer(dragEl, 'pointerup', { pointerId: 5 });
+    });
+
+    test('one finger does not pan', () => {
+      const { stageEl } = mountZoomStage();
+      const before = SheetStage.getView();
+      firePointer(stageEl, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 300 });
+      firePointer(stageEl, 'pointermove', { pointerId: 1, clientX: 40, clientY: 200 });
+      firePointer(stageEl, 'pointerup', { pointerId: 1 });
+      expect(SheetStage.getView()).toEqual(before);
+    });
+
+    test('pinch pans with the midpoint and stays inside the pan limits', () => {
+      const { stageEl } = mountZoomStage();
+      firePointer(stageEl, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 300 });
+      firePointer(stageEl, 'pointerdown', { pointerId: 2, clientX: 200, clientY: 300, isPrimary: false });
+      firePointer(stageEl, 'pointermove', { pointerId: 1, clientX: -2000, clientY: 300 });
+      firePointer(stageEl, 'pointermove', { pointerId: 2, clientX: 4000, clientY: 300, isPrimary: false });
+      const view = SheetStage.getView();
+      expect(view.scale).toBe(4);
+      expect(view).toEqual(ZoomMath.clampPan(view, { width: 390, height: 600 }, { width: 700, height: 466.67 }));
+      firePointer(stageEl, 'pointerup', { pointerId: 1 });
+      firePointer(stageEl, 'pointerup', { pointerId: 2, isPrimary: false });
+    });
+
+    test('ctrl+wheel zooms at cursor', () => {
+      const { stageEl } = mountZoomStage();
+      const fitScale = SheetStage.getFitScale();
+      const plain = fireWheel(stageEl, { deltaY: -100, clientX: 200, clientY: 300 });
+      expect(plain.defaultPrevented).toBe(false);
+      expect(SheetStage.getView().scale).toBe(fitScale);
+      const zoomed = fireWheel(stageEl, { ctrlKey: true, deltaY: -100, clientX: 200, clientY: 300 });
+      expect(zoomed.defaultPrevented).toBe(true);
+      expect(SheetStage.getView().scale).toBeGreaterThan(fitScale);
+      const zoomedOut = fireWheel(stageEl, { ctrlKey: true, deltaY: 100000, clientX: 200, clientY: 300 });
+      expect(zoomedOut.defaultPrevented).toBe(true);
+      expect(SheetStage.getView().scale).toBe(fitScale);
+    });
+
+    test('ctrl+wheel keeps the point under the cursor still', () => {
+      const { stageEl } = mountZoomStage({ width: 1000, height: 800 });
+      SheetStage.setSheetSize({ width: 1800, height: 1200 });
+      fireWheel(stageEl, { ctrlKey: true, deltaY: -300, clientX: 500, clientY: 400 });
+      const before = SheetStage.getView();
+      const sheetPoint = { x: (500 - before.x) / before.scale, y: (400 - before.y) / before.scale };
+      fireWheel(stageEl, { ctrlKey: true, deltaY: -100, clientX: 500, clientY: 400 });
+      const after = SheetStage.getView();
+      expect(after.scale).toBeGreaterThan(before.scale);
+      expect(after.x + sheetPoint.x * after.scale).toBeCloseTo(500, 5);
+      expect(after.y + sheetPoint.y * after.scale).toBeCloseTo(400, 5);
+    });
+
+    test('buttons zoom around the stage center and reset to fit', () => {
+      const { stageEl } = mountZoomStage({ controls: true });
+      const fitScale = SheetStage.getFitScale();
+      const [zoomInButton, zoomOutButton, fitButton] = stageEl.querySelectorAll('[data-zoom-action]');
+      zoomInButton.click();
+      zoomInButton.click();
+      expect(SheetStage.getView().scale).toBeCloseTo(fitScale * 1.5625, 6);
+      zoomOutButton.click();
+      expect(SheetStage.getView().scale).toBeCloseTo(fitScale * 1.25, 6);
+      fitButton.click();
+      expect(SheetStage.getView().scale).toBe(fitScale);
+      expect(SheetStage.isAtFit()).toBe(true);
+    });
+
+    test('indicator shows percent', () => {
+      const { indicatorEl } = mountZoomStage();
+      SheetStage.zoomIn();
+      expect(indicatorEl.textContent).toBe('125%');
+      expect(indicatorEl.hidden).toBe(false);
+      SheetStage.zoomOut();
+      expect(indicatorEl.hidden).toBe(true);
+    });
+
+    test('zoomOut never goes below fit and zoomIn never above 4', () => {
+      mountZoomStage();
+      SheetStage.zoomOut();
+      expect(SheetStage.getView().scale).toBe(SheetStage.getFitScale());
+      for (let step = 0; step < 20; step += 1) SheetStage.zoomIn();
+      expect(SheetStage.getView().scale).toBe(4);
+    });
+
+    test('zoom does nothing while neutralized', () => {
+      const { sheetEl } = mountZoomStage();
+      const restore = SheetStage.neutralize();
+      const transform = sheetEl.style.transform;
+      SheetStage.zoomIn();
+      expect(sheetEl.style.transform).toBe(transform);
+      restore();
+    });
+
+    test('resize keeps zoom and clamps pan', () => {
+      const observers = stubResizeObserver();
+      const { stageEl } = mountZoomStage();
+      for (let step = 0; step < 3; step += 1) SheetStage.zoomIn();
+      const zoomedScale = SheetStage.getView().scale;
+      Object.defineProperty(stageEl, 'clientWidth', { value: 844, configurable: true });
+      Object.defineProperty(stageEl, 'clientHeight', { value: 300, configurable: true });
+      observers[observers.length - 1].callback();
+      const view = SheetStage.getView();
+      expect(view.scale).toBe(zoomedScale);
+      expect(view).toEqual(ZoomMath.clampPan(view, { width: 844, height: 300 }, { width: 700, height: 466.67 }));
+      expect(view.y).toBeLessThanOrEqual(0);
+      expect(SheetStage.isAtFit()).toBe(false);
+    });
+
+    test('resize at fit refits', () => {
+      const observers = stubResizeObserver();
+      const { stageEl } = mountZoomStage();
+      Object.defineProperty(stageEl, 'clientWidth', { value: 844, configurable: true });
+      Object.defineProperty(stageEl, 'clientHeight', { value: 300, configurable: true });
+      observers[observers.length - 1].callback();
+      expect(SheetStage.isAtFit()).toBe(true);
+      expect(SheetStage.getFitScale()).toBeCloseTo((300 - 32) / 466.67, 3);
+    });
+
+    test('bottom inset reduces the fit height and keeps zoom when zoomed', () => {
+      mountZoomStage();
+      SheetStage.setSheetSize({ width: 220, height: 660 });
+      expect(SheetStage.getFitScale()).toBeCloseTo((600 - 32) / 660, 3);
+      SheetStage.setBottomInset(200);
+      expect(SheetStage.getFitScale()).toBeCloseTo((400 - 32) / 660, 3);
+      expect(SheetStage.isAtFit()).toBe(true);
+      for (let step = 0; step < 3; step += 1) SheetStage.zoomIn();
+      const zoomedScale = SheetStage.getView().scale;
+      SheetStage.setBottomInset(0);
+      expect(SheetStage.getView().scale).toBe(zoomedScale);
+      expect(SheetStage.getFitScale()).toBeCloseTo((600 - 32) / 660, 3);
+    });
+
+    test('desktop zoom clamps pan inside the fitted stage', () => {
+      mountZoomStage({ mobile: false, width: 1000 });
+      SheetStage.zoomIn();
+      const view = SheetStage.getView();
+      expect(view.scale).toBe(1.25);
+      const stage = { width: 1000, height: 466.67 + 96 };
+      expect(view).toEqual(ZoomMath.clampPan(view, stage, { width: 700, height: 466.67 }));
+      SheetStage.resetToFit();
+      expect(SheetStage.getView().scale).toBe(1);
+    });
   });
 });

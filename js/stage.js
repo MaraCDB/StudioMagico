@@ -1,10 +1,15 @@
 (function (root) {
-  const ZoomMath = (typeof module !== 'undefined' && module.exports) ? require('./zoom-math.js') : root.ZoomMath;
+  const isCommonJs = typeof module !== 'undefined' && module.exports;
+  const ZoomMath = isCommonJs ? require('./zoom-math.js') : root.ZoomMath;
+  const PointerDrag = isCommonJs ? require('./pointer-drag.js') : root.PointerDrag;
 
   const mobileQuery = '(max-width: 760px), (orientation: landscape) and (max-height: 500px)';
   const mobilePadding = 16;
   const desktopPadding = 48;
   const freeSheetHeight = 600;
+  const maxZoomScale = 4;
+  const wheelZoomBase = 1.0015;
+  const wheelLineHeight = 33;
 
   const fixedSheetSizes = {
     biglietto: { width: 700, height: 700 * 2 / 3 },
@@ -30,6 +35,10 @@
   let neutralizedDepth = 0;
   let refitPending = false;
   let observedSize = { width: 0, height: 0 };
+  let bottomInset = 0;
+  let unbindStageListeners = null;
+  let pinch = null;
+  const touchPoints = new Map();
 
   function isMobile() {
     return typeof root.matchMedia === 'function' && root.matchMedia(mobileQuery).matches;
@@ -39,9 +48,10 @@
     view = nextView;
     sheetEl.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
     if (indicatorEl) {
-      indicatorEl.textContent = `${Math.round(view.scale / fitScale * 100)}%`;
+      indicatorEl.textContent = ZoomMath.zoomPercentLabel(view.scale, fitScale);
       indicatorEl.hidden = isAtFit();
     }
+    stageEl.classList.toggle('is-zoomed', !isAtFit());
   }
 
   function isAtFit() {
@@ -81,7 +91,7 @@
     const padding = mobile ? mobilePadding : desktopPadding;
     if (mobile) stageEl.style.height = '';
     const stageWidth = stageEl.clientWidth;
-    const stageHeight = mobile ? stageEl.clientHeight : sheetSize.height + 2 * padding;
+    const stageHeight = mobile ? Math.max(0, stageEl.clientHeight - bottomInset) : sheetSize.height + 2 * padding;
     observedSize = { width: stageWidth, height: stageEl.clientHeight };
     if (!stageWidth || !stageHeight || !sheetSize.width || !sheetSize.height) {
       if (!mobile) stageEl.style.height = '';
@@ -101,12 +111,165 @@
     observedSize = { width: stageWidth, height: stageEl.clientHeight };
   }
 
+  function availableStage() {
+    const width = stageEl.clientWidth;
+    if (isMobile()) return { width, height: Math.max(0, stageEl.clientHeight - bottomInset) };
+    return { width, height: sheetSize.height * fitScale + 2 * desktopPadding };
+  }
+
+  function canZoom() {
+    if (!stageEl || !sheetEl || neutralizedDepth > 0 || !sheetSize.width || !sheetSize.height) return false;
+    const stage = availableStage();
+    return stage.width > 0 && stage.height > 0;
+  }
+
+  function refitKeepingZoom() {
+    if (!stageEl || !sheetEl) return;
+    if (neutralizedDepth > 0 || isAtFit()) {
+      fit();
+      return;
+    }
+    const previousScale = view.scale;
+    const previousX = view.x;
+    const previousY = view.y;
+    fit();
+    const scale = ZoomMath.clampScale(previousScale, fitScale, maxZoomScale);
+    if (canZoom()) {
+      applyView(ZoomMath.clampPan({ scale, x: previousX, y: previousY }, availableStage(), sheetSize));
+    }
+  }
+
   function handleStageResize() {
     const nextWidth = stageEl.clientWidth;
     const nextHeight = stageEl.clientHeight;
     const widthChanged = nextWidth !== observedSize.width;
     const heightChanged = nextHeight !== observedSize.height;
-    if (widthChanged || (heightChanged && isMobile())) fit();
+    if (widthChanged || (heightChanged && isMobile())) refitKeepingZoom();
+  }
+
+  function stageOffset() {
+    const rect = stageEl.getBoundingClientRect();
+    return { x: rect.left, y: rect.top };
+  }
+
+  function zoomTo(newScale, focal) {
+    const scale = ZoomMath.clampScale(newScale, fitScale, maxZoomScale);
+    applyView(ZoomMath.clampPan(ZoomMath.zoomAt(view, scale, focal), availableStage(), sheetSize));
+  }
+
+  function zoomStep(direction) {
+    if (!canZoom()) return;
+    const stage = availableStage();
+    zoomTo(
+      ZoomMath.stepScale(view.scale, direction, fitScale, maxZoomScale),
+      { x: stage.width / 2, y: stage.height / 2 }
+    );
+  }
+
+  /**
+   * Zooms in one step (x1.25) around the stage center.
+   */
+  function zoomIn() {
+    zoomStep(1);
+  }
+
+  /**
+   * Zooms out one step (/1.25) around the stage center, never below the fit scale.
+   */
+  function zoomOut() {
+    zoomStep(-1);
+  }
+
+  /**
+   * Returns the sheet to the fit scale, centered.
+   */
+  function resetToFit() {
+    fit();
+  }
+
+  /**
+   * Sets the height at the bottom of the stage that the mobile fit must leave free; refits when at fit, otherwise keeps the zoom.
+   * @param {number} px
+   */
+  function setBottomInset(px) {
+    bottomInset = Math.max(0, Number(px) || 0);
+    refitKeepingZoom();
+  }
+
+  function localTouchPoint(pointerId, offset) {
+    const point = touchPoints.get(pointerId);
+    return { x: point.x - offset.x, y: point.y - offset.y };
+  }
+
+  function handlePointerDown(event) {
+    if (event.pointerType !== 'touch') return;
+    touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touchPoints.size !== 2) return;
+    PointerDrag.cancelActive();
+    PointerDrag.setSuspended(true);
+    if (!canZoom()) return;
+    const offset = stageOffset();
+    const pointerIds = [...touchPoints.keys()];
+    pinch = {
+      pointerIds,
+      offset,
+      startView: view,
+      startPoints: pointerIds.map((pointerId) => localTouchPoint(pointerId, offset)),
+    };
+  }
+
+  function handlePointerMove(event) {
+    if (!touchPoints.has(event.pointerId)) return;
+    touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!pinch || !pinch.pointerIds.includes(event.pointerId) || !canZoom()) return;
+    const currentPoints = pinch.pointerIds.map((pointerId) => localTouchPoint(pointerId, pinch.offset));
+    const pinchedView = ZoomMath.pinchView(pinch.startView, pinch.startPoints, currentPoints, {
+      minScale: fitScale,
+      maxScale: maxZoomScale,
+    });
+    applyView(ZoomMath.clampPan(pinchedView, availableStage(), sheetSize));
+  }
+
+  function handlePointerEnd(event) {
+    if (!touchPoints.delete(event.pointerId)) return;
+    if (pinch && pinch.pointerIds.includes(event.pointerId)) pinch = null;
+    if (touchPoints.size === 0) PointerDrag.setSuspended(false);
+  }
+
+  function handleWheel(event) {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    if (!canZoom()) return;
+    const deltaPixels = event.deltaMode === 1 ? event.deltaY * wheelLineHeight : event.deltaY;
+    const offset = stageOffset();
+    zoomTo(
+      view.scale * Math.pow(wheelZoomBase, -deltaPixels),
+      { x: event.clientX - offset.x, y: event.clientY - offset.y }
+    );
+  }
+
+  function handleControlClick(event) {
+    const control = event.target.closest && event.target.closest('[data-zoom-action]');
+    if (!control) return;
+    const zoomActions = { in: zoomIn, out: zoomOut, fit: resetToFit };
+    const action = zoomActions[control.dataset.zoomAction];
+    if (action) action();
+  }
+
+  function bindStageListeners() {
+    const boundStageEl = stageEl;
+    const bindings = [
+      ['pointerdown', handlePointerDown, true],
+      ['pointermove', handlePointerMove, true],
+      ['pointerup', handlePointerEnd, true],
+      ['pointercancel', handlePointerEnd, true],
+      ['wheel', handleWheel, { passive: false }],
+      ['click', handleControlClick, false],
+    ];
+    bindings.forEach(([type, handler, options]) => boundStageEl.addEventListener(type, handler, options));
+    unbindStageListeners = () => {
+      bindings.forEach(([type, handler, options]) => boundStageEl.removeEventListener(type, handler, options));
+    };
   }
 
   /**
@@ -122,16 +285,24 @@
       sizeObserver.disconnect();
       sizeObserver = null;
     }
+    if (unbindStageListeners) {
+      unbindStageListeners();
+      unbindStageListeners = null;
+    }
+    if (touchPoints.size > 0) PointerDrag.setSuspended(false);
+    touchPoints.clear();
+    pinch = null;
     stageEl = elements.stageEl;
     sheetEl = elements.sheetEl;
-    indicatorEl = elements.indicatorEl || null;
+    indicatorEl = elements.indicatorEl || stageEl.querySelector('.zoom-indicator');
     stageEl.style.position = 'relative';
     sheetEl.style.position = 'absolute';
     sheetEl.style.left = '0';
     sheetEl.style.top = '0';
     sheetEl.style.transformOrigin = '0 0';
-    resizeHandler = fit;
+    resizeHandler = refitKeepingZoom;
     root.addEventListener('resize', resizeHandler);
+    bindStageListeners();
     if (typeof root.ResizeObserver === 'function') {
       sizeObserver = new root.ResizeObserver(handleStageResize);
       sizeObserver.observe(stageEl);
@@ -174,7 +345,10 @@
     stageEl.style.overflow = 'visible';
     neutralizedDepth += 1;
     applyView({ scale: 1, x: 0, y: 0 });
+    let restored = false;
     return function restore() {
+      if (restored) return;
+      restored = true;
       stageEl.style.overflow = previousOverflow;
       neutralizedDepth -= 1;
       if (neutralizedDepth > 0) return;
@@ -220,6 +394,10 @@
     getView,
     getFitScale,
     isAtFit,
+    zoomIn,
+    zoomOut,
+    resetToFit,
+    setBottomInset,
     neutralize,
     withNeutralTransform,
     layoutSize,
