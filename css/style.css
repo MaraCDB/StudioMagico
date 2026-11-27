@@ -3295,13 +3295,14 @@ body.mode-my-tpls .step-bar {
 
   body[class*="mode-editor-"] .logo {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
     margin: 0;
-    padding: 0;
+    padding: 7px;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: 17px;
     background: var(--grad-magic);
+    background-clip: content-box;
   }
 
   body[class*="mode-editor-"] .logo-icon {
