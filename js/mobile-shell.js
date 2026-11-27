@@ -16,6 +16,7 @@
     'action-btn-print',
   ];
   const openSheetSelector = '#toolbar > [id^="panel-"], #tape-popup';
+  const stripSelector = '.sticker-grid, .color-palette, .color-grid, .bg-palette, .tape-preview-grid, .shape-grid, .font-grid';
   const freeModeLabels = {
     colora: '🎨 Colora',
     libero: '✏️ Crea libero',
@@ -141,18 +142,29 @@
   }
 
   /**
-   * Measures the tallest open tool sheet and tells the stage how much of its bottom edge is covered.
-   * The inset is 0 on desktop, in landscape (sheets open as a side column) and when no sheet is open.
+   * Measures the open tool sheets and tells the stage how much of its edge they cover.
+   * Portrait mobile: the tallest sheet covers the bottom edge. Landscape: the widest side column covers the right edge,
+   * and the zoom controls shift left of it through --sheet-inset-right on the stage.
+   * Both insets are 0 on desktop and when no sheet is open.
    */
   function syncSheetInset() {
     if (!root.SheetStage) return;
+    const mode = root.LayoutMode.getMode();
+    const measure = mode === 'mobile' ? 'offsetHeight' : 'offsetWidth';
     let inset = 0;
-    if (root.LayoutMode.getMode() === 'mobile') {
+    if (mode !== 'desktop') {
       root.document.querySelectorAll(openSheetSelector).forEach((sheet) => {
-        if (!sheet.hidden) inset = Math.max(inset, sheet.offsetHeight);
+        if (!sheet.hidden) inset = Math.max(inset, sheet[measure]);
       });
     }
-    root.SheetStage.setBottomInset(inset);
+    const isLandscape = mode === 'mobile-landscape';
+    const stage = root.document.getElementById('canvas-wrapper');
+    if (stage) {
+      if (isLandscape && inset) stage.style.setProperty('--sheet-inset-right', `${inset}px`);
+      else stage.style.removeProperty('--sheet-inset-right');
+    }
+    root.SheetStage.setBottomInset(isLandscape ? 0 : inset);
+    root.SheetStage.setRightInset(isLandscape ? inset : 0);
   }
 
   /**
@@ -182,11 +194,25 @@
     }
   }
 
+  function scrollStripWithWheel(strip, event) {
+    const maxScroll = strip.scrollWidth - strip.clientWidth;
+    const canScroll = event.deltaY > 0 ? strip.scrollLeft < maxScroll : strip.scrollLeft > 0;
+    if (!canScroll) return;
+    event.preventDefault();
+    strip.scrollLeft += event.deltaY;
+  }
+
   function wireDockWheel() {
     const toolbar = root.document.getElementById('toolbar');
     if (!toolbar) return;
     toolbar.addEventListener('wheel', (event) => {
-      if (root.LayoutMode.getMode() !== 'mobile' || event.deltaX !== 0) return;
+      if (!root.LayoutMode.isMobile() || event.deltaX !== 0) return;
+      const strip = event.target.closest(stripSelector);
+      if (strip) {
+        scrollStripWithWheel(strip, event);
+        return;
+      }
+      if (event.target.closest(openSheetSelector) || root.LayoutMode.getMode() !== 'mobile') return;
       event.preventDefault();
       toolbar.scrollLeft += event.deltaY;
     }, { passive: false });

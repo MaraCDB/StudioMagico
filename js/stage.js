@@ -36,6 +36,7 @@
   let refitPending = false;
   let observedSize = { width: 0, height: 0 };
   let bottomInset = 0;
+  let rightInset = 0;
   let unbindStageListeners = null;
   let pinch = null;
   const touchPoints = new Map();
@@ -90,9 +91,9 @@
     const mobile = isMobile();
     const padding = mobile ? mobilePadding : desktopPadding;
     if (mobile) stageEl.style.height = '';
-    const stageWidth = stageEl.clientWidth;
+    const stageWidth = mobile ? Math.max(0, stageEl.clientWidth - rightInset) : stageEl.clientWidth;
     const stageHeight = mobile ? Math.max(0, stageEl.clientHeight - bottomInset) : sheetSize.height + 2 * padding;
-    observedSize = { width: stageWidth, height: stageEl.clientHeight };
+    observedSize = { width: stageEl.clientWidth, height: stageEl.clientHeight };
     if (!stageWidth || !stageHeight || !sheetSize.width || !sheetSize.height) {
       if (!mobile) stageEl.style.height = '';
       fitScale = 1;
@@ -113,7 +114,7 @@
 
   function availableStage() {
     const width = stageEl.clientWidth;
-    if (isMobile()) return { width, height: Math.max(0, stageEl.clientHeight - bottomInset) };
+    if (isMobile()) return { width: Math.max(0, width - rightInset), height: Math.max(0, stageEl.clientHeight - bottomInset) };
     return { width, height: sheetSize.height * fitScale + 2 * desktopPadding };
   }
 
@@ -193,6 +194,15 @@
    */
   function setBottomInset(px) {
     bottomInset = Math.max(0, Number(px) || 0);
+    refitKeepingZoom();
+  }
+
+  /**
+   * Sets the width at the right of the stage that the mobile fit must leave free (side panel in landscape); refits when at fit, otherwise keeps the zoom.
+   * @param {number} px
+   */
+  function setRightInset(px) {
+    rightInset = Math.max(0, Number(px) || 0);
     refitKeepingZoom();
   }
 
@@ -398,6 +408,7 @@
     zoomOut,
     resetToFit,
     setBottomInset,
+    setRightInset,
     neutralize,
     withNeutralTransform,
     layoutSize,

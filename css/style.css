@@ -3272,6 +3272,7 @@ body.mode-my-tpls .step-bar {
 @media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px) {
   body[class*="mode-editor-"] {
     --dock-size: 64px;
+    --sheet-pad-top: 30px;
     display: flex;
     flex-direction: column;
     height: 100vh;
@@ -3484,7 +3485,7 @@ body.mode-my-tpls .step-bar {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 30px 14px 16px;
+    padding: var(--sheet-pad-top) 14px 16px;
     border: 0;
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -8px 28px rgba(46, 42, 59, 0.18);
@@ -3501,7 +3502,7 @@ body.mode-my-tpls .step-bar {
     box-sizing: border-box;
     flex-wrap: wrap;
     justify-content: center;
-    padding: 30px 14px 16px;
+    padding: var(--sheet-pad-top) 14px 16px;
     border: 0;
     border-radius: 22px 22px 0 0;
     box-shadow: 0 -8px 28px rgba(46, 42, 59, 0.18);
@@ -3513,10 +3514,10 @@ body.mode-my-tpls .step-bar {
   .sheet-handle {
     display: block;
     position: sticky;
-    top: 0;
     z-index: 2;
-    height: 30px;
-    margin: -30px -14px 0;
+    height: var(--sheet-pad-top);
+    top: calc(-1 * var(--sheet-pad-top));
+    margin: calc(-1 * var(--sheet-pad-top)) -14px 0;
     border-radius: 22px 22px 0 0;
     background: white;
   }
@@ -3536,11 +3537,11 @@ body.mode-my-tpls .step-bar {
   .sheet-close {
     display: block;
     position: sticky;
-    top: 0;
     z-index: 3;
     width: 44px;
     height: 44px;
-    margin: -30px -6px -14px auto;
+    top: calc(-1 * var(--sheet-pad-top));
+    margin: calc(-1 * var(--sheet-pad-top)) -6px -14px auto;
     padding: 0;
     border: 0;
     background: transparent;
@@ -3666,6 +3667,10 @@ body.mode-my-tpls .step-bar {
 
   body[class*="mode-editor-"] #canvas-wrapper {
     min-width: 0;
+  }
+
+  body[class*="mode-editor-"] #canvas-wrapper .zoom-controls {
+    right: calc(12px + var(--sheet-inset-right, 0px));
   }
 
   body[class*="mode-editor-"] #toolbar {

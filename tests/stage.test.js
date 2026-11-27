@@ -451,6 +451,19 @@ describe('sheet stage', () => {
       expect(SheetStage.getFitScale()).toBeCloseTo((600 - 32) / 660, 3);
     });
 
+    test('right inset narrows the fit width and recenters the sheet in what is left', () => {
+      mountZoomStage({ width: 844, height: 300 });
+      SheetStage.setSheetSize({ width: 1400, height: 400 });
+      const baseScale = SheetStage.getFitScale();
+      expect(baseScale).toBeCloseTo((844 - 32) / 1400, 3);
+      SheetStage.setRightInset(320);
+      expect(SheetStage.getFitScale()).toBeCloseTo((524 - 32) / 1400, 3);
+      const view = SheetStage.getView();
+      expect(view.x + 1400 * view.scale / 2).toBeCloseTo(524 / 2, 3);
+      SheetStage.setRightInset(0);
+      expect(SheetStage.getFitScale()).toBeCloseTo(baseScale, 3);
+    });
+
     test('desktop zoom clamps pan inside the fitted stage', () => {
       mountZoomStage({ mobile: false, width: 1000 });
       SheetStage.zoomIn();

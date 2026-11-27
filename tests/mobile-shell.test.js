@@ -222,6 +222,46 @@ describe('mobile shell', () => {
       expect(insetSpy).toHaveBeenLastCalledWith(0);
     });
 
+    test('landscape open panel insets the stage from the right by the panel width', () => {
+      const { window, document } = openEditor('biglietto', { width: 844, height: 390 });
+      const rightSpy = jest.spyOn(window.SheetStage, 'setRightInset');
+      const panel = document.getElementById('panel-sticker');
+      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 320 });
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(rightSpy).toHaveBeenLastCalledWith(320);
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(rightSpy).toHaveBeenLastCalledWith(0);
+    });
+
+    test('landscape panel exposes its width to the zoom controls and clears it on close', () => {
+      const { document } = openEditor('biglietto', { width: 844, height: 390 });
+      const wrapper = document.getElementById('canvas-wrapper');
+      const panel = document.getElementById('panel-sticker');
+      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 320 });
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(wrapper.style.getPropertyValue('--sheet-inset-right')).toBe('320px');
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(wrapper.style.getPropertyValue('--sheet-inset-right')).toBe('');
+    });
+
+    test('portrait sheets never inset the stage from the right', () => {
+      const { window, document } = openEditor();
+      const rightSpy = jest.spyOn(window.SheetStage, 'setRightInset');
+      const panel = document.getElementById('panel-sticker');
+      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 390 });
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(rightSpy).toHaveBeenLastCalledWith(0);
+    });
+
+    test('desktop sheets never inset the stage from the right', () => {
+      const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
+      const rightSpy = jest.spyOn(window.SheetStage, 'setRightInset');
+      const panel = document.getElementById('panel-sticker');
+      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 300 });
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(rightSpy).toHaveBeenLastCalledWith(0);
+    });
+
     test('decorateSheet adds one handle and one close button, once', () => {
       const { window, document } = openEditor();
       const panel = document.getElementById('panel-color');
@@ -272,6 +312,67 @@ describe('mobile shell', () => {
       const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 10, bubbles: true, cancelable: true });
       toolbar.dispatchEvent(wheel);
       expect(toolbar.scrollLeft).toBe(0);
+      expect(wheel.defaultPrevented).toBe(false);
+    });
+
+    test('wheel over an open sheet is not hijacked by the dock', () => {
+      const { document } = openEditor();
+      const toolbar = document.getElementById('toolbar');
+      const panel = document.getElementById('panel-sticker');
+      panel.hidden = false;
+      toolbar.scrollLeft = 0;
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      panel.dispatchEvent(wheel);
+      expect(toolbar.scrollLeft).toBe(0);
+      expect(wheel.defaultPrevented).toBe(false);
+    });
+
+    function stubScrollableStrip(strip, { scrollWidth = 600, clientWidth = 300 } = {}) {
+      Object.defineProperty(strip, 'scrollWidth', { configurable: true, value: scrollWidth });
+      Object.defineProperty(strip, 'clientWidth', { configurable: true, value: clientWidth });
+    }
+
+    test('vertical wheel over a horizontal strip scrolls the strip, not the dock', () => {
+      const { document } = openEditor();
+      const toolbar = document.getElementById('toolbar');
+      const strip = document.querySelector('#panel-sticker .sticker-grid');
+      stubScrollableStrip(strip);
+      strip.scrollLeft = 0;
+      toolbar.scrollLeft = 0;
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      strip.dispatchEvent(wheel);
+      expect(strip.scrollLeft).toBe(40);
+      expect(toolbar.scrollLeft).toBe(0);
+      expect(wheel.defaultPrevented).toBe(true);
+    });
+
+    test('vertical wheel over a strip in landscape scrolls the strip', () => {
+      const { document } = openEditor('biglietto', { width: 844, height: 390 });
+      const strip = document.querySelector('#panel-sticker .sticker-grid');
+      stubScrollableStrip(strip);
+      strip.scrollLeft = 0;
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      strip.dispatchEvent(wheel);
+      expect(strip.scrollLeft).toBe(40);
+      expect(wheel.defaultPrevented).toBe(true);
+    });
+
+    test('wheel over a strip at its end is left to the sheet scroll', () => {
+      const { document } = openEditor();
+      const strip = document.querySelector('#panel-sticker .sticker-grid');
+      stubScrollableStrip(strip);
+      strip.scrollLeft = 300;
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      strip.dispatchEvent(wheel);
+      expect(wheel.defaultPrevented).toBe(false);
+    });
+
+    test('wheel over a strip that does not overflow is left alone', () => {
+      const { document } = openEditor();
+      const strip = document.querySelector('#panel-sticker .sticker-grid');
+      stubScrollableStrip(strip, { scrollWidth: 300, clientWidth: 300 });
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      strip.dispatchEvent(wheel);
       expect(wheel.defaultPrevented).toBe(false);
     });
 
