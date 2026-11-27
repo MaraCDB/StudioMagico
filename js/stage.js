@@ -259,16 +259,16 @@
   function bindStageListeners() {
     const boundStageEl = stageEl;
     const bindings = [
-      ['pointerdown', handlePointerDown, true],
-      ['pointermove', handlePointerMove, true],
-      ['pointerup', handlePointerEnd, true],
-      ['pointercancel', handlePointerEnd, true],
-      ['wheel', handleWheel, { passive: false }],
-      ['click', handleControlClick, false],
+      [boundStageEl, 'pointerdown', handlePointerDown, true],
+      [boundStageEl, 'pointermove', handlePointerMove, true],
+      [root, 'pointerup', handlePointerEnd, true],
+      [root, 'pointercancel', handlePointerEnd, true],
+      [boundStageEl, 'wheel', handleWheel, { passive: false }],
+      [boundStageEl, 'click', handleControlClick, false],
     ];
-    bindings.forEach(([type, handler, options]) => boundStageEl.addEventListener(type, handler, options));
+    bindings.forEach(([target, type, handler, options]) => target.addEventListener(type, handler, options));
     unbindStageListeners = () => {
-      bindings.forEach(([type, handler, options]) => boundStageEl.removeEventListener(type, handler, options));
+      bindings.forEach(([target, type, handler, options]) => target.removeEventListener(type, handler, options));
     };
   }
 

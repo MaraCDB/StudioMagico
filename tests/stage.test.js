@@ -258,6 +258,51 @@ describe('sheet stage', () => {
       firePointer(dragEl, 'pointerup', { pointerId: 3 });
     });
 
+    function startPinchDuringDrag() {
+      const { stageEl } = mountZoomStage();
+      const dragEl = document.createElement('div');
+      stageEl.appendChild(dragEl);
+      PointerDrag.attach(dragEl, {});
+      firePointer(dragEl, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 300 });
+      firePointer(dragEl, 'pointerdown', { pointerId: 2, clientX: 200, clientY: 300, isPrimary: false });
+      return dragEl;
+    }
+
+    test('a finger lifted outside the stage ends its pinch point', () => {
+      const dragEl = startPinchDuringDrag();
+      firePointer(document.body, 'pointerup', { pointerId: 2, isPrimary: false });
+      firePointer(dragEl, 'pointerup', { pointerId: 1 });
+      const viewAfterLift = SheetStage.getView();
+      firePointer(dragEl, 'pointerdown', { pointerId: 5, clientX: 10, clientY: 10 });
+      expect(PointerDrag.isActive()).toBe(true);
+      firePointer(dragEl, 'pointermove', { pointerId: 5, clientX: 60, clientY: 10 });
+      expect(SheetStage.getView()).toEqual(viewAfterLift);
+      firePointer(dragEl, 'pointerup', { pointerId: 5 });
+    });
+
+    test('pointercancel outside the stage ends the pinch and unsuspends', () => {
+      const dragEl = startPinchDuringDrag();
+      firePointer(document.body, 'pointercancel', { pointerId: 2, isPrimary: false });
+      const viewAfterCancel = SheetStage.getView();
+      firePointer(dragEl, 'pointermove', { pointerId: 1, clientX: 50, clientY: 300 });
+      expect(SheetStage.getView()).toEqual(viewAfterCancel);
+      firePointer(document.body, 'pointercancel', { pointerId: 1 });
+      firePointer(dragEl, 'pointerdown', { pointerId: 6, clientX: 10, clientY: 10 });
+      expect(PointerDrag.isActive()).toBe(true);
+      firePointer(dragEl, 'pointerup', { pointerId: 6 });
+    });
+
+    test('mount clears pinch state and a stale suspension', () => {
+      startPinchDuringDrag();
+      const { stageEl } = mountZoomStage();
+      const dragEl = document.createElement('div');
+      stageEl.appendChild(dragEl);
+      PointerDrag.attach(dragEl, {});
+      firePointer(dragEl, 'pointerdown', { pointerId: 7, clientX: 10, clientY: 10 });
+      expect(PointerDrag.isActive()).toBe(true);
+      firePointer(dragEl, 'pointerup', { pointerId: 7 });
+    });
+
     test('lifting one finger ends the pinch and drags nothing', () => {
       const { stageEl } = mountZoomStage();
       const dragEl = document.createElement('div');
