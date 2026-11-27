@@ -1,0 +1,79 @@
+(function (root) {
+  const MOBILE_QUERY = '(max-width: 760px), (orientation: landscape) and (max-height: 500px)';
+  const MOBILE_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 500px)';
+
+  function matches(query) {
+    return typeof root.matchMedia === 'function' && root.matchMedia(query).matches;
+  }
+
+  /**
+   * Whether the viewport uses the mobile layout.
+   * @returns {boolean}
+   */
+  function isMobile() {
+    return matches(MOBILE_QUERY);
+  }
+
+  /**
+   * Whether the viewport is a phone held sideways.
+   * @returns {boolean}
+   */
+  function isMobileLandscape() {
+    return matches(MOBILE_LANDSCAPE_QUERY);
+  }
+
+  /**
+   * Current layout mode.
+   * @returns {'desktop' | 'mobile' | 'mobile-landscape'}
+   */
+  function getMode() {
+    if (isMobileLandscape()) return 'mobile-landscape';
+    return isMobile() ? 'mobile' : 'desktop';
+  }
+
+  function listen(mediaQueryList, handler) {
+    if (typeof mediaQueryList.addEventListener === 'function') {
+      mediaQueryList.addEventListener('change', handler);
+      return () => mediaQueryList.removeEventListener('change', handler);
+    }
+    if (typeof mediaQueryList.addListener === 'function') {
+      mediaQueryList.addListener(handler);
+      return () => mediaQueryList.removeListener(handler);
+    }
+    return () => {};
+  }
+
+  /**
+   * Calls the listener whenever the layout mode changes.
+   * @param {(mode: 'desktop' | 'mobile' | 'mobile-landscape') => void} listener
+   * @returns {() => void} unsubscribe function
+   */
+  function onChange(listener) {
+    if (typeof root.matchMedia !== 'function') return () => {};
+    let currentMode = getMode();
+    const handleChange = () => {
+      const nextMode = getMode();
+      if (nextMode === currentMode) return;
+      currentMode = nextMode;
+      listener(nextMode);
+    };
+    const stopMobile = listen(root.matchMedia(MOBILE_QUERY), handleChange);
+    const stopLandscape = listen(root.matchMedia(MOBILE_LANDSCAPE_QUERY), handleChange);
+    return () => {
+      stopMobile();
+      stopLandscape();
+    };
+  }
+
+  const api = {
+    MOBILE_QUERY,
+    MOBILE_LANDSCAPE_QUERY,
+    isMobile,
+    isMobileLandscape,
+    getMode,
+    onChange,
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.LayoutMode = api;
+})(typeof window !== 'undefined' ? window : globalThis);

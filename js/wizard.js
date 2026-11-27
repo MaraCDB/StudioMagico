@@ -10,7 +10,7 @@ window.APP_STATE = {
   font: 'Baloo 2'
 };
 
-const TIPI = [
+const FORMATS = [
   { id: 'biglietto',   nome: 'Biglietto',   emoji: '📨' },
   { id: 'striscione',  nome: 'Striscione',  emoji: '🎉' },
   { id: 'certificato', nome: 'Certificato', emoji: '🏆' },
@@ -64,7 +64,7 @@ function renderStep1() {
     <h2 class="step-title">Cosa vuoi creare oggi?</h2>
     <p class="step-subtitle">Scegli il tipo di creazione magica ✨</p>
     <div class="type-grid">
-      ${TIPI.map(t => `
+      ${FORMATS.map(t => `
         <div class="type-card" data-tipo="${t.id}" role="button" tabindex="0">
           <span class="type-emoji">${t.emoji}</span>
           <span class="type-name">${t.nome}</span>
@@ -705,4 +705,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // esponi per uso da altri file
-window.wizard = { goToStep, restartWizard, renderScreenColora };
+window.wizard = { goToStep, restartWizard, renderScreenColora, FORMATS };

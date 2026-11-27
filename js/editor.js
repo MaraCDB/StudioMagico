@@ -326,6 +326,7 @@ window.editor = {
     if (state.freeMode)             editorMode = 'mode-editor-free';
     else if (state.tipo === 'colora') editorMode = 'mode-editor-colora';
     document.body.classList.add(editorMode);
+    if (window.MobileShell) window.MobileShell.setModeChip(state.tipo);
 
     // 1. nascondi tutte le altre schermate, mostra editor
     //    (l'editor è raggiungibile da wizard / screen-colora / screen-free /
@@ -2620,7 +2621,7 @@ window.editor = {
     if (!toolbar) return;
 
     // rimuovi eventuali bottoni d'azione già presenti
-    toolbar.querySelectorAll('.action-btn-wrap, .action-divider').forEach(el => el.remove());
+    document.querySelectorAll('.action-btn-wrap, .action-divider').forEach(el => el.remove());
 
     const divider = document.createElement('div');
     divider.className = 'action-divider';
@@ -2744,25 +2745,27 @@ window.editor = {
     // sono mostrati nello Step 2 del wizard, che è saltato per il tipo 'colora',
     // quindi un template di tipo colora non sarebbe mai selezionabile.
     const state = window.APP_STATE;
-    if (!state || state.tipo !== 'colora') {
-      const saveTplWrap = document.createElement('div');
-      saveTplWrap.className = 'action-btn-wrap';
-      const saveTplBtn = document.createElement('button');
-      saveTplBtn.type = 'button';
-      saveTplBtn.className = 'action-btn action-btn-save-tpl';
-      saveTplBtn.title = 'Salva come template';
-      saveTplBtn.innerHTML =
-        '<span class="tool-btn-icon" aria-hidden="true">⭐</span>' +
-        '<span class="tool-btn-label">Salva template</span>';
-      saveTplBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._showSaveTemplateModal();
-      });
-      saveTplWrap.appendChild(saveTplBtn);
-      toolbar.appendChild(saveTplWrap);
-    }
+    const saveTplWrap = document.createElement('div');
+    saveTplWrap.className = 'action-btn-wrap';
+    saveTplWrap.hidden = Boolean(state && state.tipo === 'colora');
+    const saveTplBtn = document.createElement('button');
+    saveTplBtn.type = 'button';
+    saveTplBtn.className = 'action-btn action-btn-save-tpl';
+    saveTplBtn.title = 'Salva come template';
+    saveTplBtn.innerHTML =
+      '<span class="tool-btn-icon" aria-hidden="true">⭐</span>' +
+      '<span class="tool-btn-label">Salva template</span>';
+    saveTplBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this._showSaveTemplateModal();
+    });
+    saveTplWrap.appendChild(saveTplBtn);
+    toolbar.appendChild(saveTplWrap);
 
     this._updateUndoBadge();
+    if (window.MobileShell && window.LayoutMode) {
+      window.MobileShell.relocateActionButtons(window.LayoutMode.getMode());
+    }
   },
 
   /**
@@ -2965,6 +2968,9 @@ window.editor = {
       'mode-my-tpls', 'mode-drafts'
     );
     if (mode) document.body.classList.add('mode-' + mode);
+    if (window.MobileShell) {
+      window.MobileShell.setModeChip(window.APP_STATE && window.APP_STATE.tipo);
+    }
   },
 
   /* =====================================================
@@ -3173,7 +3179,7 @@ window.editor = {
       const panel = document.getElementById('panel-' + tool);
       const btn = document.querySelector(`#toolbar .tool-btn[data-tool="${tool}"]`);
       if (!panel || !btn) return;
-      if (window.innerWidth <= 760) {
+      if (window.LayoutMode.isMobile()) {
         // su mobile lascia che sia la CSS responsive a gestire la posizione
         panel.style.top = '';
         return;

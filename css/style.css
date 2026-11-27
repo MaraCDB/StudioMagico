@@ -3170,44 +3170,300 @@ body.mode-my-tpls .step-bar {
 
   /* toast a fondo schermo */
   .toast { bottom: 18px; font-size: 14px; padding: 10px 16px; }
+}
 
-  #editor:not([hidden]) {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr;
-    padding: 18px;
-  }
-  #toolbar {
-    grid-column: 1;
-    grid-row: 2;
-    min-height: auto;
+/* =======================================================
+   Editor mobile — header compatto e menu ⋯
+   ======================================================= */
+.editor-bar {
+  display: none;
+}
+
+.icon-button {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper-warm);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.icon-button[hidden] {
+  display: none;
+}
+
+.action-btn-wrap[hidden] {
+  display: none;
+}
+
+.more-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(46, 42, 59, 0.45);
+}
+
+.more-menu[hidden] {
+  display: none;
+}
+
+.more-menu-items {
+  position: absolute;
+  top: 50px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 58px);
+  max-height: calc(100dvh - 58px);
+  padding: 6px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: var(--r-md);
+  box-shadow: var(--sh-lg);
+}
+
+.more-menu-items .action-btn,
+.more-menu-items #btn-restart {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--ink);
+  font-size: 16px;
+  gap: 12px;
+}
+
+.more-menu-items #btn-restart {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.more-menu-items .action-btn:hover,
+.more-menu-items .action-btn:active,
+.more-menu-items #btn-restart:hover {
+  background: var(--surface-tint);
+  box-shadow: none;
+  transform: none;
+}
+
+.more-menu-items .action-btn-clear {
+  color: #D6264A;
+}
+
+@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
+  body[class*="mode-editor-"] {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
-    padding: 14px;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
-  .action-divider {
-    width: 88%;
-    height: 2px;
-    margin: 8px auto 4px;
+
+  body[class*="mode-editor-"] .app-header {
+    flex: none;
+    box-sizing: border-box;
+    height: 46px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0 8px;
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid rgba(46, 42, 59, 0.07);
+    background: var(--surface);
   }
-  .tool-btn,
-  .action-btn {
-    min-height: 52px;
+
+  body[class*="mode-editor-"] .step-bar,
+  body[class*="mode-editor-"] .logo-text,
+  body[class*="mode-editor-"] .logo-icon-right {
+    display: none;
   }
-  .tool-btn-icon { font-size: 24px; }
-  .tool-btn-label { font-size: 14px; }
-  #canvas-wrapper {
-    grid-column: 1;
-    grid-row: 3;
+
+  body[class*="mode-editor-"] .logo {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--grad-magic);
   }
-  #panel-sticker,
-  #panel-text,
-  #panel-tape,
-  #panel-color,
-  #panel-background {
-    left: 0;
-    top: calc(100% + 12px);
-    width: calc(100vw - 36px);
-    max-width: 360px;
+
+  body[class*="mode-editor-"] .logo-icon {
+    font-size: 16px;
+    animation: none;
+  }
+
+  body[class*="mode-editor-"] .editor-bar {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .editor-mode-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    background: var(--surface-tint);
+    color: var(--viola);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .editor-bar-spacer {
+    flex: 1;
+  }
+
+  .editor-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .editor-bar-actions .action-btn-wrap {
+    width: auto;
+  }
+
+  .editor-bar-actions .action-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    border-radius: 12px;
+    background: var(--paper-warm);
+  }
+
+  .editor-bar-actions .tool-btn-label {
+    display: none;
+  }
+
+  .editor-bar-actions .tool-btn-icon {
+    font-size: 16px;
+  }
+
+  .editor-bar-actions .undo-badge {
+    top: -5px;
+    right: -5px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-width: 1px;
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  body[class*="mode-editor-"] main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body[class*="mode-editor-"] #editor:not([hidden]) {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body[class*="mode-editor-"] #canvas-wrapper {
+    order: 1;
+    flex: 1;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  body[class*="mode-editor-"] #toolbar {
+    order: 2;
+    flex: none;
+    box-sizing: border-box;
+    height: 64px;
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 0;
+    box-shadow: 0 -1px 0 rgba(46, 42, 59, 0.07);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  body[class*="mode-editor-"] #toolbar .action-divider {
+    display: none;
+  }
+
+  body[class*="mode-editor-"] #toolbar .tool-btn {
+    flex: none;
+    width: auto;
+    min-width: 60px;
+    height: 52px;
+    min-height: 0;
+    padding: 4px 8px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  body[class*="mode-editor-"] #toolbar .tool-btn-icon {
+    font-size: 22px;
+  }
+
+  body[class*="mode-editor-"] #toolbar .tool-btn-label {
+    font-size: 11px;
+  }
+
+  body[class*="mode-editor-"] #panel-sticker,
+  body[class*="mode-editor-"] #panel-text,
+  body[class*="mode-editor-"] #panel-tape,
+  body[class*="mode-editor-"] #panel-color,
+  body[class*="mode-editor-"] #panel-background,
+  body[class*="mode-editor-"] #panel-shape {
+    position: fixed;
+    top: auto;
+    right: 8px;
+    bottom: 72px;
+    left: 8px;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none;
+    max-height: 50vh;
+    max-height: 50dvh;
+    overflow-y: auto;
+    z-index: 60;
   }
 }
 

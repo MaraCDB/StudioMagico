@@ -2,8 +2,8 @@
   const isCommonJs = typeof module !== 'undefined' && module.exports;
   const ZoomMath = isCommonJs ? require('./zoom-math.js') : root.ZoomMath;
   const PointerDrag = isCommonJs ? require('./pointer-drag.js') : root.PointerDrag;
+  const LayoutMode = isCommonJs ? require('./layout-mode.js') : root.LayoutMode;
 
-  const mobileQuery = '(max-width: 760px), (orientation: landscape) and (max-height: 500px)';
   const mobilePadding = 16;
   const desktopPadding = 48;
   const freeSheetHeight = 600;
@@ -41,7 +41,7 @@
   const touchPoints = new Map();
 
   function isMobile() {
-    return typeof root.matchMedia === 'function' && root.matchMedia(mobileQuery).matches;
+    return LayoutMode.isMobile();
   }
 
   function applyView(nextView) {

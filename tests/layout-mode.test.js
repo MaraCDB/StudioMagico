@@ -1,0 +1,87 @@
+const LayoutMode = require('../js/layout-mode');
+const { evaluateMediaQuery } = require('./helpers/load-app');
+const { window } = globalThis;
+
+function installViewport(width, height) {
+  const viewport = { width, height };
+  const listeners = new Set();
+  window.matchMedia = (query) => ({
+    get matches() {
+      return evaluateMediaQuery(query, viewport.width, viewport.height);
+    },
+    media: query,
+    addEventListener: (type, listener) => listeners.add(listener),
+    removeEventListener: (type, listener) => listeners.delete(listener),
+  });
+  return {
+    resize(nextWidth, nextHeight) {
+      viewport.width = nextWidth;
+      viewport.height = nextHeight;
+      [...listeners].forEach((listener) => listener());
+    },
+    listenerCount: () => listeners.size,
+  };
+}
+
+describe('layout mode', () => {
+  afterEach(() => {
+    delete window.matchMedia;
+  });
+
+  test('exposes the shared queries', () => {
+    expect(LayoutMode.MOBILE_QUERY).toBe('(max-width: 760px), (orientation: landscape) and (max-height: 500px)');
+    expect(LayoutMode.MOBILE_LANDSCAPE_QUERY).toBe('(orientation: landscape) and (max-height: 500px)');
+  });
+
+  test('390x844 is mobile', () => {
+    installViewport(390, 844);
+    expect(LayoutMode.isMobile()).toBe(true);
+    expect(LayoutMode.isMobileLandscape()).toBe(false);
+    expect(LayoutMode.getMode()).toBe('mobile');
+  });
+
+  test('844x390 is mobile landscape', () => {
+    installViewport(844, 390);
+    expect(LayoutMode.isMobile()).toBe(true);
+    expect(LayoutMode.isMobileLandscape()).toBe(true);
+    expect(LayoutMode.getMode()).toBe('mobile-landscape');
+  });
+
+  test('1280x800 is desktop', () => {
+    installViewport(1280, 800);
+    expect(LayoutMode.isMobile()).toBe(false);
+    expect(LayoutMode.isMobileLandscape()).toBe(false);
+    expect(LayoutMode.getMode()).toBe('desktop');
+  });
+
+  test('is desktop when matchMedia is missing', () => {
+    expect(LayoutMode.isMobile()).toBe(false);
+    expect(LayoutMode.getMode()).toBe('desktop');
+    expect(typeof LayoutMode.onChange(() => {})).toBe('function');
+  });
+
+  test('onChange notifies only when the mode changes', () => {
+    const viewport = installViewport(1280, 800);
+    const listener = jest.fn();
+    LayoutMode.onChange(listener);
+    viewport.resize(1300, 800);
+    expect(listener).not.toHaveBeenCalled();
+    viewport.resize(390, 844);
+    expect(listener).toHaveBeenLastCalledWith('mobile');
+    viewport.resize(844, 390);
+    expect(listener).toHaveBeenLastCalledWith('mobile-landscape');
+    viewport.resize(1280, 800);
+    expect(listener).toHaveBeenLastCalledWith('desktop');
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  test('onChange returns an unsubscribe function', () => {
+    const viewport = installViewport(1280, 800);
+    const listener = jest.fn();
+    const unsubscribe = LayoutMode.onChange(listener);
+    unsubscribe();
+    expect(viewport.listenerCount()).toBe(0);
+    viewport.resize(390, 844);
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

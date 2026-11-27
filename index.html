@@ -20,6 +20,14 @@
       <span class="logo-text">Studio Magico</span>
       <span class="logo-icon logo-icon-right" aria-hidden="true">🎨</span>
     </div>
+    <div id="editor-bar" class="editor-bar">
+      <span id="editor-mode-chip" class="editor-mode-chip"></span>
+      <span class="editor-bar-spacer" aria-hidden="true"></span>
+      <div id="editor-bar-actions" class="editor-bar-actions"></div>
+      <button type="button" id="btn-fullscreen" class="icon-button" aria-label="Schermo intero" hidden>⛶</button>
+      <button type="button" id="btn-more" class="icon-button" aria-label="Altre azioni"
+              aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">⋯</button>
+    </div>
     <nav class="step-bar" aria-label="Avanzamento">
       <div class="step active" data-step="1">
         <span class="step-num">1</span>
@@ -37,6 +45,10 @@
       </div>
     </nav>
   </header>
+
+  <div id="more-menu" class="more-menu" hidden>
+    <div id="more-menu-items" class="more-menu-items" role="group" aria-label="Altre azioni"></div>
+  </div>
 
   <main>
     <div id="screen-menu">
@@ -360,7 +372,9 @@
   <script src="js/wizard.js"></script>
   <script src="js/pointer-drag.js"></script>
   <script src="js/zoom-math.js"></script>
+  <script src="js/layout-mode.js"></script>
   <script src="js/stage.js"></script>
+  <script src="js/mobile-shell.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/tools.js"></script>
 </body>

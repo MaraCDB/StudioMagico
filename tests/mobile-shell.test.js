@@ -1,0 +1,266 @@
+const { loadApp, createAppWindow, bootApp, evaluateMediaQuery } = require('./helpers/load-app');
+
+const menuOrder = [
+  'action-btn-save-draft',
+  'action-btn-save-tpl',
+  'action-btn-export',
+  'action-btn-print',
+];
+const toolbarOrder = [
+  'action-btn-undo',
+  'action-btn-redo',
+  'action-btn-clear',
+  'action-btn-print',
+  'action-btn-export',
+  'action-btn-save-draft',
+  'action-btn-save-tpl',
+];
+
+function startEditor(window, tipo) {
+  window.scrollTo = () => {};
+  window.APP_STATE.tipo = tipo;
+  window.APP_STATE.template = window.TEMPLATES[tipo] ? window.TEMPLATES[tipo][0] : { nome: 'Colora', svg: null };
+  window.editor.init();
+}
+
+function openEditor(tipo = 'biglietto', size = { width: 390, height: 844 }) {
+  const app = loadApp(size);
+  startEditor(app.window, tipo);
+  return app;
+}
+
+function openEditorWithResizableViewport(width, height) {
+  const window = createAppWindow({ width, height });
+  const viewport = { width, height };
+  const listeners = new Set();
+  window.matchMedia = (query) => ({
+    get matches() {
+      return evaluateMediaQuery(query, viewport.width, viewport.height);
+    },
+    media: query,
+    addEventListener: (type, listener) => listeners.add(listener),
+    removeEventListener: (type, listener) => listeners.delete(listener),
+  });
+  bootApp(window);
+  startEditor(window, 'biglietto');
+  return {
+    window,
+    document: window.document,
+    resize(nextWidth, nextHeight) {
+      viewport.width = nextWidth;
+      viewport.height = nextHeight;
+      [...listeners].forEach((listener) => listener());
+    },
+  };
+}
+
+function classOf(wrap) {
+  return [...wrap.firstElementChild.classList].find((name) => name.startsWith('action-btn-'));
+}
+
+function keydown(window, key) {
+  window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }));
+}
+
+describe('mobile shell', () => {
+  test('actions move to header and menu on mobile', () => {
+    const { document } = openEditor();
+    const headerActions = document.getElementById('editor-bar-actions');
+    const menuItems = document.getElementById('more-menu-items');
+    expect([...headerActions.children].map(classOf)).toEqual(['action-btn-undo', 'action-btn-redo']);
+    const menuIds = [...menuItems.children].map((node) => (node.id === 'btn-restart' ? 'btn-restart' : classOf(node)));
+    expect(menuIds).toEqual([...menuOrder, 'btn-restart', 'action-btn-clear']);
+    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(0);
+  });
+
+  test('actions return to toolbar on desktop', () => {
+    const { window, document } = openEditor();
+    window.MobileShell.relocateActionButtons('desktop');
+    const toolbar = document.getElementById('toolbar');
+    const divider = toolbar.querySelector('.action-divider');
+    const wraps = [];
+    for (let node = divider.nextElementSibling; node && node.classList.contains('action-btn-wrap'); node = node.nextElementSibling) {
+      wraps.push(classOf(node));
+    }
+    expect(wraps).toEqual(toolbarOrder);
+    toolbarOrder.forEach((className) => {
+      expect(document.querySelectorAll(`.${className}`)).toHaveLength(1);
+    });
+    expect(document.getElementById('editor-bar-actions').children).toHaveLength(0);
+    expect(document.getElementById('more-menu-items').children).toHaveLength(0);
+    expect(document.getElementById('btn-restart').parentNode).toBe(document.getElementById('editor'));
+    expect(document.getElementById('editor').firstElementChild.id).toBe('btn-restart');
+  });
+
+  test('relocating back and forth keeps single nodes', () => {
+    const { window, document } = openEditor();
+    window.MobileShell.relocateActionButtons('desktop');
+    window.MobileShell.relocateActionButtons('mobile');
+    window.MobileShell.relocateActionButtons('mobile-landscape');
+    expect(document.querySelectorAll('.action-btn-wrap')).toHaveLength(7);
+    expect(document.querySelectorAll('#btn-restart')).toHaveLength(1);
+  });
+
+  test('re-initializing the editor does not duplicate action buttons', () => {
+    const { window, document } = openEditor();
+    window.editor.init();
+    expect(document.querySelectorAll('.action-btn-wrap')).toHaveLength(7);
+    expect(document.querySelectorAll('.action-btn-undo')).toHaveLength(1);
+  });
+
+  test('desktop editor keeps the actions in the toolbar', () => {
+    const { document } = openEditor('biglietto', { width: 1280, height: 800 });
+    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(7);
+    expect(document.getElementById('editor-bar-actions').children).toHaveLength(0);
+    expect(document.getElementById('btn-restart').parentNode).toBe(document.getElementById('editor'));
+  });
+
+  test('layout change moves the actions and closes the menu', () => {
+    const app = openEditorWithResizableViewport(390, 844);
+    const { window, document } = app;
+    window.MobileShell.openMoreMenu();
+    app.resize(1280, 800);
+    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(7);
+    expect(document.getElementById('editor-bar-actions').children).toHaveLength(0);
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    app.resize(390, 844);
+    expect(document.getElementById('editor-bar-actions').children).toHaveLength(2);
+    expect(document.getElementById('more-menu-items').children).toHaveLength(6);
+  });
+
+  test('undo from header still works', () => {
+    const { window, document } = openEditor();
+    const undoSpy = jest.spyOn(window.editor, 'undo').mockImplementation(() => {});
+    document.querySelector('#editor-bar-actions .action-btn-undo').click();
+    expect(undoSpy).toHaveBeenCalledTimes(1);
+  });
+
+  test('undo and redo badges keep updating in the header', () => {
+    const { window, document } = openEditor();
+    window.APP_STATE.undoStack = [{}, {}];
+    window.editor._updateUndoRedoBadges();
+    expect(document.querySelector('#editor-bar-actions .undo-badge').textContent).toBe('2');
+  });
+
+  test('menu actions keep their handlers', () => {
+    const { window, document } = openEditor();
+    const exportSpy = jest.spyOn(window.editor, 'exportPNG').mockImplementation(() => {});
+    window.MobileShell.openMoreMenu();
+    document.querySelector('#more-menu-items .action-btn-export').click();
+    expect(exportSpy).toHaveBeenCalledTimes(1);
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+  });
+
+  test('clear all from the menu still asks for confirmation', () => {
+    const { window, document } = openEditor();
+    window.MobileShell.openMoreMenu();
+    document.querySelector('#more-menu-items .action-btn-clear').click();
+    expect(document.getElementById('confirm-dialog')).not.toBeNull();
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+  });
+
+  test('restart button in the menu still runs its handlers', () => {
+    const { window, document } = openEditor();
+    const showMenuSpy = jest.spyOn(window.editor, '_showMenu');
+    window.MobileShell.openMoreMenu();
+    document.getElementById('btn-restart').click();
+    expect(showMenuSpy).toHaveBeenCalled();
+    expect(window.APP_STATE.tipo).toBeNull();
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+  });
+
+  describe('overflow menu', () => {
+    test('opens from the trigger and toggles aria-expanded', () => {
+      const { window, document } = openEditor();
+      const trigger = document.getElementById('btn-more');
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+      trigger.click();
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(true);
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      trigger.click();
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    test('more menu closes on backdrop and Escape', () => {
+      const { window, document } = openEditor();
+      window.MobileShell.openMoreMenu();
+      document.getElementById('more-menu').click();
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+      window.MobileShell.openMoreMenu();
+      keydown(window, 'Escape');
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    });
+
+    test('clicking inside the menu panel outside a button keeps it open', () => {
+      const { window, document } = openEditor();
+      window.MobileShell.openMoreMenu();
+      document.getElementById('more-menu-items').click();
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(true);
+    });
+
+    test('other keys do not close it', () => {
+      const { window } = openEditor();
+      window.MobileShell.openMoreMenu();
+      keydown(window, 'Enter');
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(true);
+    });
+
+    test('closes after choosing an item', () => {
+      const { window, document } = openEditor();
+      window.editor._showSaveDraftModal = jest.fn();
+      window.MobileShell.openMoreMenu();
+      document.querySelector('#more-menu-items .action-btn-save-draft').click();
+      expect(window.editor._showSaveDraftModal).toHaveBeenCalledTimes(1);
+      expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    });
+  });
+
+  test('save template hidden in colora', () => {
+    const { document } = openEditor('colora');
+    const saveTemplate = document.querySelector('#more-menu-items .action-btn-save-tpl').closest('.action-btn-wrap');
+    expect(saveTemplate.hidden).toBe(true);
+  });
+
+  test('save template visible in a wizard format', () => {
+    const { document } = openEditor('biglietto');
+    const saveTemplate = document.querySelector('#more-menu-items .action-btn-save-tpl').closest('.action-btn-wrap');
+    expect(saveTemplate.hidden).toBe(false);
+  });
+
+  describe('mode chip', () => {
+    test('mode chip shows the format', () => {
+      const { document } = openEditor('biglietto');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('📨 Biglietto');
+    });
+
+    test.each([
+      ['colora', '🎨 Colora'],
+      ['libero', '✏️ Crea libero'],
+      ['invito', '✉️ Invito'],
+      ['striscione', '🎉 Striscione'],
+    ])('setModeChip(%s)', (tipo, label) => {
+      const { window, document } = openEditor();
+      window.MobileShell.setModeChip(tipo);
+      expect(document.getElementById('editor-mode-chip').textContent).toBe(label);
+    });
+
+    test('unknown format clears the chip', () => {
+      const { window, document } = openEditor();
+      window.MobileShell.setModeChip(null);
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('');
+    });
+
+    test('editor init in colora sets the chip', () => {
+      const { document } = openEditor('colora');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('🎨 Colora');
+    });
+  });
+
+  test('wizard exposes the formats list', () => {
+    const { window } = loadApp();
+    expect(window.wizard.FORMATS.map((format) => format.id)).toEqual([
+      'biglietto', 'striscione', 'certificato', 'segnalibro', 'invito',
+    ]);
+  });
+});
