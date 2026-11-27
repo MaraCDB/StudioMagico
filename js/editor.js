@@ -3166,7 +3166,7 @@ window.editor = {
    * Aggancia un listener delegato sul document per allineare
    * verticalmente il pannello del tool al bottone che lo apre
    * (così non finisce lontano dal click). Solo su desktop —
-   * sotto i 760px la CSS responsive li tiene sotto la toolbar.
+   * nel layout mobile di LayoutMode la CSS tiene i pannelli sopra la toolbar.
    * Idempotente.
    */
   _setupToolPanelPositioning() {

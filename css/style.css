@@ -3172,17 +3172,14 @@ body.mode-my-tpls .step-bar {
   .toast { bottom: 18px; font-size: 14px; padding: 10px 16px; }
 }
 
-/* =======================================================
-   Editor mobile — header compatto e menu ⋯
-   ======================================================= */
 .editor-bar {
   display: none;
 }
 
 .icon-button {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 12px;
@@ -3267,7 +3264,7 @@ body.mode-my-tpls .step-bar {
   color: #D6264A;
 }
 
-@media (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
+@media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px) {
   body[class*="mode-editor-"] {
     display: flex;
     flex-direction: column;
@@ -3350,9 +3347,9 @@ body.mode-my-tpls .step-bar {
   }
 
   .editor-bar-actions .action-btn {
-    width: 34px;
-    height: 34px;
-    min-height: 34px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
     justify-content: center;
     border: 0;
@@ -3460,8 +3457,8 @@ body.mode-my-tpls .step-bar {
     box-sizing: border-box;
     width: auto;
     max-width: none;
-    max-height: 50vh;
-    max-height: 50dvh;
+    max-height: 45vh;
+    max-height: 45dvh;
     overflow-y: auto;
     z-index: 60;
   }
