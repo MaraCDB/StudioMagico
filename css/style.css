@@ -743,6 +743,7 @@ body.mode-editor-colora .step-bar {
 }
 
 .template-card {
+  background: var(--card-bg, transparent);
   border-radius: var(--r-lg);
   aspect-ratio: 3 / 4;
   padding: 24px 16px;
@@ -797,6 +798,16 @@ body.mode-editor-colora .step-bar {
   font-size: 22px;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   z-index: 1;
+}
+
+.card-thumb,
+.card-label {
+  display: contents;
+}
+
+.card-dot,
+.sheet-preview {
+  display: none;
 }
 
 /* ----- Step 3: testi ----- */
@@ -3728,6 +3739,309 @@ body.mode-my-tpls .step-bar {
   @media (prefers-reduced-motion: reduce) {
     .rotate-hint-icon {
       animation: none;
+    }
+  }
+
+  :root {
+    --card-columns: 2;
+  }
+
+  .step-bar {
+    width: 100%;
+    max-width: 320px;
+    gap: 6px;
+  }
+
+  .step-line {
+    display: none;
+  }
+
+  .step {
+    position: relative;
+    flex: 1;
+    height: 8px;
+    padding: 0;
+    opacity: 1;
+    background: rgba(46, 42, 59, 0.14);
+  }
+
+  .step.active {
+    background: var(--grad-magic);
+    box-shadow: none;
+  }
+
+  .step.completed {
+    background: var(--magic-mint);
+  }
+
+  .step-num,
+  .step-label {
+    position: absolute;
+    display: block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #wizard {
+    max-width: none;
+    margin: 16px auto 0;
+    padding: 0 16px;
+  }
+
+  #screen-colora {
+    padding: 16px 16px 0;
+  }
+
+  #screen-my-templates,
+  #screen-drafts {
+    max-width: 1100px;
+    margin: 16px auto 32px;
+    padding: 0 16px;
+  }
+
+  :is(#wizard, #screen-colora) .step-title {
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  :is(#wizard, #screen-colora) .step-subtitle {
+    font-size: 15px;
+    opacity: 1;
+    color: var(--ink-soft);
+    margin-bottom: 18px;
+  }
+
+  #wizard :is(.type-grid, .template-grid),
+  #screen-colora .colora-grid,
+  :is(#screen-my-templates, #screen-drafts) .my-tpls-grid {
+    grid-template-columns: repeat(var(--card-columns), minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  #wizard :is(.type-card, .template-card) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    aspect-ratio: auto;
+    padding: 0;
+    border: 3px solid var(--surface);
+    border-radius: var(--r-md);
+    background: var(--surface) !important;
+    color: var(--ink);
+    text-align: left;
+    box-shadow: var(--shadow-sm);
+    transform: none;
+  }
+
+  #wizard :is(.type-card, .template-card)::before,
+  #wizard :is(.type-card, .template-card)::after {
+    display: none;
+  }
+
+  #wizard :is(.type-card, .template-card):hover,
+  #wizard :is(.type-card, .template-card).selected {
+    transform: none;
+  }
+
+  #wizard :is(.type-card, .template-card).selected {
+    border-color: var(--magic-pink);
+    box-shadow: var(--shadow-pop);
+  }
+
+  #wizard .card-thumb {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    background: var(--card-bg, var(--surface-tint));
+  }
+
+  #wizard .card-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 12px;
+    background: var(--surface);
+  }
+
+  #wizard .type-card .card-label {
+    justify-content: center;
+  }
+
+  #wizard .card-dot {
+    display: block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--card-accent, var(--magic-pink));
+  }
+
+  #wizard :is(.type-name, .template-name) {
+    flex: 1;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.2;
+    color: var(--ink);
+    text-shadow: none;
+  }
+
+  #wizard .type-name {
+    font-size: 17px;
+    text-align: center;
+  }
+
+  #wizard :is(.type-emoji, .template-emoji) {
+    margin: 0;
+    font-size: 48px;
+    transform: none;
+  }
+
+  #wizard .template-category {
+    display: none;
+  }
+
+  #wizard .template-badge {
+    top: 6px;
+    right: 6px;
+  }
+
+  #wizard .user-tpl-delete-btn {
+    top: 6px;
+    left: 6px;
+    width: 44px;
+    height: 44px;
+  }
+
+  #wizard .sheet-preview {
+    display: flex;
+    width: 150px;
+    margin: 0 auto 16px;
+    pointer-events: none;
+  }
+
+  #wizard .sheet-preview .template-emoji {
+    font-size: 36px;
+  }
+
+  #wizard .sheet-preview .card-label {
+    min-height: 40px;
+  }
+
+  #wizard .form-container {
+    padding: 16px;
+    border-radius: var(--r-lg);
+  }
+
+  #wizard .wizard-input {
+    font-size: 16px;
+  }
+
+  #wizard input.wizard-input {
+    min-height: 48px;
+  }
+
+  #wizard .wizard-input::placeholder {
+    color: var(--ink-soft);
+    opacity: 1;
+  }
+
+  :is(#wizard, #screen-colora) .nav-buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    max-width: none;
+    margin: 0 -16px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+    background: var(--paper);
+    box-shadow: 0 -6px 16px rgba(46, 42, 59, 0.08);
+  }
+
+  :is(#wizard, #screen-colora) .nav-buttons .btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 16px;
+  }
+
+  :is(#wizard, #screen-colora) .nav-buttons .btn-primary {
+    flex: 1;
+  }
+
+  #screen-colora .colora-card {
+    border-radius: var(--r-md);
+  }
+
+  #screen-colora .colora-filter {
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 15px;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpls-empty {
+    padding: 28px 20px;
+    opacity: 1;
+    color: var(--ink-soft);
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-swatch {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-swatch-emoji {
+    font-size: 44px;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-body {
+    gap: 8px;
+    padding: 10px 10px 12px;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-name {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-tag-cat {
+    color: var(--ink-soft);
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .draft-counts {
+    opacity: 1;
+    color: var(--ink-soft);
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-actions {
+    gap: 6px;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-use {
+    min-height: 44px;
+    padding: 6px 8px;
+    font-size: 13px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  :is(#screen-my-templates, #screen-drafts) .my-tpl-delete {
+    flex: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  @media (min-width: 600px) {
+    :root {
+      --card-columns: 4;
     }
   }
 }

@@ -61,15 +61,17 @@ const FONTS = [
 function renderStep1() {
   const root = document.getElementById('step1');
   root.innerHTML = `
-    <h2 class="step-title">Cosa vuoi creare oggi?</h2>
-    <p class="step-subtitle">Scegli il tipo di creazione magica ✨</p>
-    <div class="type-grid">
-      ${FORMATS.map(t => `
-        <div class="type-card" data-tipo="${t.id}" role="button" tabindex="0">
-          <span class="type-emoji">${t.emoji}</span>
-          <span class="type-name">${t.nome}</span>
-        </div>
-      `).join('')}
+    <div class="wizard-scroll">
+      <h2 class="step-title">Cosa vuoi creare oggi?</h2>
+      <p class="step-subtitle">Scegli il tipo di creazione magica ✨</p>
+      <div class="type-grid">
+        ${FORMATS.map(t => `
+          <div class="type-card" data-tipo="${t.id}" role="button" tabindex="0">
+            <span class="card-thumb"><span class="type-emoji">${t.emoji}</span></span>
+            <span class="card-label"><span class="type-name">${t.nome}</span></span>
+          </div>
+        `).join('')}
+      </div>
     </div>
     <div class="nav-buttons">
       <button class="btn btn-secondary" id="btn-home-1" type="button">← Torna al menu</button>
@@ -132,6 +134,36 @@ function renderStep1() {
   btnNext.addEventListener('click', () => goToStep(2));
 }
 
+/**
+ * Inline custom properties carrying a theme card's sheet background and accent colour.
+ * @param {Object} template
+ * @returns {string} escaped value for a style attribute
+ */
+function getCardStyle(template) {
+  const accent = template.coloreAccento ? `; --card-accent: ${template.coloreAccento}` : '';
+  return escapeHtml(`--card-bg: ${template.background || '#FFF8F0'}${accent}`);
+}
+
+/**
+ * Thumbnail and label markup of a theme card, shared by step 2 and the step 3 preview.
+ * @param {Object} template
+ * @returns {string}
+ */
+function renderCardParts(template) {
+  const emoji = template.isUserTemplate ? '⭐' : template.emoji;
+  const category = template.isUserTemplate
+    ? `<span class="template-category">${escapeHtml(template.categoria || 'Altro')}</span>`
+    : '';
+  return `
+    <span class="card-thumb"><span class="template-emoji">${emoji}</span></span>
+    <span class="card-label">
+      <span class="card-dot" aria-hidden="true"></span>
+      <span class="template-name">${escapeHtml(template.nome || 'Senza nome')}</span>
+      ${category}
+    </span>
+  `;
+}
+
 /* ---------- STEP 2 ---------- */
 function renderStep2() {
   const root = document.getElementById('step2');
@@ -148,9 +180,8 @@ function renderStep2() {
          data-index="${i}"
          role="button"
          tabindex="0"
-         style="background: ${t.background}">
-      <span class="template-emoji">${t.emoji}</span>
-      <span class="template-name">${escapeHtml(t.nome)}</span>
+         style="${getCardStyle(t)}">
+      ${renderCardParts(t)}
     </div>
   `).join('');
 
@@ -162,12 +193,10 @@ function renderStep2() {
            data-user-id="${escapeHtml(t.id)}"
            role="button"
            tabindex="0"
-           style="background: ${escapeHtml(t.background || '#FFF8F0')}">
+           style="${getCardStyle(t)}">
         <span class="template-badge">⭐ Mio</span>
         <button type="button" class="user-tpl-delete-btn" title="Elimina" aria-label="Elimina template">🗑️</button>
-        <span class="template-emoji">⭐</span>
-        <span class="template-name">${escapeHtml(t.nome || 'Senza nome')}</span>
-        <span class="template-category">${escapeHtml(t.categoria || 'Altro')}</span>
+        ${renderCardParts(t)}
       </div>
     `;
   }).join('');
@@ -180,12 +209,14 @@ function renderStep2() {
   ` : '';
 
   root.innerHTML = `
-    <h2 class="step-title">Scegli un tema</h2>
-    <p class="step-subtitle">Ogni tema ha la sua magia 🎨</p>
-    <div class="template-grid">
-      ${baseCardsHtml}
+    <div class="wizard-scroll">
+      <h2 class="step-title">Scegli un tema</h2>
+      <p class="step-subtitle">Ogni tema ha la sua magia 🎨</p>
+      <div class="template-grid">
+        ${baseCardsHtml}
+      </div>
+      ${userBlockHtml}
     </div>
-    ${userBlockHtml}
     <div class="nav-buttons">
       <button class="btn btn-secondary" id="btn-prev-2">← Indietro</button>
       <button class="btn btn-primary" id="btn-next-2" disabled>Avanti →</button>
@@ -288,42 +319,51 @@ function renderStep3() {
   const tipo = window.APP_STATE.tipo;
   const campi = CAMPI_PER_TIPO[tipo] || [];
 
-  root.innerHTML = `
-    <h2 class="step-title">Scrivi i tuoi testi</h2>
-    <p class="step-subtitle">Le parole magiche e il font perfetto 📝</p>
+  const chosenTemplate = window.APP_STATE.template;
+  const previewHtml = chosenTemplate ? `
+      <div class="template-card sheet-preview" style="${getCardStyle(chosenTemplate)}" aria-hidden="true">
+        ${renderCardParts(chosenTemplate)}
+      </div>` : '';
 
-    <div class="form-container">
-      ${campi.map(c => {
-        const val = escapeHtml(window.APP_STATE.testi[c.id] || '');
-        if (c.type === 'textarea') {
+  root.innerHTML = `
+    <div class="wizard-scroll">
+      <h2 class="step-title">Scrivi i tuoi testi</h2>
+      <p class="step-subtitle">Le parole magiche e il font perfetto 📝</p>
+      ${previewHtml}
+
+      <div class="form-container">
+        ${campi.map(c => {
+          const val = escapeHtml(window.APP_STATE.testi[c.id] || '');
+          if (c.type === 'textarea') {
+            return `
+              <div class="field">
+                <label for="field-${c.id}">${c.label}</label>
+                <textarea id="field-${c.id}" class="wizard-input" data-field="${c.id}"
+                          placeholder="${escapeHtml(c.placeholder)}">${val}</textarea>
+              </div>`;
+          }
           return `
             <div class="field">
               <label for="field-${c.id}">${c.label}</label>
-              <textarea id="field-${c.id}" data-field="${c.id}"
-                        placeholder="${escapeHtml(c.placeholder)}">${val}</textarea>
+              <input type="text" id="field-${c.id}" class="wizard-input" data-field="${c.id}"
+                     placeholder="${escapeHtml(c.placeholder)}"
+                     value="${val}">
             </div>`;
-        }
-        return `
-          <div class="field">
-            <label for="field-${c.id}">${c.label}</label>
-            <input type="text" id="field-${c.id}" data-field="${c.id}"
-                   placeholder="${escapeHtml(c.placeholder)}"
-                   value="${val}">
-          </div>`;
-      }).join('')}
+        }).join('')}
 
-      <div class="field">
-        <label>Scegli il font</label>
-        <div class="font-picker">
-          ${FONTS.map(f => `
-            <div class="font-option ${window.APP_STATE.font === f ? 'selected' : ''}"
-                 data-font="${f}"
-                 role="button"
-                 tabindex="0"
-                 style="font-family: '${f}', sans-serif">
-              ${f}
-            </div>
-          `).join('')}
+        <div class="field">
+          <label>Scegli il font</label>
+          <div class="font-picker">
+            ${FONTS.map(f => `
+              <div class="font-option ${window.APP_STATE.font === f ? 'selected' : ''}"
+                   data-font="${f}"
+                   role="button"
+                   tabindex="0"
+                   style="font-family: '${f}', sans-serif">
+                ${f}
+              </div>
+            `).join('')}
+          </div>
         </div>
       </div>
     </div>
