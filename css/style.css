@@ -2347,6 +2347,7 @@ body.printing .test-shape-svg {
 
   body > *:not(main) { display: none !important; }
   main > *:not(#editor) { display: none !important; }
+  .rotate-hint { display: none !important; }
 
   #editor:not([hidden]) {
     display: block !important;
@@ -3197,6 +3198,10 @@ body.mode-my-tpls .step-bar {
   display: none;
 }
 
+.rotate-hint {
+  display: none;
+}
+
 .action-btn-wrap[hidden] {
   display: none;
 }
@@ -3651,6 +3656,77 @@ body.mode-my-tpls .step-bar {
   @media (prefers-reduced-motion: reduce) {
     body[class*="mode-editor-"] #toolbar [id^="panel-"],
     body[class*="mode-editor-"] #tape-popup {
+      animation: none;
+    }
+  }
+
+  body.pseudo-fullscreen[class*="mode-editor-"] {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  body.rotate-hint-visible[class*="mode-editor-"] .rotate-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 1150;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(42, 36, 56, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .rotate-hint-card {
+    box-sizing: border-box;
+    width: min(320px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 22px 22px;
+    border-radius: var(--r-xl);
+    background: white;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+  }
+
+  .rotate-hint-icon {
+    font-size: 56px;
+    line-height: 1;
+    animation: rotate-hint-turn 2.4s ease-in-out infinite;
+  }
+
+  .rotate-hint-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 26px;
+    color: var(--dark);
+  }
+
+  .rotate-hint-text {
+    margin: 0 0 8px;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .rotate-hint-card .btn {
+    min-height: 44px;
+    padding: 10px 24px;
+    font-size: 16px;
+  }
+
+  @keyframes rotate-hint-turn {
+    0%, 20% { transform: rotate(0deg); }
+    60%, 100% { transform: rotate(-90deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rotate-hint-icon {
       animation: none;
     }
   }

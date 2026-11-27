@@ -218,13 +218,34 @@
     }, { passive: false });
   }
 
+  function wireFullscreen() {
+    const doc = root.document;
+    const button = doc.getElementById('btn-fullscreen');
+    const dismissButton = doc.getElementById('rotate-hint-dismiss');
+    if (!button || !root.FullscreenMode) return null;
+    const controller = root.FullscreenMode.create();
+    button.hidden = !root.LayoutMode.isMobile();
+    button.addEventListener('click', () => controller.toggle());
+    if (dismissButton) dismissButton.addEventListener('click', () => controller.dismissRotateHint());
+    controller.onChange((state) => {
+      button.textContent = state.active ? '⤡' : '⛶';
+      button.setAttribute('aria-label', state.active ? 'Esci da schermo intero' : 'Schermo intero');
+      if (root.SheetStage) root.SheetStage.fit();
+    });
+    return controller;
+  }
+
   function init() {
     wireMoreMenu();
     wireDockWheel();
+    const fullscreen = wireFullscreen();
     relocateActionButtons(root.LayoutMode.getMode());
     root.LayoutMode.onChange((mode) => {
       relocateActionButtons(mode);
       if (mode === 'desktop') closeMoreMenu();
+      const fullscreenButton = root.document.getElementById('btn-fullscreen');
+      if (fullscreenButton) fullscreenButton.hidden = mode === 'desktop';
+      if (fullscreen && mode === 'desktop') fullscreen.exit();
       if (root.SheetStage) root.SheetStage.fit();
       syncSheetInset();
     });

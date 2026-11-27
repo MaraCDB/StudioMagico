@@ -473,6 +473,60 @@ describe('mobile shell', () => {
     });
   });
 
+  describe('fullscreen button', () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    test('is hidden on desktop and visible on mobile', () => {
+      expect(openEditor('biglietto', { width: 1280, height: 800 }).document.getElementById('btn-fullscreen').hidden).toBe(true);
+      expect(openEditor().document.getElementById('btn-fullscreen').hidden).toBe(false);
+    });
+
+    test('toggles pseudo fullscreen, icon, label and rotate hint', async () => {
+      const { document } = openEditor();
+      const button = document.getElementById('btn-fullscreen');
+      button.click();
+      await flush();
+      expect(document.body.classList.contains('pseudo-fullscreen')).toBe(true);
+      expect(document.body.classList.contains('rotate-hint-visible')).toBe(true);
+      expect(button.textContent).toBe('⤡');
+      expect(button.getAttribute('aria-label')).toBe('Esci da schermo intero');
+      document.getElementById('rotate-hint-dismiss').click();
+      expect(document.body.classList.contains('rotate-hint-visible')).toBe(false);
+      button.click();
+      await flush();
+      expect(document.body.classList.contains('fullscreen-active')).toBe(false);
+      expect(button.textContent).toBe('⛶');
+      expect(button.getAttribute('aria-label')).toBe('Schermo intero');
+    });
+
+    test('refits the stage on every state change', async () => {
+      const { window, document } = openEditor();
+      const fitSpy = jest.spyOn(window.SheetStage, 'fit');
+      document.getElementById('btn-fullscreen').click();
+      await flush();
+      expect(fitSpy).toHaveBeenCalled();
+    });
+
+    test('landscape phone shows no rotate hint', async () => {
+      const { document } = openEditor('biglietto', { width: 844, height: 390 });
+      document.getElementById('btn-fullscreen').click();
+      await flush();
+      expect(document.body.classList.contains('fullscreen-active')).toBe(true);
+      expect(document.body.classList.contains('rotate-hint-visible')).toBe(false);
+    });
+
+    test('leaving the mobile layout hides the button and exits fullscreen', async () => {
+      const app = openEditorWithResizableViewport(390, 844);
+      const button = app.document.getElementById('btn-fullscreen');
+      button.click();
+      await flush();
+      app.resize(1280, 800);
+      await flush();
+      expect(button.hidden).toBe(true);
+      expect(app.document.body.classList.contains('fullscreen-active')).toBe(false);
+    });
+  });
+
   test('wizard exposes the formats list', () => {
     const { window } = loadApp();
     expect(window.wizard.FORMATS.map((format) => format.id)).toEqual([
