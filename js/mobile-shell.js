@@ -15,6 +15,7 @@
     'action-btn-export',
     'action-btn-print',
   ];
+  const openSheetSelector = '#toolbar > [id^="panel-"], #tape-popup';
   const freeModeLabels = {
     colora: '🎨 Colora',
     libero: '✏️ Crea libero',
@@ -139,13 +140,67 @@
     });
   }
 
+  /**
+   * Measures the tallest open tool sheet and tells the stage how much of its bottom edge is covered.
+   * The inset is 0 on desktop, in landscape (sheets open as a side column) and when no sheet is open.
+   */
+  function syncSheetInset() {
+    if (!root.SheetStage) return;
+    let inset = 0;
+    if (root.LayoutMode.getMode() === 'mobile') {
+      root.document.querySelectorAll(openSheetSelector).forEach((sheet) => {
+        if (!sheet.hidden) inset = Math.max(inset, sheet.offsetHeight);
+      });
+    }
+    root.SheetStage.setBottomInset(inset);
+  }
+
+  /**
+   * Adds a drag handle and a close button to a tool sheet, once. Both are shown by the mobile CSS only.
+   * @param {HTMLElement} panelEl
+   * @param {() => void} onClose called when the close button is pressed
+   */
+  function decorateSheet(panelEl, onClose) {
+    if (!panelEl || panelEl.dataset.sheetDecorated) return;
+    panelEl.dataset.sheetDecorated = 'true';
+    const doc = root.document;
+    const handle = doc.createElement('div');
+    handle.className = 'sheet-handle';
+    handle.setAttribute('aria-hidden', 'true');
+    const closeButton = doc.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'sheet-close';
+    closeButton.setAttribute('aria-label', 'Chiudi');
+    closeButton.textContent = '✕';
+    closeButton.addEventListener('click', (event) => {
+      event.stopPropagation();
+      onClose();
+    });
+    panelEl.prepend(handle, closeButton);
+    if (typeof root.ResizeObserver === 'function') {
+      new root.ResizeObserver(syncSheetInset).observe(panelEl);
+    }
+  }
+
+  function wireDockWheel() {
+    const toolbar = root.document.getElementById('toolbar');
+    if (!toolbar) return;
+    toolbar.addEventListener('wheel', (event) => {
+      if (root.LayoutMode.getMode() !== 'mobile' || event.deltaX !== 0) return;
+      event.preventDefault();
+      toolbar.scrollLeft += event.deltaY;
+    }, { passive: false });
+  }
+
   function init() {
     wireMoreMenu();
+    wireDockWheel();
     relocateActionButtons(root.LayoutMode.getMode());
     root.LayoutMode.onChange((mode) => {
       relocateActionButtons(mode);
       if (mode === 'desktop') closeMoreMenu();
       if (root.SheetStage) root.SheetStage.fit();
+      syncSheetInset();
     });
   }
 
@@ -157,5 +212,7 @@
     closeMoreMenu,
     isMoreMenuOpen,
     setModeChip,
+    decorateSheet,
+    syncSheetInset,
   };
 })(window);

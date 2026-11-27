@@ -428,6 +428,7 @@ window.editor = {
     if (window.tools && window.tools.background && typeof window.tools.background.init === 'function') {
       window.tools.background.init();
     }
+    window.MobileShell.syncSheetInset();
 
     // 14. bottoni Undo / Cancella tutto / Stampa (dopo i tools, perché
     //     sticker.init() svuota la toolbar quando si re-inizializza)

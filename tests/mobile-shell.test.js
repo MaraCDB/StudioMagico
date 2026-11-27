@@ -169,6 +169,121 @@ describe('mobile shell', () => {
     expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
   });
 
+  describe('tool sheets', () => {
+    function stubPanelHeight(document, tool, height) {
+      const panel = document.getElementById(`panel-${tool}`);
+      Object.defineProperty(panel, 'offsetHeight', { configurable: true, value: height });
+      return panel;
+    }
+
+    test('opening a sheet sets stage inset', () => {
+      const { window, document } = openEditor();
+      const insetSpy = jest.spyOn(window.SheetStage, 'setBottomInset');
+      stubPanelHeight(document, 'sticker', 300);
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(300);
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(0);
+    });
+
+    test('switching sheets measures the sheet that stays open', () => {
+      const { window, document } = openEditor();
+      const insetSpy = jest.spyOn(window.SheetStage, 'setBottomInset');
+      stubPanelHeight(document, 'sticker', 300);
+      stubPanelHeight(document, 'text', 220);
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      document.querySelector('#toolbar .tool-btn[data-tool="text"]').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(220);
+    });
+
+    test('closing with the close button resets the inset', () => {
+      const { window, document } = openEditor();
+      const insetSpy = jest.spyOn(window.SheetStage, 'setBottomInset');
+      stubPanelHeight(document, 'shape', 180);
+      document.querySelector('#toolbar .tool-btn[data-tool="shape"]').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(180);
+      document.querySelector('#panel-shape .sheet-close').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(0);
+    });
+
+    test('desktop sheets never inset the stage', () => {
+      const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
+      const insetSpy = jest.spyOn(window.SheetStage, 'setBottomInset');
+      stubPanelHeight(document, 'sticker', 300);
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(0);
+    });
+
+    test('landscape sheets never inset the stage from the bottom', () => {
+      const { window, document } = openEditor('biglietto', { width: 844, height: 390 });
+      const insetSpy = jest.spyOn(window.SheetStage, 'setBottomInset');
+      stubPanelHeight(document, 'sticker', 300);
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(insetSpy).toHaveBeenLastCalledWith(0);
+    });
+
+    test('decorateSheet adds one handle and one close button, once', () => {
+      const { window, document } = openEditor();
+      const panel = document.getElementById('panel-color');
+      const onClose = jest.fn();
+      window.MobileShell.decorateSheet(panel, onClose);
+      window.MobileShell.decorateSheet(panel, onClose);
+      expect(panel.querySelectorAll('.sheet-handle')).toHaveLength(1);
+      expect(panel.querySelectorAll('.sheet-close')).toHaveLength(1);
+      expect(panel.querySelector('.sheet-close').getAttribute('aria-label')).toBe('Chiudi');
+    });
+
+    test('every tool panel is decorated after the editor starts', () => {
+      const { document } = openEditor();
+      ['sticker', 'text', 'tape', 'color', 'background', 'shape'].forEach((tool) => {
+        expect(document.querySelectorAll(`#panel-${tool} .sheet-close`)).toHaveLength(1);
+      });
+    });
+
+    test('re-initializing the editor keeps a single close button per panel', () => {
+      const { window, document } = openEditor();
+      window.editor.init();
+      expect(document.querySelectorAll('#panel-sticker .sheet-close')).toHaveLength(1);
+    });
+
+    test('washi popup is decorated and closes with its close button', () => {
+      const { window, document } = openEditor();
+      window.tools.tape._selectTape('t1', 10, 10);
+      const popup = document.getElementById('tape-popup');
+      expect(popup.querySelectorAll('.sheet-close')).toHaveLength(1);
+      popup.querySelector('.sheet-close').click();
+      expect(document.getElementById('tape-popup')).toBeNull();
+    });
+
+    test('vertical wheel scrolls the dock sideways', () => {
+      const { document } = openEditor();
+      const toolbar = document.getElementById('toolbar');
+      toolbar.scrollLeft = 0;
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      toolbar.dispatchEvent(wheel);
+      expect(toolbar.scrollLeft).toBe(40);
+      expect(wheel.defaultPrevented).toBe(true);
+    });
+
+    test('horizontal wheel is left to the browser', () => {
+      const { document } = openEditor();
+      const toolbar = document.getElementById('toolbar');
+      toolbar.scrollLeft = 0;
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 10, bubbles: true, cancelable: true });
+      toolbar.dispatchEvent(wheel);
+      expect(toolbar.scrollLeft).toBe(0);
+      expect(wheel.defaultPrevented).toBe(false);
+    });
+
+    test('wheel does not hijack the desktop toolbar', () => {
+      const { document } = openEditor('biglietto', { width: 1280, height: 800 });
+      const toolbar = document.getElementById('toolbar');
+      const wheel = new document.defaultView.WheelEvent('wheel', { deltaY: 40, deltaX: 0, bubbles: true, cancelable: true });
+      toolbar.dispatchEvent(wheel);
+      expect(wheel.defaultPrevented).toBe(false);
+    });
+  });
+
   describe('overflow menu', () => {
     test('opens from the trigger and toggles aria-expanded', () => {
       const { window, document } = openEditor();

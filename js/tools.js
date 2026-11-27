@@ -36,6 +36,10 @@ window.tools.closeAllExcept = function (except) {
       typeof t.background._setOpen === 'function') {
     t.background._setOpen(false);
   }
+  if (except !== 'shape' && window.LayoutMode.isMobile() &&
+      t.shape && t.shape.panelEl && !t.shape.panelEl.hidden) {
+    t.shape._setOpen(false);
+  }
 };
 
 const STICKER_CATEGORIES = [
@@ -117,6 +121,7 @@ window.tools.sticker = {
     panel.id = 'panel-sticker';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
+    window.MobileShell.decorateSheet(panel, () => this._setOpen(false));
     panel.addEventListener('click', (e) => e.stopPropagation());
     toolbar.appendChild(panel);
     this.panelEl = panel;
@@ -160,6 +165,7 @@ window.tools.sticker = {
     this.panelEl.hidden = !open;
     this.buttonEl.classList.toggle('active', open);
     if (open) window.tools.closeAllExcept('sticker');
+    window.MobileShell.syncSheetInset();
   },
 
   _buildPanelHTML() {
@@ -281,6 +287,7 @@ window.tools.text = {
     panel.id = 'panel-text';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
+    window.MobileShell.decorateSheet(panel, () => this._setActive(false));
     // i click dentro al pannello non devono propagare
     panel.addEventListener('click', (e) => e.stopPropagation());
     panel.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -329,6 +336,7 @@ window.tools.text = {
     const canvas = document.getElementById('card-canvas');
     if (canvas) canvas.classList.toggle('text-tool-active', active);
     if (active) window.tools.closeAllExcept('text');
+    window.MobileShell.syncSheetInset();
   },
 
   _buildPanelHTML() {
@@ -533,6 +541,7 @@ window.tools.tape = {
     panel.id = 'panel-tape';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
+    window.MobileShell.decorateSheet(panel, () => this._setActive(false));
     panel.addEventListener('click',     (e) => e.stopPropagation());
     panel.addEventListener('mousedown', (e) => e.stopPropagation());
     toolbar.appendChild(panel);
@@ -593,6 +602,7 @@ window.tools.tape = {
       window.APP_STATE.tapeInProgress = null;
     }
     if (active) window.tools.closeAllExcept('tape');
+    window.MobileShell.syncSheetInset();
   },
 
   _buildPanelHTML() {
@@ -746,15 +756,19 @@ window.tools.tape = {
     const popup = document.createElement('div');
     popup.id = 'tape-popup';
     popup.innerHTML = this._buildPopupHTML(id);
-    popup.style.left = clientX + 'px';
-    popup.style.top  = clientY + 'px';
+    if (!window.LayoutMode.isMobile()) {
+      popup.style.left = clientX + 'px';
+      popup.style.top  = clientY + 'px';
+    }
     popup.addEventListener('click',     (e) => e.stopPropagation());
     popup.addEventListener('mousedown', (e) => e.stopPropagation());
+    window.MobileShell.decorateSheet(popup, () => this._closePopup());
 
     document.body.appendChild(popup);
     this.popupEl = popup;
 
     this._bindPopupEvents();
+    window.MobileShell.syncSheetInset();
   },
 
   _buildPopupHTML(id) {
@@ -817,6 +831,7 @@ window.tools.tape = {
     if (this.popupEl) {
       this.popupEl.remove();
       this.popupEl = null;
+      window.MobileShell.syncSheetInset();
     }
     this.selectedTapeId = null;
     const canvas = document.getElementById('card-canvas');
@@ -888,6 +903,7 @@ window.tools.color = {
     panel.id = 'panel-color';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
+    window.MobileShell.decorateSheet(panel, () => this._setActive(false));
     panel.addEventListener('click',     (e) => e.stopPropagation());
     panel.addEventListener('mousedown', (e) => e.stopPropagation());
     toolbar.appendChild(panel);
@@ -948,6 +964,7 @@ window.tools.color = {
     } else {
       this._applyTabState(); // rimuove le classi sul canvas
     }
+    window.MobileShell.syncSheetInset();
   },
 
   _showTab(tab) {
@@ -1483,6 +1500,7 @@ window.tools.background = {
     panel.id = 'panel-background';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
+    window.MobileShell.decorateSheet(panel, () => this._setOpen(false));
     panel.addEventListener('click', (e) => e.stopPropagation());
     panel.addEventListener('mousedown', (e) => e.stopPropagation());
     toolbar.appendChild(panel);
@@ -1524,6 +1542,7 @@ window.tools.background = {
       this._syncPanel();
       window.tools.closeAllExcept('background');
     }
+    window.MobileShell.syncSheetInset();
   },
 
   /**
@@ -1931,6 +1950,7 @@ window.tools.shape = {
     panel.id = 'panel-shape';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
+    window.MobileShell.decorateSheet(panel, () => this._setOpen(false));
     panel.addEventListener('click',     (e) => e.stopPropagation());
     panel.addEventListener('mousedown', (e) => e.stopPropagation());
     toolbar.appendChild(panel);
@@ -1964,6 +1984,7 @@ window.tools.shape = {
     if (this.buttonEl) this.buttonEl.classList.toggle('active', open);
     if (this.panelEl)  this.panelEl.hidden = !open;
     if (open) window.tools.closeAllExcept('shape');
+    window.MobileShell.syncSheetInset();
   },
 
   _buildPanelHTML() {
