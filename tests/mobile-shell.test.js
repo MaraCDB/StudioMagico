@@ -54,6 +54,13 @@ function openEditorWithResizableViewport(width, height) {
   };
 }
 
+function sizeStage(document, width, height) {
+  const stage = document.getElementById('canvas-wrapper');
+  Object.defineProperty(stage, 'clientWidth', { value: width, configurable: true });
+  Object.defineProperty(stage, 'clientHeight', { value: height, configurable: true });
+  return stage;
+}
+
 function classOf(wrap) {
   return [...wrap.firstElementChild.classList].find((name) => name.startsWith('action-btn-'));
 }
@@ -499,12 +506,38 @@ describe('mobile shell', () => {
       expect(button.getAttribute('aria-label')).toBe('Schermo intero');
     });
 
-    test('refits the stage on every state change', async () => {
+    test('refits the stage on every state change without dropping the zoom', async () => {
       const { window, document } = openEditor();
       const fitSpy = jest.spyOn(window.SheetStage, 'fit');
+      const refitSpy = jest.spyOn(window.SheetStage, 'refitKeepingZoom');
       document.getElementById('btn-fullscreen').click();
       await flush();
-      expect(fitSpy).toHaveBeenCalled();
+      expect(refitSpy).toHaveBeenCalled();
+      expect(fitSpy).not.toHaveBeenCalled();
+    });
+
+    test('keeps the zoomed scale after entering and leaving fullscreen', async () => {
+      const { window, document } = openEditor();
+      sizeStage(document, 390, 600);
+      window.SheetStage.fit();
+      window.SheetStage.zoomIn();
+      const zoomedScale = window.SheetStage.getView().scale;
+      const button = document.getElementById('btn-fullscreen');
+      button.click();
+      await flush();
+      expect(window.SheetStage.getView().scale).toBe(zoomedScale);
+      button.click();
+      await flush();
+      expect(window.SheetStage.getView().scale).toBe(zoomedScale);
+    });
+
+    test('keeps a stage at fit at fit after entering fullscreen', async () => {
+      const { window, document } = openEditor();
+      sizeStage(document, 390, 600);
+      window.SheetStage.fit();
+      document.getElementById('btn-fullscreen').click();
+      await flush();
+      expect(window.SheetStage.isAtFit()).toBe(true);
     });
 
     test('landscape phone shows no rotate hint', async () => {
@@ -524,6 +557,29 @@ describe('mobile shell', () => {
       await flush();
       expect(button.hidden).toBe(true);
       expect(app.document.body.classList.contains('fullscreen-active')).toBe(false);
+    });
+  });
+
+  describe('layout mode change', () => {
+    test('keeps the zoomed scale when the phone rotates', () => {
+      const app = openEditorWithResizableViewport(390, 844);
+      sizeStage(app.document, 390, 600);
+      app.window.SheetStage.fit();
+      for (let step = 0; step < 3; step += 1) app.window.SheetStage.zoomIn();
+      const zoomedScale = app.window.SheetStage.getView().scale;
+      sizeStage(app.document, 844, 390);
+      app.resize(844, 390);
+      expect(app.window.SheetStage.getView().scale).toBe(zoomedScale);
+      expect(app.window.SheetStage.isAtFit()).toBe(false);
+    });
+
+    test('keeps a stage at fit at fit when the phone rotates', () => {
+      const app = openEditorWithResizableViewport(390, 844);
+      sizeStage(app.document, 390, 600);
+      app.window.SheetStage.fit();
+      sizeStage(app.document, 844, 390);
+      app.resize(844, 390);
+      expect(app.window.SheetStage.isAtFit()).toBe(true);
     });
   });
 

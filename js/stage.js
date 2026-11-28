@@ -124,6 +124,10 @@
     return stage.width > 0 && stage.height > 0;
   }
 
+  /**
+   * Recomputes the fit for the current stage size and keeps the user's zoom: a stage at fit stays at fit,
+   * a zoomed stage keeps its scale clamped to [fit, 4] with the pan clamped inside the stage.
+   */
   function refitKeepingZoom() {
     if (!stageEl || !sheetEl) return;
     if (neutralizedDepth > 0 || isAtFit()) {
@@ -401,6 +405,7 @@
     mount,
     setSheetSize,
     fit,
+    refitKeepingZoom,
     getView,
     getFitScale,
     isAtFit,

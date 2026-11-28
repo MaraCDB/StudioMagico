@@ -464,6 +464,50 @@ describe('sheet stage', () => {
       expect(SheetStage.getFitScale()).toBeCloseTo(baseScale, 3);
     });
 
+    describe('refitKeepingZoom', () => {
+      function resizeStage(stageEl, width, height) {
+        Object.defineProperty(stageEl, 'clientWidth', { value: width, configurable: true });
+        Object.defineProperty(stageEl, 'clientHeight', { value: height, configurable: true });
+      }
+
+      test('keeps the absolute scale of a zoomed stage when the stage size changes', () => {
+        const { stageEl } = mountZoomStage({ width: 390, height: 600 });
+        SheetStage.zoomIn();
+        SheetStage.zoomIn();
+        const zoomedScale = SheetStage.getView().scale;
+        resizeStage(stageEl, 700, 390);
+        SheetStage.refitKeepingZoom();
+        expect(SheetStage.getFitScale()).toBeCloseTo((390 - 32) / 466.67, 3);
+        expect(SheetStage.getView().scale).toBe(zoomedScale);
+        expect(SheetStage.isAtFit()).toBe(false);
+      });
+
+      test('keeps a stage at fit at fit for the new stage size', () => {
+        const { stageEl } = mountZoomStage({ width: 390, height: 600 });
+        resizeStage(stageEl, 700, 390);
+        SheetStage.refitKeepingZoom();
+        expect(SheetStage.getFitScale()).toBeCloseTo((390 - 32) / 466.67, 3);
+        expect(SheetStage.isAtFit()).toBe(true);
+      });
+
+      test('raises the scale to the new fit when the stage grows past it', () => {
+        const { stageEl } = mountZoomStage({ width: 390, height: 600 });
+        SheetStage.zoomIn();
+        resizeStage(stageEl, 1200, 900);
+        SheetStage.refitKeepingZoom();
+        expect(SheetStage.getView().scale).toBe(SheetStage.getFitScale());
+      });
+
+      test('clamps the pan inside the new stage', () => {
+        const { stageEl } = mountZoomStage({ width: 390, height: 600 });
+        for (let step = 0; step < 6; step += 1) SheetStage.zoomIn();
+        resizeStage(stageEl, 700, 390);
+        SheetStage.refitKeepingZoom();
+        const view = SheetStage.getView();
+        expect(view).toEqual(ZoomMath.clampPan(view, { width: 700, height: 390 }, { width: 700, height: 466.67 }));
+      });
+    });
+
     test('desktop zoom clamps pan inside the fitted stage', () => {
       mountZoomStage({ mobile: false, width: 1000 });
       SheetStage.zoomIn();

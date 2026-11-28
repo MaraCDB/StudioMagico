@@ -230,7 +230,7 @@
     controller.onChange((state) => {
       button.textContent = state.active ? '⤡' : '⛶';
       button.setAttribute('aria-label', state.active ? 'Esci da schermo intero' : 'Schermo intero');
-      if (root.SheetStage) root.SheetStage.fit();
+      if (root.SheetStage) root.SheetStage.refitKeepingZoom();
     });
     return controller;
   }
@@ -246,7 +246,7 @@
       const fullscreenButton = root.document.getElementById('btn-fullscreen');
       if (fullscreenButton) fullscreenButton.hidden = mode === 'desktop';
       if (fullscreen && mode === 'desktop') fullscreen.exit();
-      if (root.SheetStage) root.SheetStage.fit();
+      if (root.SheetStage) root.SheetStage.refitKeepingZoom();
       syncSheetInset();
     });
   }
