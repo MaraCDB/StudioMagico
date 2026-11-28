@@ -2602,7 +2602,7 @@ window.editor = {
       this._hideSaveTemplateModal();
       return;
     }
-    const openSheetCloseButton =document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
+    const openSheetCloseButton = document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
     if (openSheetCloseButton) {
       openSheetCloseButton.click();
       return;
