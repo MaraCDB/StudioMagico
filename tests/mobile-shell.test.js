@@ -457,6 +457,20 @@ describe('mobile shell', () => {
       expect(document.getElementById('editor-mode-chip').textContent).toBe('📨 Biglietto');
     });
 
+    test('free mode with a fixed format shows Crea libero', () => {
+      const { window, document } = openEditor();
+      window.editor.initFree('biglietto', '#FFF8F0');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('✏️ Crea libero');
+    });
+
+    test('wizard piece after a free piece shows the format name', () => {
+      const { window, document } = openEditor();
+      window.editor.initFree('biglietto', '#FFF8F0');
+      window.wizard.restartWizard();
+      startEditor(window, 'biglietto');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('📨 Biglietto');
+    });
+
     test.each([
       ['colora', '🎨 Colora'],
       ['libero', '✏️ Crea libero'],

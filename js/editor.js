@@ -309,10 +309,7 @@ window.editor = {
     this._patchArrayPush(state.brushStrokes);
 
     // classe sul body per ricetta @page stampa + iniezione regola @page
-    document.body.classList.remove(
-      'print-biglietto', 'print-striscione',
-      'print-certificato', 'print-segnalibro', 'print-libero'
-    );
+    Array.from(document.body.classList).filter(name => name.startsWith('print-')).forEach(name => document.body.classList.remove(name));
     document.body.classList.add('print-' + state.tipo);
     this._injectPrintPageStyle(state.tipo);
 
@@ -326,7 +323,7 @@ window.editor = {
     if (state.freeMode)             editorMode = 'mode-editor-free';
     else if (state.tipo === 'colora') editorMode = 'mode-editor-colora';
     document.body.classList.add(editorMode);
-    if (window.MobileShell) window.MobileShell.setModeChip(state.tipo);
+    if (window.MobileShell) window.MobileShell.setModeChip(state.freeMode ? 'libero' : state.tipo);
 
     // 1. nascondi tutte le altre schermate, mostra editor
     //    (l'editor è raggiungibile da wizard / screen-colora / screen-free /
@@ -3083,7 +3080,8 @@ window.editor = {
     );
     if (mode) document.body.classList.add('mode-' + mode);
     if (window.MobileShell) {
-      window.MobileShell.setModeChip(window.APP_STATE && window.APP_STATE.tipo);
+      const state = window.APP_STATE;
+      window.MobileShell.setModeChip(state && state.freeMode ? 'libero' : state && state.tipo);
     }
   },
 
