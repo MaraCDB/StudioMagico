@@ -83,3 +83,18 @@ describe('step 2 category filter for user templates', () => {
     expect(window.APP_STATE.template.id).toBe(userTemplates[2].id);
   });
 });
+
+describe('filtered user template cards stylesheet', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const css = fs
+    .readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+
+  test('a hidden user template card is not displayed on phone or desktop', () => {
+    const rule = /#wizard \.user-template-card\[hidden\]\s*\{([^{}]*)\}/.exec(css);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/display:\s*none/);
+    expect(rule[1]).not.toMatch(/!important/);
+  });
+});

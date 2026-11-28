@@ -4225,7 +4225,7 @@ body.mode-my-tpls .step-bar {
 .user-template-filter .filter-chip {
   flex: 0 0 auto;
 }
-.user-template-card[hidden] {
+#wizard .user-template-card[hidden] {
   display: none;
 }
 
