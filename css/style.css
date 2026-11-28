@@ -1038,6 +1038,12 @@ body.mode-editor-colora .step-bar {
   overflow: hidden;
 }
 
+@media (pointer: fine) {
+  #canvas-wrapper:not(.is-zoomed) {
+    touch-action: pan-x pan-y;
+  }
+}
+
 .zoom-controls {
   position: absolute;
   right: 12px;
