@@ -3327,6 +3327,7 @@ body.mode-my-tpls .step-bar {
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -3711,6 +3712,7 @@ body.mode-my-tpls .step-bar {
     width: 100%;
     height: 100vh;
     height: 100dvh;
+    min-height: 0;
   }
 
   body.rotate-hint-visible[class*="mode-editor-"] .rotate-hint {
