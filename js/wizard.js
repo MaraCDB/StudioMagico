@@ -126,7 +126,7 @@ function renderStep1() {
         stillValid = (tpl.tipo === window.APP_STATE.tipo);
       } else {
         const baseList = window.TEMPLATES[window.APP_STATE.tipo] || [];
-        stillValid = baseList.includes(tpl);
+        stillValid = baseList.some(t => t.nome === tpl.nome);
       }
     }
     if (!stillValid) {
@@ -313,7 +313,7 @@ function renderStep2() {
     if (cur.isUserTemplate && cur.id) {
       idx = allTemplates.findIndex(t => t.isUserTemplate && t.id === cur.id);
     } else {
-      idx = allTemplates.indexOf(cur);
+      idx = allTemplates.findIndex(t => !t.isUserTemplate && t.nome === cur.nome);
     }
     if (idx >= 0) {
       const card = root.querySelector(`[data-index="${idx}"]`);

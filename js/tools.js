@@ -1739,7 +1739,7 @@ window.tools.background = {
     }
 
     const bg = this._composeBg();
-    state.template.background = bg;
+    state.template = Object.assign({}, state.template, { background: bg });
 
     const canvas = document.getElementById('card-canvas');
     if (canvas) canvas.style.background = bg;
