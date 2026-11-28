@@ -2597,7 +2597,12 @@ window.editor = {
       this._hideSaveDraftModal();
       return;
     }
-    const openSheetCloseButton = document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
+    const saveTemplateModal = document.getElementById('modal-save-template');
+    if (saveTemplateModal && !saveTemplateModal.hidden) {
+      this._hideSaveTemplateModal();
+      return;
+    }
+    const openSheetCloseButton =document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
     if (openSheetCloseButton) {
       openSheetCloseButton.click();
       return;

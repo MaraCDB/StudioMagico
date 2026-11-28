@@ -132,6 +132,16 @@ describe('back navigation in the editor', () => {
     expect(document.body.classList.contains('mode-editor-wizard')).toBe(true);
   });
 
+  test('back with the save template modal open closes it', () => {
+    const { window, document } = openEditor();
+    window.editor._showSaveTemplateModal();
+    expect(document.getElementById('modal-save-template').hidden).toBe(false);
+    pressBack(window);
+    expect(document.getElementById('modal-save-template').hidden).toBe(true);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.body.classList.contains('mode-editor-wizard')).toBe(true);
+  });
+
   test('back with a tool sheet open closes it', () => {
     const { window, document } = openEditor();
     click(window, document.querySelector('#toolbar .tool-btn[data-tool="sticker"]'));
