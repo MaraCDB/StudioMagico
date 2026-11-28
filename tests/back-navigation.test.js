@@ -1,0 +1,171 @@
+const { loadApp, createAppWindow, bootApp } = require('./helpers/load-app');
+
+const mobileViewport = { width: 390, height: 844 };
+
+function pressBack(window) {
+  window.dispatchEvent(new window.PopStateEvent('popstate', { state: null }));
+}
+
+function activeStepId(document) {
+  return document.querySelector('.wizard-step.active').id;
+}
+
+function showWizardStep(window, step) {
+  window.APP_STATE.tipo = 'biglietto';
+  window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+  window.APP_STATE.testi = { titolo: 'Ciao' };
+  window.editor._showWizard();
+  window.wizard.goToStep(step);
+}
+
+function showScreen(window, screen) {
+  const screenIds = {
+    free: ['screen-free', 'free'],
+    colora: ['screen-colora', 'colora'],
+    'my-tpls': ['screen-my-templates', 'my-tpls'],
+    drafts: ['screen-drafts', 'drafts'],
+  };
+  const [elementId, mode] = screenIds[screen];
+  window.document.getElementById('screen-menu').hidden = true;
+  window.document.getElementById(elementId).hidden = false;
+  window.editor._setBodyMode(mode);
+}
+
+function loadAppWithPushStateSpy() {
+  const window = createAppWindow(mobileViewport);
+  const pushState = jest.spyOn(window.history, 'pushState');
+  bootApp(window);
+  return { window, document: window.document, pushState };
+}
+
+describe('back navigation', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('currentScreen maps body mode and wizard step', () => {
+    const { window, document } = loadApp(mobileViewport);
+    showWizardStep(window, 2);
+    expect(document.body.classList.contains('mode-wizard')).toBe(true);
+    expect(window.BackNavigation.currentScreen()).toBe('wizard-2');
+    window.editor._showMenu();
+    expect(window.BackNavigation.currentScreen()).toBe('menu');
+    window.editor._setBodyMode('editor-colora');
+    expect(window.BackNavigation.currentScreen()).toBe('editor-colora');
+  });
+
+  test('back on wizard step 3 goes to step 2 and keeps choices', () => {
+    const { window, document } = loadApp(mobileViewport);
+    showWizardStep(window, 3);
+    expect(activeStepId(document)).toBe('step3');
+    pressBack(window);
+    expect(activeStepId(document)).toBe('step2');
+    expect(window.APP_STATE.tipo).toBe('biglietto');
+    expect(window.APP_STATE.template).toBe(window.TEMPLATES.biglietto[0]);
+    expect(window.APP_STATE.testi.titolo).toBe('Ciao');
+  });
+
+  test('back on wizard step 2 goes to step 1', () => {
+    const { window, document } = loadApp(mobileViewport);
+    showWizardStep(window, 2);
+    pressBack(window);
+    expect(activeStepId(document)).toBe('step1');
+  });
+
+  describe.each(['wizard-1', 'free', 'colora', 'my-tpls', 'drafts'])('back on %s', (screen) => {
+    test('shows the menu', () => {
+      const { window, document } = loadApp(mobileViewport);
+      if (screen === 'wizard-1') showWizardStep(window, 1);
+      else showScreen(window, screen);
+      expect(window.BackNavigation.currentScreen()).toBe(screen);
+      pressBack(window);
+      expect(document.getElementById('screen-menu').hidden).toBe(false);
+      expect(document.body.classList.contains('mode-menu')).toBe(true);
+    });
+  });
+
+  test('back on the menu leaves the site', () => {
+    const { window, document } = loadApp(mobileViewport);
+    window.editor._showMenu();
+    const back = jest.spyOn(window.history, 'back').mockImplementation(() => {});
+    pressBack(window);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('screen-menu').hidden).toBe(false);
+  });
+
+  test('back with the more menu open only closes it', () => {
+    const { window } = loadApp(mobileViewport);
+    showWizardStep(window, 2);
+    window.MobileShell.openMoreMenu();
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(true);
+    pressBack(window);
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    expect(window.BackNavigation.currentScreen()).toBe('wizard-2');
+  });
+
+  test('editor screens are handled without leaving until a handler is registered', () => {
+    const { window } = loadApp(mobileViewport);
+    window.editor._setBodyMode('editor-free');
+    expect(window.BackNavigation.handleBack()).toBe('handled');
+    expect(window.BackNavigation.currentScreen()).toBe('editor-free');
+  });
+
+  test('editor screens call the registered handler', () => {
+    const { window } = loadApp(mobileViewport);
+    const handler = jest.fn();
+    window.BackNavigation.registerEditorBackHandler(handler);
+    window.editor._setBodyMode('editor-wizard');
+    expect(window.BackNavigation.handleBack()).toBe('handled');
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  describe('sentinel', () => {
+    test('arms on first pointerdown, not before', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      expect(pushState).not.toHaveBeenCalled();
+      document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+      expect(pushState).toHaveBeenCalledTimes(1);
+      expect(pushState.mock.calls[0][0]).toEqual({ studioMagicoSentinel: true });
+      document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+      expect(pushState).toHaveBeenCalledTimes(1);
+    });
+
+    test('arms on first keydown', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      expect(pushState).toHaveBeenCalledTimes(1);
+    });
+
+    test('a touch pointerdown does not arm, the following pointerup does', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      const touchDown = new window.Event('pointerdown', { bubbles: true });
+      Object.defineProperty(touchDown, 'pointerType', { value: 'touch' });
+      document.dispatchEvent(touchDown);
+      expect(pushState).not.toHaveBeenCalled();
+      document.dispatchEvent(new window.Event('pointerup', { bubbles: true }));
+      expect(pushState).toHaveBeenCalledTimes(1);
+    });
+
+    test('armSentinel does not push twice when the sentinel is the current entry', () => {
+      const { window, pushState } = loadAppWithPushStateSpy();
+      window.BackNavigation.armSentinel();
+      expect(pushState).toHaveBeenCalledTimes(1);
+      window.history.replaceState({ studioMagicoSentinel: true }, '');
+      window.BackNavigation.armSentinel();
+      expect(pushState).toHaveBeenCalledTimes(1);
+    });
+
+    test('re-arms after a handled back, not after leaving', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      showWizardStep(window, 3);
+      document.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+      window.history.replaceState(null, '');
+      expect(pushState).toHaveBeenCalledTimes(1);
+      pressBack(window);
+      expect(pushState).toHaveBeenCalledTimes(2);
+
+      window.editor._showMenu();
+      jest.spyOn(window.history, 'back').mockImplementation(() => {});
+      pressBack(window);
+      expect(pushState).toHaveBeenCalledTimes(2);
+    });
+  });
+});
