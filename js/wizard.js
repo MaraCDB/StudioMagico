@@ -18,6 +18,21 @@ const FORMATS = [
   { id: 'invito',      nome: 'Invito',      emoji: '✉️' }
 ];
 
+const DOUBLE_TAP_WINDOW_MS = 350;
+let lastTap = { card: null, time: 0 };
+
+/**
+ * Registers a tap on a card and reports whether it completes a double tap on that same card.
+ * @param {Element} card
+ * @returns {boolean}
+ */
+function registerTap(card) {
+  const now = Date.now();
+  const isDoubleTap = lastTap.card === card && now - lastTap.time <= DOUBLE_TAP_WINDOW_MS;
+  lastTap = isDoubleTap ? { card: null, time: 0 } : { card, time: now };
+  return isDoubleTap;
+}
+
 const CAMPI_PER_TIPO = {
   biglietto: [
     { id: 'a_chi',      label: 'A chi?',     type: 'text',     placeholder: 'Es: Marco' },
@@ -90,7 +105,10 @@ function renderStep1() {
 
   const btnNext = root.querySelector('#btn-next-1');
   root.querySelectorAll('.type-card').forEach(card => {
-    card.addEventListener('click', () => selectTipo(card));
+    card.addEventListener('click', () => {
+      selectTipo(card);
+      if (registerTap(card)) goToStep(2);
+    });
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -233,6 +251,7 @@ function renderStep2() {
           (e.target.closest('.user-tpl-delete-btn') ||
            e.target.closest('.card-confirm'))) return;
       selectTemplate(card);
+      if (registerTap(card)) goToStep(3);
     });
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -548,10 +567,9 @@ function renderColoraGallery(drawings) {
       const nextBtn = document.getElementById('btn-next-colora');
       if (nextBtn) nextBtn.disabled = false;
     };
-    card.addEventListener('click', select);
-    card.addEventListener('dblclick', () => {
+    card.addEventListener('click', () => {
       select();
-      loadColoraDrawing(card.dataset.file);
+      if (registerTap(card)) loadColoraDrawing(card.dataset.file);
     });
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(); }

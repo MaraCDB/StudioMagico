@@ -673,6 +673,12 @@ body.mode-editor-colora .step-bar {
   gap: 22px;
 }
 
+.type-card,
+.template-card,
+.colora-card {
+  touch-action: manipulation;
+}
+
 .type-card {
   background: white;
   border-radius: var(--r-lg);
