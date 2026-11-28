@@ -18,8 +18,7 @@ const FORMATS = [
   { id: 'invito',      nome: 'Invito',      emoji: '✉️' }
 ];
 
-const DOUBLE_TAP_WINDOW_MS = 350;
-let lastTap = { card: null, time: 0 };
+const cardTapTracker = DoubleTap.createTapTracker();
 
 /**
  * Registers a tap on a card and reports whether it completes a double tap on that same card.
@@ -27,10 +26,7 @@ let lastTap = { card: null, time: 0 };
  * @returns {boolean}
  */
 function registerTap(card) {
-  const now = Date.now();
-  const isDoubleTap = lastTap.card === card && now - lastTap.time <= DOUBLE_TAP_WINDOW_MS;
-  lastTap = isDoubleTap ? { card: null, time: 0 } : { card, time: now };
-  return isDoubleTap;
+  return cardTapTracker.register(card);
 }
 
 const CAMPI_PER_TIPO = {

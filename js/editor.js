@@ -775,8 +775,8 @@ window.editor = {
     // drag
     this._attachDrag(el, data);
 
-    // doppio click rimuove
-    el.addEventListener('dblclick', (e) => {
+    // doppio click o doppio tap rimuove
+    DoubleTap.onDoubleTap(el, (e) => {
       e.preventDefault();
       this._removeSticker(data.id);
     });
@@ -1645,8 +1645,8 @@ window.editor = {
       this.selectTextElement(data.id);
     });
 
-    // doppio click → entra in editing
-    el.addEventListener('dblclick', (e) => {
+    // doppio click o doppio tap → entra in editing
+    DoubleTap.onDoubleTap(el, (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.startEditingTextElement(data.id);
