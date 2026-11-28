@@ -92,13 +92,18 @@ describe('back navigation', () => {
   });
 
   test('back with the more menu open only closes it', () => {
-    const { window } = loadApp(mobileViewport);
-    showWizardStep(window, 2);
-    window.MobileShell.openMoreMenu();
+    const { window, document } = loadApp(mobileViewport);
+    window.scrollTo = () => {};
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+    window.editor.init();
+    expect(window.BackNavigation.currentScreen()).toBe('editor-wizard');
+    document.getElementById('btn-more').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(window.MobileShell.isMoreMenuOpen()).toBe(true);
     pressBack(window);
     expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
-    expect(window.BackNavigation.currentScreen()).toBe('wizard-2');
+    expect(window.BackNavigation.currentScreen()).toBe('editor-wizard');
+    expect(document.getElementById('editor').hidden).toBe(false);
   });
 
   test('editor screens are handled without leaving until a handler is registered', () => {
