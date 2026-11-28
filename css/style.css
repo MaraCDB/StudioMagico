@@ -1279,8 +1279,8 @@ body.mode-editor-colora .step-bar {
   user-select: none;
   -webkit-user-select: none;
   line-height: 1;
-  /* livello sticker nello stack: sfondo(0) > brush(10) > tape(20) > sticker(30) > testo(40) */
-  z-index: 30;
+  /* livello sticker nello stack: sfondo(0) > brush(10) > tape(20) > sticker(30) > testo(40); i nuovi sticker salgono sopra al testo via --sticker-z */
+  z-index: var(--sticker-z, 30);
   transition: transform 0.15s, filter 0.15s;
   /* lascio left/top in % impostati inline */
 }

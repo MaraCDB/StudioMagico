@@ -722,7 +722,8 @@ window.editor = {
     }
     const id = 'sk_' + Date.now().toString(36) + '_' +
                Math.random().toString(36).slice(2, 7);
-    const data = { id, emoji, x: 45, y: 45 };
+    const highestZ = Math.max(40, ...window.APP_STATE.stickers.map(sticker => sticker.z || 0));
+    const data = { id, emoji, x: 45, y: 45, z: highestZ + 1 };
     window.APP_STATE.stickers.push(data);
     this._createStickerEl(data);
   },
@@ -756,6 +757,7 @@ window.editor = {
     el.style.fontSize = '48px';
     el.style.left = data.x + '%';
     el.style.top = data.y + '%';
+    if (data.z) el.style.setProperty('--sticker-z', data.z);
     el.textContent = data.emoji;
 
     // bottone X (compare in hover via CSS)
