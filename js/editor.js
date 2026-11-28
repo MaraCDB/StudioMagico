@@ -3527,7 +3527,7 @@ window.editor = {
       categoria: categoria || 'Altro',
       isUserTemplate: true,
       background: (state.template && state.template.background) || '',
-      svg: null,
+      svg: (tipo === state.tipo && state.template && typeof state.template.svg === 'string' && state.template.svg) || null,
       snapshot: {
         stickers:     JSON.parse(JSON.stringify(state.stickers     || [])),
         textElements: JSON.parse(JSON.stringify(state.textElements || [])),
