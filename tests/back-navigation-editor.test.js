@@ -142,6 +142,19 @@ describe('back navigation in the editor', () => {
     expect(document.body.classList.contains('mode-editor-wizard')).toBe(true);
   });
 
+  test('back with the tape popup open closes it', () => {
+    const { window, document } = openEditor();
+    const tape = { id: 'tape-1', tipo: 0, x1: 10, y1: 10, x2: 60, y2: 10 };
+    window.APP_STATE.tapes.push(tape);
+    window.editor.renderTape(tape);
+    window.tools.tape._selectTape(tape.id, 0, 0);
+    expect(document.getElementById('tape-popup')).not.toBeNull();
+    pressBack(window);
+    expect(document.getElementById('tape-popup')).toBeNull();
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.body.classList.contains('mode-editor-wizard')).toBe(true);
+  });
+
   test('clicking the overlay of the exit dialog closes it and stays', () => {
     const { window, document } = openEditor();
     pressBack(window);
