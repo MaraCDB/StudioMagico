@@ -156,6 +156,9 @@ Scelto il 1 dall'utente il 2026-11-26.
 - Prima di Esporta PNG e Stampa lo zoom torna a 1 e il transform viene rimosso; dopo viene ripristinato. Pannelli, dock e menu non entrano nella cattura.
 - `@media print` deve nascondere le nuove parti (header compatto, dock, sheet, overlay) come oggi nasconde la toolbar.
 - Bozze e template: formato dati invariato. Quelli salvati prima di questa consegna si riaprono identici su desktop. Quelli salvati da telefono prima di questa consegna avevano un foglio più stretto: possono riaprirsi con testi e sticker proporzionalmente più piccoli. È accettato, perché oggi il mobile è poco usabile.
+  - Decisione (SMG-5): bozze salvate da telefono prima della consegna A non vengono corrette.
+  - Motivo: le bozze non registrano versione, larghezza del foglio né viewport; la larghezza del vecchio foglio dipendeva dalla finestra, quindi anche alcune bozze desktop sono interessate; una correzione a tentativi ingrandirebbe bozze giuste; i template utente hanno lo stesso limite.
+  - Formato dati: invariato.
 
 ## Test e strumenti
 
