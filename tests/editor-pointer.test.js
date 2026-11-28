@@ -295,6 +295,40 @@ describe('editor pointer gestures', () => {
     expect(textEl.classList.contains('selected')).toBe(true);
   });
 
+  describe('keyboard focus on a text', () => {
+    function pressTab(window) {
+      window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    }
+
+    function addFocusableText() {
+      const { window, canvas } = app;
+      window.editor.addTextElement(20, 20);
+      const textEl = canvas.querySelector('.text-el');
+      const content = textEl.querySelector('.text-content');
+      content.tabIndex = 0;
+      window.editor.deselectAllTextElements();
+      return { window, textEl, content };
+    }
+
+    test('Tab then focus enters editing', () => {
+      const { window, textEl, content } = addFocusableText();
+      pressTab(window);
+      content.focus();
+      expect(window.document.activeElement).toBe(content);
+      expect(textEl.classList.contains('editing')).toBe(true);
+      expect(textEl.classList.contains('selected')).toBe(true);
+    });
+
+    test('pointerdown after Tab cancels the intent', () => {
+      const { window, textEl, content } = addFocusableText();
+      pressTab(window);
+      firePointer(textEl, 'pointerdown', { clientX: 100, clientY: 100 });
+      content.focus();
+      expect(window.document.activeElement).not.toBe(content);
+      expect(textEl.classList.contains('editing')).toBe(false);
+    });
+  });
+
   describe('washi tape drag', () => {
     function addTape() {
       const { window, canvas } = app;

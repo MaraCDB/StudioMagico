@@ -433,6 +433,7 @@ window.editor = {
 
     // 15. shortcut Ctrl+Z → undo (idempotente)
     this._attachUndoShortcut();
+    this._attachKeyboardFocusIntent();
 
     // scroll all'inizio dell'editor
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1614,16 +1615,10 @@ window.editor = {
     };
     updateEmptyState();
 
-    // blocca il focus del contenteditable se non siamo in editing:
-    // così single-click seleziona soltanto, e dblclick entra in edit.
-    content.addEventListener('mousedown', (e) => {
-      if (!el.classList.contains('editing')) {
-        e.preventDefault();
-      }
-    });
-
     content.addEventListener('focus', () => {
-      if (!el.classList.contains('editing')) content.blur();
+      if (el.classList.contains('editing')) return;
+      if (this._keyboardFocusIntent) this.startEditingTextElement(data.id);
+      else content.blur();
     });
 
     content.addEventListener('input', () => {
@@ -2907,6 +2902,24 @@ window.editor = {
    */
   _updateUndoBadge() {
     this._updateUndoRedoBadges();
+  },
+
+  /**
+   * Segue se il focus su un testo arriva da tastiera (Tab) o da puntatore:
+   * il focus da Tab entra in editing, quello da puntatore viene scartato.
+   * Idempotente.
+   * @private
+   */
+  _attachKeyboardFocusIntent() {
+    if (this._keyboardFocusIntentAttached) return;
+    this._keyboardFocusIntentAttached = true;
+    this._keyboardFocusIntent = false;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') this._keyboardFocusIntent = true;
+    }, true);
+    document.addEventListener('pointerdown', () => {
+      this._keyboardFocusIntent = false;
+    }, true);
   },
 
   /**
