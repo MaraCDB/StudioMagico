@@ -79,6 +79,12 @@
     armSentinel();
   }
 
+  function warnBeforeUnload(event) {
+    if (!currentScreen().startsWith('editor-')) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
   function handlePopState() {
     sentinelArmed = false;
     if (handleBack() === 'leave') {
@@ -89,7 +95,7 @@
   }
 
   /**
-   * Wires the gesture listeners that arm the sentinel and the popstate listener.
+   * Wires the gesture listeners that arm the sentinel, the popstate listener and the editor beforeunload warning.
    * @returns {void}
    */
   function init() {
@@ -97,6 +103,7 @@
       root.document.addEventListener(type, armOnUserGesture, true);
     });
     root.addEventListener('popstate', handlePopState);
+    root.addEventListener('beforeunload', warnBeforeUnload);
   }
 
   root.document.addEventListener('DOMContentLoaded', init);

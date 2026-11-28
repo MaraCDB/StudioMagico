@@ -2309,6 +2309,16 @@ body.mode-editor-colora .step-bar {
   box-shadow: 0 10px 24px rgba(255, 59, 92, 0.45);
 }
 
+#confirm-dialog .confirm-btn-save {
+  background: var(--menta);
+  color: var(--dark);
+  box-shadow: var(--sh-sm);
+}
+
+#confirm-dialog .confirm-btn-save:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
 #confirm-dialog .confirm-btn-no {
   background: var(--crema);
   color: var(--dark);

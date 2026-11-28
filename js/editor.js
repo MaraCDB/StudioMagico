@@ -2511,6 +2511,114 @@ window.editor = {
     document.body.appendChild(dialog);
   },
 
+  /**
+   * Shows a centered dialog with any number of buttons, in the order given.
+   * @param {string} message
+   * @param {Array<{label: string, className: string, onSelect?: () => void}>} choices
+   * @param {() => void} [onDismiss] called when the overlay is clicked
+   */
+  _showChoiceDialog(message, choices, onDismiss) {
+    document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach(el => el.remove());
+
+    const overlay = document.createElement('div');
+    overlay.id = 'confirm-overlay';
+
+    const dialog = document.createElement('div');
+    dialog.id = 'confirm-dialog';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+
+    const messageEl = document.createElement('div');
+    messageEl.className = 'confirm-message';
+    messageEl.textContent = message;
+    dialog.appendChild(messageEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'confirm-actions';
+    dialog.appendChild(actions);
+
+    const close = () => {
+      overlay.remove();
+      dialog.remove();
+    };
+
+    choices.forEach(({ label, className, onSelect }) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `confirm-btn ${className}`;
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        close();
+        if (typeof onSelect === 'function') onSelect();
+      });
+      actions.appendChild(button);
+    });
+
+    overlay.addEventListener('click', () => {
+      close();
+      if (typeof onDismiss === 'function') onDismiss();
+    });
+
+    document.body.appendChild(overlay);
+    document.body.appendChild(dialog);
+  },
+
+  /**
+   * Leaves the editor and returns to the screen it was opened from:
+   * wizard step 3, the free-size screen or the colora gallery.
+   */
+  exitEditor() {
+    const bodyClasses = document.body.classList;
+    if (bodyClasses.contains('mode-editor-free')) {
+      this._showScreenFree();
+    } else if (bodyClasses.contains('mode-editor-colora')) {
+      this._showColora();
+    } else {
+      this._showWizard();
+      window.wizard.goToStep(3);
+    }
+  },
+
+  _afterDraftSave: null,
+
+  /**
+   * Handles the browser back button inside the editor: closes the topmost
+   * open layer (confirm dialog, save-draft modal, tool sheet) or asks to leave.
+   */
+  _handleEditorBack() {
+    const confirmDialog = document.getElementById('confirm-dialog');
+    if (confirmDialog) {
+      document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach(el => el.remove());
+      return;
+    }
+    const saveDraftModal = document.getElementById('modal-save-draft');
+    if (saveDraftModal && !saveDraftModal.hidden) {
+      this._afterDraftSave = null;
+      this._hideSaveDraftModal();
+      return;
+    }
+    const openSheetCloseButton = document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
+    if (openSheetCloseButton) {
+      openSheetCloseButton.click();
+      return;
+    }
+    this._showChoiceDialog(
+      'Vuoi uscire? Il lavoro non salvato andrà perso',
+      [
+        { label: 'Resta', className: 'confirm-btn-no' },
+        {
+          label: 'Salva bozza ed esci',
+          className: 'confirm-btn-save',
+          onSelect: () => {
+            this._afterDraftSave = () => this.exitEditor();
+            this._showSaveDraftModal();
+          },
+        },
+        { label: 'Esci senza salvare', className: 'confirm-btn-yes', onSelect: () => this.exitEditor() },
+      ]
+    );
+  },
+
   /* =====================================================
      STAMPA — prepara DOM, chiama window.print, ripristina
      ===================================================== */
@@ -3608,8 +3716,12 @@ window.editor = {
     const btnSave   = modal.querySelector('#draft-save');
     const nameInput = modal.querySelector('#draft-name');
 
-    if (btnCancel) btnCancel.addEventListener('click', () => this._hideSaveDraftModal());
-    if (overlay)   overlay.addEventListener('click',   () => this._hideSaveDraftModal());
+    const dismissModal = () => {
+      this._afterDraftSave = null;
+      this._hideSaveDraftModal();
+    };
+    if (btnCancel) btnCancel.addEventListener('click', dismissModal);
+    if (overlay)   overlay.addEventListener('click',   dismissModal);
 
     if (btnSave) {
       btnSave.addEventListener('click', () => {
@@ -3620,7 +3732,11 @@ window.editor = {
           return;
         }
         const ok = this.saveAsDraft(nome);
-        if (ok) this._hideSaveDraftModal();
+        if (!ok) return;
+        const afterSave = this._afterDraftSave;
+        this._afterDraftSave = null;
+        this._hideSaveDraftModal();
+        if (afterSave) afterSave();
       });
     }
 
@@ -3958,4 +4074,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.editor._refreshMyTemplatesMenuButton();
   window.editor._refreshDraftsMenuButton();
   window.editor._setBodyMode('menu');
+  if (window.BackNavigation) {
+    window.BackNavigation.registerEditorBackHandler(() => window.editor._handleEditorBack());
+  }
 });
