@@ -205,6 +205,7 @@ function renderStep2() {
       <div class="template-card user-template-card"
            data-index="${i}"
            data-user-id="${escapeHtml(t.id)}"
+           data-category="${escapeHtml(t.categoria || 'Altro')}"
            role="button"
            tabindex="0"
            style="${getCardStyle(t)}">
@@ -215,8 +216,19 @@ function renderStep2() {
     `;
   }).join('');
 
+  const userCategories = [...new Set(userTemplates.map(t => t.categoria || 'Altro'))];
+  const userFilterHtml = userCategories.length >= 2 ? `
+    <div class="user-template-filter">
+      <button type="button" class="filter-chip colora-filter active" data-category="">Tutti</button>
+      ${userCategories.map(c => `
+        <button type="button" class="filter-chip colora-filter" data-category="${escapeHtml(c)}">${escapeHtml(c)}</button>
+      `).join('')}
+    </div>
+  ` : '';
+
   const userBlockHtml = userTemplates.length > 0 ? `
     <div class="user-tpls-separator">— I tuoi template —</div>
+    ${userFilterHtml}
     <div class="template-grid user-template-grid">
       ${userCardsHtml}
     </div>
@@ -254,6 +266,22 @@ function renderStep2() {
         e.preventDefault();
         selectTemplate(card);
       }
+    });
+  });
+
+  root.querySelectorAll('.user-template-filter .filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      root.querySelectorAll('.user-template-filter .filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      const category = chip.dataset.category;
+      root.querySelectorAll('.user-template-card').forEach(card => {
+        card.hidden = Boolean(category) && card.dataset.category !== category;
+        if (card.hidden && card.classList.contains('selected')) {
+          card.classList.remove('selected');
+          window.APP_STATE.template = null;
+          btnNext.disabled = true;
+        }
+      });
     });
   });
 

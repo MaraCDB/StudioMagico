@@ -4027,7 +4027,7 @@ body.mode-my-tpls .step-bar {
     border-radius: var(--r-md);
   }
 
-  #screen-colora .colora-filter {
+  :is(#screen-colora, #wizard) .colora-filter {
     min-height: 44px;
     padding: 8px 16px;
     font-size: 15px;
@@ -4213,6 +4213,20 @@ body.mode-my-tpls .step-bar {
   background: linear-gradient(135deg, #FF6B9D, #C77DFF);
   border-color: transparent;
   color: #FFF;
+}
+
+.user-template-filter {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.user-template-filter .filter-chip {
+  flex: 0 0 auto;
+}
+.user-template-card[hidden] {
+  display: none;
 }
 
 .colora-grid {
