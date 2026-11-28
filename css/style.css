@@ -2461,6 +2461,20 @@ body.printing .test-shape-svg {
   .test-shape-svg {
     filter: none !important;
   }
+
+  .photo-handle,
+  .photo-rotate-handle,
+  .photo-delete-btn,
+  .shape-handle,
+  .shape-rotate-handle,
+  .shape-delete-btn {
+    display: none !important;
+  }
+
+  .photo-el.selected,
+  .shape-el.selected {
+    outline: none !important;
+  }
 }
 
 /* =======================================================
@@ -2944,6 +2958,20 @@ body.exporting-png #card-canvas .tape-el.selected .tape-strip {
   stroke: none !important;
   stroke-width: 0 !important;
   filter: none !important;
+}
+
+body.exporting-png #card-canvas .photo-handle,
+body.exporting-png #card-canvas .photo-rotate-handle,
+body.exporting-png #card-canvas .photo-delete-btn,
+body.exporting-png #card-canvas .shape-handle,
+body.exporting-png #card-canvas .shape-rotate-handle,
+body.exporting-png #card-canvas .shape-delete-btn {
+  display: none !important;
+}
+
+body.exporting-png #card-canvas .photo-el.selected,
+body.exporting-png #card-canvas .shape-el.selected {
+  outline: none !important;
 }
 
 /* =======================================================
