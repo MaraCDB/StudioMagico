@@ -36,7 +36,7 @@ describe('sheet stage', () => {
     expect(SheetStage.sheetReferenceSize('segnalibro')).toEqual({ width: 220, height: 660 });
     const certificato = SheetStage.sheetReferenceSize('certificato');
     expect(certificato.width).toBe(500);
-    expect(certificato.height).toBeCloseTo(666.67, 2);
+    expect(certificato.height).toBeCloseTo(707.14, 2);
     const invito = SheetStage.sheetReferenceSize('invito');
     expect(invito.width).toBe(600);
     expect(invito.height).toBeCloseTo(424.24, 2);
@@ -518,5 +518,53 @@ describe('sheet stage', () => {
       SheetStage.resetToFit();
       expect(SheetStage.getView().scale).toBe(1);
     });
+  });
+});
+
+describe('print layout', () => {
+  const pxPerMm = 96 / 25.4;
+
+  test.each([
+    ['invito', 'portrait', 148, 148 * 210 / 297],
+    ['biglietto', 'portrait', 150, 100],
+    ['segnalibro', 'portrait', 50, 150],
+    ['striscione', 'landscape', 280, 70],
+    ['certificato', 'portrait', 200, 200 * 297 / 210],
+  ])('%s prints at real size on A4 %s', (cardType, pageOrientation, widthMm, heightMm) => {
+    const layout = SheetStage.printLayout(cardType);
+    expect(layout.pageOrientation).toBe(pageOrientation);
+    expect(layout.widthMm).toBeCloseTo(widthMm, 2);
+    expect(layout.heightMm).toBeCloseTo(heightMm, 2);
+    expect(layout.cropMarks).toBe(true);
+    const reference = SheetStage.sheetReferenceSize(cardType);
+    expect(layout.scale).toBeCloseTo(widthMm * pxPerMm / reference.width, 4);
+    expect(reference.height * layout.scale).toBeCloseTo(heightMm * pxPerMm, 1);
+  });
+
+  test('libero that fits prints at its real size', () => {
+    const layout = SheetStage.printLayout('libero', { freeSize: { w: 15, h: 10 } });
+    expect(layout).toMatchObject({ pageOrientation: 'landscape', widthMm: 150, heightMm: 100, cropMarks: true });
+  });
+
+  test('libero taller than wide uses a portrait page', () => {
+    expect(SheetStage.printLayout('libero', { freeSize: { w: 10, h: 20 } }).pageOrientation).toBe('portrait');
+  });
+
+  test('libero larger than A4 shrinks to fit', () => {
+    const wide = SheetStage.printLayout('libero', { freeSize: { w: 100, h: 10 } });
+    expect(wide.pageOrientation).toBe('landscape');
+    expect(wide.widthMm).toBeCloseTo(287, 2);
+    expect(wide.heightMm).toBeCloseTo(28.7, 2);
+    const tall = SheetStage.printLayout('libero', { freeSize: { w: 30, h: 40 } });
+    expect(tall.pageOrientation).toBe('portrait');
+    expect(tall.widthMm).toBeCloseTo(200, 2);
+    expect(tall.heightMm).toBeCloseTo(266.67, 2);
+  });
+
+  test('colora fills the A4 page without crop marks', () => {
+    expect(SheetStage.printLayout('colora', { orientation: 'portrait' }))
+      .toMatchObject({ pageOrientation: 'portrait', widthMm: 210, heightMm: 297, cropMarks: false });
+    expect(SheetStage.printLayout('colora', { orientation: 'landscape' }))
+      .toMatchObject({ pageOrientation: 'landscape', widthMm: 297, heightMm: 210, cropMarks: false });
   });
 });

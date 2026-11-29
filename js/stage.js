@@ -14,10 +14,24 @@
   const fixedSheetSizes = {
     biglietto: { width: 700, height: 700 * 2 / 3 },
     striscione: { width: 900, height: 225 },
-    certificato: { width: 500, height: 500 * 4 / 3 },
+    certificato: { width: 500, height: 500 * 297 / 210 },
     segnalibro: { width: 220, height: 660 },
     invito: { width: 600, height: 600 * 210 / 297 },
   };
+
+  const fixedPrintSizes = {
+    biglietto: { widthMm: 150, heightMm: 100, pageOrientation: 'portrait' },
+    striscione: { widthMm: 280, heightMm: 70, pageOrientation: 'landscape' },
+    certificato: { widthMm: 200, heightMm: 200 * 297 / 210, pageOrientation: 'portrait' },
+    segnalibro: { widthMm: 50, heightMm: 150, pageOrientation: 'portrait' },
+    invito: { widthMm: 148, heightMm: 148 * 210 / 297, pageOrientation: 'portrait' },
+  };
+
+  const a4WidthMm = 210;
+  const a4HeightMm = 297;
+  const printMarginMm = 5;
+  const millimetersPerCentimeter = 10;
+  const cssPixelsPerMillimeter = 96 / 25.4;
 
   const coloringSheetSizes = {
     portrait: { width: 560, height: 560 * 297 / 210 },
@@ -74,6 +88,43 @@
       return { ...(coloringSheetSizes[orientation] || coloringSheetSizes.portrait) };
     }
     return { ...(fixedSheetSizes[cardType] || fixedSheetSizes.biglietto) };
+  }
+
+  /**
+   * Real-size print layout of the sheet on an A4 page.
+   * @param {string} cardType
+   * @param {{orientation?: string, freeSize?: {w: number, h: number}}} [options]
+   * @returns {{pageOrientation: string, widthMm: number, heightMm: number, cropMarks: boolean, scale: number}}
+   */
+  function printLayout(cardType, options = {}) {
+    let layout;
+    if (cardType === 'colora') {
+      const isLandscape = options.orientation === 'landscape';
+      layout = {
+        pageOrientation: isLandscape ? 'landscape' : 'portrait',
+        widthMm: isLandscape ? a4HeightMm : a4WidthMm,
+        heightMm: isLandscape ? a4WidthMm : a4HeightMm,
+        cropMarks: false,
+      };
+    } else if (cardType === 'libero') {
+      const { w, h } = options.freeSize || { w: 15, h: 10 };
+      const freeWidthMm = w * millimetersPerCentimeter;
+      const freeHeightMm = h * millimetersPerCentimeter;
+      const isLandscape = freeWidthMm > freeHeightMm;
+      const areaWidthMm = (isLandscape ? a4HeightMm : a4WidthMm) - 2 * printMarginMm;
+      const areaHeightMm = (isLandscape ? a4WidthMm : a4HeightMm) - 2 * printMarginMm;
+      const shrinkFactor = Math.min(1, areaWidthMm / freeWidthMm, areaHeightMm / freeHeightMm);
+      layout = {
+        pageOrientation: isLandscape ? 'landscape' : 'portrait',
+        widthMm: freeWidthMm * shrinkFactor,
+        heightMm: freeHeightMm * shrinkFactor,
+        cropMarks: true,
+      };
+    } else {
+      layout = { ...(fixedPrintSizes[cardType] || fixedPrintSizes.biglietto), cropMarks: true };
+    }
+    const referenceWidth = sheetReferenceSize(cardType, options).width;
+    return { ...layout, scale: layout.widthMm * cssPixelsPerMillimeter / referenceWidth };
   }
 
   /**
@@ -402,6 +453,7 @@
 
   const api = {
     sheetReferenceSize,
+    printLayout,
     mount,
     setSheetSize,
     fit,

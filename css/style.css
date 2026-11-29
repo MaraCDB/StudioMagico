@@ -1094,7 +1094,7 @@ body.mode-editor-colora .step-bar {
 /* Aspect-ratio dinamico per tipo */
 .ratio-biglietto        { aspect-ratio: 3 / 2; }
 .ratio-striscione       { aspect-ratio: 4 / 1; }
-.ratio-certificato      { aspect-ratio: 3 / 4; }
+.ratio-certificato      { aspect-ratio: 210 / 297; }
 .ratio-segnalibro       { aspect-ratio: 1 / 3; }
 .ratio-invito           { aspect-ratio: 297 / 210; }
 .ratio-colora-portrait  { aspect-ratio: 210 / 297; }
