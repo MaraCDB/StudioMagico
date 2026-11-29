@@ -1,0 +1,51 @@
+const fs = require('fs');
+const path = require('path');
+
+const css = fs
+  .readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '');
+
+function parseRules(source) {
+  const rules = [];
+  const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
+  let match;
+  while ((match = rulePattern.exec(source)) !== null) {
+    rules.push({
+      selectors: match[1].split(',').map(selector => selector.trim()),
+      body: match[2],
+    });
+  }
+  return rules;
+}
+
+function ruleBodies(rules, selector) {
+  return rules.filter(rule => rule.selectors.includes(selector)).map(rule => rule.body);
+}
+
+const printStart = css.indexOf('@media print');
+const screenRules = parseRules(css.slice(0, printStart));
+const printRules = parseRules(css.slice(printStart));
+
+describe('print stylesheet', () => {
+  test('card canvas is sized by the sheet and scaled by --print-scale', () => {
+    const body = ruleBodies(printRules, '#card-canvas').join('\n');
+    expect(body).not.toMatch(/width:\s*100%/);
+    expect(body).not.toMatch(/height:\s*100%/);
+    expect(body).toMatch(/transform:\s*scale\(var\(--print-scale/);
+    expect(body).toMatch(/transform-origin:\s*center/);
+  });
+
+  test('canvas wrapper centers the sheet on the page', () => {
+    const body = ruleBodies(printRules, '#canvas-wrapper').join('\n');
+    expect(body).toMatch(/display:\s*flex/);
+    expect(body).toMatch(/align-items:\s*center/);
+    expect(body).toMatch(/justify-content:\s*center/);
+    expect(body).toMatch(/height:\s*100vh/);
+    expect(body).toMatch(/overflow:\s*hidden/);
+  });
+
+  test('crop marks are hidden on screen and visible in print', () => {
+    expect(ruleBodies(screenRules, '#print-crop-marks').join('\n')).toMatch(/display:\s*none/);
+    expect(ruleBodies(printRules, '#print-crop-marks').join('\n')).toMatch(/display:\s*block/);
+  });
+});

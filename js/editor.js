@@ -2629,22 +2629,8 @@ window.editor = {
    * @private
    */
   _injectPrintPageStyle(tipo) {
-    const SIZES = {
-      biglietto:   'A5 landscape',
-      striscione:  'A4 landscape',
-      certificato: 'A4 portrait',
-      segnalibro:  'A5 portrait',
-      invito:      'A6 landscape'
-    };
-    let size = SIZES[tipo] || 'A4 portrait';
-    if (tipo === 'libero') {
-      const fs = (window.APP_STATE && window.APP_STATE.freeSize) || { w: 15, h: 10 };
-      size = `${fs.w}cm ${fs.h}cm`;
-    } else if (tipo === 'colora') {
-      const orientation = (window.APP_STATE && window.APP_STATE.template
-                           && window.APP_STATE.template.orientation) || 'portrait';
-      size = orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait';
-    }
+    const { pageOrientation } = this._currentPrintLayout(tipo);
+    const size = `A4 ${pageOrientation}`;
     let styleEl = document.getElementById('print-page-style');
     if (!styleEl) {
       styleEl = document.createElement('style');
@@ -2652,6 +2638,45 @@ window.editor = {
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = `@page { size: ${size}; margin: 0; }`;
+  },
+
+  /**
+   * Layout di stampa A4 del pezzo corrente, calcolato da APP_STATE.
+   * @private
+   */
+  _currentPrintLayout(tipo) {
+    const state = window.APP_STATE || {};
+    const orientation = (state.template && state.template.orientation) || 'portrait';
+    return window.SheetStage.printLayout(tipo, { orientation, freeSize: state.freeSize });
+  },
+
+  /**
+   * Applica la scala di stampa al foglio e aggiunge la cornice dei segni di taglio.
+   * @private
+   */
+  _applyPrintLayout() {
+    const layout = this._currentPrintLayout(window.APP_STATE && window.APP_STATE.tipo);
+    const canvas = document.getElementById('card-canvas');
+    if (canvas) canvas.style.setProperty('--print-scale', String(layout.scale));
+    const wrapper = document.getElementById('canvas-wrapper');
+    if (!wrapper) return;
+    this._removePrintCropMarks();
+    if (!layout.cropMarks) return;
+    const frame = document.createElement('div');
+    frame.id = 'print-crop-marks';
+    frame.style.width = `${layout.widthMm}mm`;
+    frame.style.height = `${layout.heightMm}mm`;
+    ['tl', 'tr', 'bl', 'br'].forEach(corner => {
+      const cornerEl = document.createElement('div');
+      cornerEl.className = `print-crop-corner print-crop-${corner}`;
+      frame.appendChild(cornerEl);
+    });
+    wrapper.appendChild(frame);
+  },
+
+  /** @private */
+  _removePrintCropMarks() {
+    document.querySelectorAll('#print-crop-marks').forEach(frame => frame.remove());
   },
 
   /**
@@ -2672,6 +2697,7 @@ window.editor = {
 
     document.body.classList.add('printing');
     this._restoreStage = window.SheetStage.neutralize();
+    this._applyPrintLayout();
 
     // memorizza ed elimina .selected da text-el e tape-el
     this._printSelectedTexts = Array.from(
@@ -2705,6 +2731,9 @@ window.editor = {
       this._restoreStage();
       this._restoreStage = null;
     }
+    const canvas = document.getElementById('card-canvas');
+    if (canvas) canvas.style.removeProperty('--print-scale');
+    this._removePrintCropMarks();
 
     (this._printSelectedTexts || []).forEach(el => el.classList.add('selected'));
     (this._printSelectedTapes || []).forEach(el => el.classList.add('selected'));
