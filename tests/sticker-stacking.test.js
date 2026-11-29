@@ -79,5 +79,10 @@ describe('sticker stacking above template texts', () => {
       const draggingRule = ruleBodies('.sticker-el.dragging').find((body) => /z-index/.test(body));
       expect(draggingRule).toMatch(/z-index:\s*100/);
     });
+
+    test('the text being edited sits above stickers', () => {
+      const editingRule = ruleBodies('.text-el.editing').find((body) => /z-index/.test(body));
+      expect(editingRule).toMatch(/z-index:\s*100/);
+    });
   });
 });
