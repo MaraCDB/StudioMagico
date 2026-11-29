@@ -16,9 +16,11 @@ function openEditor(tipo, { freeSize, orientation } = {}) {
   return { ...app, canvas: window.document.getElementById('card-canvas') };
 }
 
-function reopen(app, tipo) {
+function reopen(app, tipo, orientation) {
   app.window.APP_STATE.tipo = tipo;
-  app.window.APP_STATE.template = app.window.TEMPLATES[tipo][0];
+  app.window.APP_STATE.template = tipo === 'colora'
+    ? { ...app.window.TEMPLATES.biglietto[0], orientation }
+    : app.window.TEMPLATES[tipo][0];
   app.window.editor.init();
 }
 
@@ -28,6 +30,10 @@ function pageStyle(document) {
 
 function cropFrames(document) {
   return document.querySelectorAll('#print-crop-marks');
+}
+
+function printScale(canvas) {
+  return Number(canvas.style.getPropertyValue('--print-scale'));
 }
 
 describe('print layout in the editor', () => {
@@ -43,37 +49,47 @@ describe('print layout in the editor', () => {
     expect(pageStyle(app.document)).toContain('size: A4 portrait');
   });
 
-  test('print scales the sheet and adds crop marks', () => {
+  test('opening the editor scales the sheet and adds crop marks', () => {
     const { window, document, canvas } = openEditor('biglietto');
+    expect(printScale(canvas)).toBeCloseTo(window.SheetStage.printLayout('biglietto').scale, 4);
+    const frames = cropFrames(document);
+    expect(frames).toHaveLength(1);
+    expect(frames[0].parentElement.id).toBe('canvas-wrapper');
+    expect(frames[0].style.width).toBe('150mm');
+    expect(frames[0].style.height).toBe('100mm');
+    expect(frames[0].children).toHaveLength(4);
+  });
+
+  test('printing leaves the scale and the crop marks untouched', () => {
+    const { window, document, canvas } = openEditor('biglietto');
+    const frameBefore = document.getElementById('print-crop-marks');
+    const scaleBefore = printScale(canvas);
     window.editor._prePrint();
-    const expectedScale = window.SheetStage.printLayout('biglietto').scale;
-    expect(Number(canvas.style.getPropertyValue('--print-scale'))).toBeCloseTo(expectedScale, 4);
-    const frame = document.getElementById('print-crop-marks');
-    expect(frame.parentElement.id).toBe('canvas-wrapper');
-    expect(frame.style.width).toBe('150mm');
-    expect(frame.style.height).toBe('100mm');
-    expect(frame.children).toHaveLength(4);
     window.editor._postPrint();
-    expect(canvas.style.getPropertyValue('--print-scale')).toBe('');
-    expect(cropFrames(document)).toHaveLength(0);
+    expect(printScale(canvas)).toBe(scaleBefore);
+    expect(cropFrames(document)).toHaveLength(1);
+    expect(document.getElementById('print-crop-marks')).toBe(frameBefore);
+  });
+
+  test('reopening with another format replaces the frame and the scale', () => {
+    const app = openEditor('biglietto');
+    const scaleBefore = printScale(app.canvas);
+    reopen(app, 'striscione');
+    const frames = cropFrames(app.document);
+    expect(frames).toHaveLength(1);
+    expect(frames[0].style.width).toBe('280mm');
+    expect(frames[0].style.height).toBe('70mm');
+    expect(printScale(app.canvas)).toBeCloseTo(app.window.SheetStage.printLayout('striscione').scale, 4);
+    expect(printScale(app.canvas)).not.toBeCloseTo(scaleBefore, 4);
   });
 
   test('colora prints without crop marks', () => {
-    const { window, document, canvas } = openEditor('colora', { orientation: 'landscape' });
-    window.editor._prePrint();
-    expect(canvas.style.getPropertyValue('--print-scale')).not.toBe('');
-    expect(cropFrames(document)).toHaveLength(0);
-    window.editor._postPrint();
-  });
-
-  test('second print cycle leaves one crop frame', () => {
-    const { window, document } = openEditor('biglietto');
-    window.editor._prePrint();
-    window.editor._postPrint();
-    window.editor._prePrint();
-    window.editor._postPrint();
-    window.editor._prePrint();
-    expect(cropFrames(document)).toHaveLength(1);
-    window.editor._postPrint();
+    const app = openEditor('biglietto');
+    reopen(app, 'colora', 'landscape');
+    expect(cropFrames(app.document)).toHaveLength(0);
+    expect(printScale(app.canvas)).toBeCloseTo(
+      app.window.SheetStage.printLayout('colora', { orientation: 'landscape' }).scale,
+      4
+    );
   });
 });

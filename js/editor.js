@@ -311,7 +311,9 @@ window.editor = {
     // classe sul body per ricetta @page stampa + iniezione regola @page
     Array.from(document.body.classList).filter(name => name.startsWith('print-')).forEach(name => document.body.classList.remove(name));
     document.body.classList.add('print-' + state.tipo);
-    this._injectPrintPageStyle(state.tipo);
+    const printLayout = this._currentPrintLayout(state.tipo);
+    this._injectPrintPageStyle(printLayout);
+    this._applyPrintLayout(printLayout);
 
     // body mode: editor da wizard vs editor da "crea libero" vs editor da "colora"
     document.body.classList.remove(
@@ -2628,8 +2630,7 @@ window.editor = {
    * eventuali regole iniettate in precedenza.
    * @private
    */
-  _injectPrintPageStyle(tipo) {
-    const { pageOrientation } = this._currentPrintLayout(tipo);
+  _injectPrintPageStyle({ pageOrientation }) {
     const size = `A4 ${pageOrientation}`;
     let styleEl = document.getElementById('print-page-style');
     if (!styleEl) {
@@ -2641,21 +2642,24 @@ window.editor = {
   },
 
   /**
-   * Layout di stampa A4 del pezzo corrente, calcolato da APP_STATE.
+   * A4 print layout of the current piece, computed from APP_STATE.
+   * @param {string} cardType
+   * @returns {{pageOrientation: string, widthMm: number, heightMm: number, cropMarks: boolean, scale: number}}
    * @private
    */
-  _currentPrintLayout(tipo) {
+  _currentPrintLayout(cardType) {
     const state = window.APP_STATE || {};
     const orientation = (state.template && state.template.orientation) || 'portrait';
-    return window.SheetStage.printLayout(tipo, { orientation, freeSize: state.freeSize });
+    return window.SheetStage.printLayout(cardType, { orientation, freeSize: state.freeSize });
   },
 
   /**
-   * Applica la scala di stampa al foglio e aggiunge la cornice dei segni di taglio.
+   * Sets the print scale on the sheet and replaces the crop marks frame.
+   * Runs when the editor opens so printing never depends on timing.
+   * @param {{widthMm: number, heightMm: number, cropMarks: boolean, scale: number}} layout
    * @private
    */
-  _applyPrintLayout() {
-    const layout = this._currentPrintLayout(window.APP_STATE && window.APP_STATE.tipo);
+  _applyPrintLayout(layout) {
     const canvas = document.getElementById('card-canvas');
     if (canvas) canvas.style.setProperty('--print-scale', String(layout.scale));
     const wrapper = document.getElementById('canvas-wrapper');
@@ -2697,7 +2701,6 @@ window.editor = {
 
     document.body.classList.add('printing');
     this._restoreStage = window.SheetStage.neutralize();
-    this._applyPrintLayout();
 
     // memorizza ed elimina .selected da text-el e tape-el
     this._printSelectedTexts = Array.from(
@@ -2731,9 +2734,6 @@ window.editor = {
       this._restoreStage();
       this._restoreStage = null;
     }
-    const canvas = document.getElementById('card-canvas');
-    if (canvas) canvas.style.removeProperty('--print-scale');
-    this._removePrintCropMarks();
 
     (this._printSelectedTexts || []).forEach(el => el.classList.add('selected'));
     (this._printSelectedTapes || []).forEach(el => el.classList.add('selected'));
