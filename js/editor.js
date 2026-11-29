@@ -2904,12 +2904,6 @@ window.editor = {
     this._updateUndoRedoBadges();
   },
 
-  /**
-   * Segue se il focus su un testo arriva da tastiera (Tab) o da puntatore:
-   * il focus da Tab entra in editing, quello da puntatore viene scartato.
-   * Idempotente.
-   * @private
-   */
   _attachKeyboardFocusIntent() {
     if (this._keyboardFocusIntentAttached) return;
     this._keyboardFocusIntentAttached = true;
