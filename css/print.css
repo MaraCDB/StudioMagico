@@ -1,0 +1,259 @@
+/* =======================================================
+   Stato "printing" — applicato dal pre-stampa JS
+   (nasconde elementi di UI sovrapposti al canvas)
+   ======================================================= */
+body.printing .remove-btn,
+body.printing .drag-handle,
+body.printing #panel-sticker,
+body.printing #panel-text,
+body.printing #panel-tape,
+body.printing #panel-color,
+body.printing #panel-background,
+body.printing #tape-popup,
+body.printing #confirm-overlay,
+body.printing #confirm-dialog {
+  display: none !important;
+}
+
+body.printing .text-el,
+body.printing .tape-el {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+body.printing .test-shape-svg {
+  filter: none !important;
+}
+
+#print-crop-marks { display: none; }
+
+/* =======================================================
+   Stato "exporting-png" — nasconde UI volatile durante
+   la cattura html2canvas (handle, X, bordi selezione…)
+   ======================================================= */
+body.exporting-png #card-canvas .remove-btn,
+body.exporting-png #card-canvas .drag-handle,
+body.exporting-png #card-canvas .tape-point-indicator {
+  display: none !important;
+}
+
+body.exporting-png #card-canvas .text-el,
+body.exporting-png #card-canvas .tape-el {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+body.exporting-png #card-canvas .text-el.selected,
+body.exporting-png #card-canvas .text-el.editing,
+body.exporting-png #card-canvas .tape-el.selected {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body.exporting-png #card-canvas .tape-el.selected .tape-strip {
+  stroke: none !important;
+  stroke-width: 0 !important;
+  filter: none !important;
+}
+
+body.exporting-png #card-canvas .photo-handle,
+body.exporting-png #card-canvas .photo-rotate-handle,
+body.exporting-png #card-canvas .photo-delete-btn,
+body.exporting-png #card-canvas .shape-handle,
+body.exporting-png #card-canvas .shape-rotate-handle,
+body.exporting-png #card-canvas .shape-delete-btn {
+  display: none !important;
+}
+
+body.exporting-png #card-canvas .photo-el.selected,
+body.exporting-png #card-canvas .shape-el.selected {
+  outline: none !important;
+}
+
+/* In stampa: nascondi maniglie e selezione */
+body.printing .photo-handle,
+body.printing .photo-rotate-handle,
+body.printing .photo-delete-btn { display: none !important; }
+body.printing .photo-el.selected { outline: none; }
+body.printing .photo-el img { box-shadow: none; }
+
+/* In stampa: nascondi maniglie e selezione */
+body.printing .shape-handle,
+body.printing .shape-rotate-handle,
+body.printing .shape-delete-btn { display: none !important; }
+body.printing .shape-el.selected { outline: none; }
+
+/* =======================================================
+   Print stylesheet — solo #card-canvas a tutta pagina
+   ======================================================= */
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    background-image: none !important;
+    width: 100% !important;
+    height: 100% !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body > *:not(main) { display: none !important; }
+  main > *:not(#editor) { display: none !important; }
+  .rotate-hint { display: none !important; }
+
+  #editor:not([hidden]) {
+    display: block !important;
+    grid-template-columns: none !important;
+    grid-template-rows: none !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+  }
+
+  #btn-restart,
+  #toolbar,
+  .zoom-controls {
+    display: none !important;
+  }
+
+  #canvas-wrapper {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: white !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+  }
+
+  #card-canvas {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: scale(var(--print-scale, 1)) !important;
+    transform-origin: center center !important;
+    flex: none !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    outline: none !important;
+    border: none !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #print-crop-marks {
+    display: block !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    background: none !important;
+    pointer-events: none !important;
+  }
+
+  .print-crop-corner {
+    position: absolute;
+    width: 4mm;
+    height: 4mm;
+  }
+
+  .print-crop-corner::before,
+  .print-crop-corner::after {
+    content: '';
+    position: absolute;
+    background: #999;
+  }
+
+  .print-crop-corner::before { width: 3mm; height: 0.2mm; }
+  .print-crop-corner::after  { width: 0.2mm; height: 3mm; }
+
+  .print-crop-tl { left: -4mm; top: -4mm; }
+  .print-crop-tr { right: -4mm; top: -4mm; }
+  .print-crop-bl { left: -4mm; bottom: -4mm; }
+  .print-crop-br { right: -4mm; bottom: -4mm; }
+
+  .print-crop-tl::before, .print-crop-tr::before { top: calc(4mm - 0.1mm); }
+  .print-crop-bl::before, .print-crop-br::before { top: -0.1mm; }
+  .print-crop-tl::before, .print-crop-bl::before { left: 0; }
+  .print-crop-tr::before, .print-crop-br::before { right: 0; }
+
+  .print-crop-tl::after, .print-crop-bl::after { left: calc(4mm - 0.1mm); }
+  .print-crop-tr::after, .print-crop-br::after { left: -0.1mm; }
+  .print-crop-tl::after, .print-crop-tr::after { top: 0; }
+  .print-crop-bl::after, .print-crop-br::after { bottom: 0; }
+
+  /* canvas dei tratti pennello: assicurati che venga stampato, ma
+     mantieni l'ordine livelli (sfondo → brush → tape → sticker → testo).
+     NON forzare un z-index alto qui: faceva finire il disegno sopra a tutto. */
+  #brush-canvas {
+    display: block !important;
+    pointer-events: none !important;
+  }
+
+  /* azzera tutti i decoratori UI durante la stampa */
+  .remove-btn,
+  .drag-handle,
+  #panel-sticker,
+  #panel-text,
+  #panel-tape,
+  #panel-color,
+  #panel-background,
+  #tape-popup,
+  #confirm-overlay,
+  #confirm-dialog,
+  .action-divider,
+  .action-btn-wrap {
+    display: none !important;
+  }
+
+  .text-el,
+  .tape-el {
+    border-color: transparent !important;
+    background: transparent !important;
+  }
+
+  .text-el.selected,
+  .text-el.editing,
+  .tape-el.selected {
+    border-color: transparent !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .tape-el.selected .tape-strip {
+    stroke: none !important;
+    stroke-width: 0 !important;
+    filter: none !important;
+  }
+
+  .test-shape-svg {
+    filter: none !important;
+  }
+
+  .photo-handle,
+  .photo-rotate-handle,
+  .photo-delete-btn,
+  .shape-handle,
+  .shape-rotate-handle,
+  .shape-delete-btn {
+    display: none !important;
+  }
+
+  .photo-el.selected,
+  .shape-el.selected {
+    outline: none !important;
+  }
+}

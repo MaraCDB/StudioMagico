@@ -1,9 +1,6 @@
-const fs = require('fs');
-const path = require('path');
+const { readCss } = require('./helpers/read-css');
 
-const css = fs
-  .readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8')
-  .replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readCss('mobile');
 
 const mobileQuery = '@media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px)';
 const landscapeQuery = '@media screen and (orientation: landscape) and (max-height: 500px)';

@@ -1,9 +1,6 @@
-const fs = require('fs');
-const path = require('path');
+const { readCss } = require('./helpers/read-css');
 
-const css = fs
-  .readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8')
-  .replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readCss('canvas');
 
 const finePointerQuery = '@media (pointer: fine)';
 

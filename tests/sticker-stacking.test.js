@@ -1,10 +1,7 @@
-const fs = require('fs');
-const path = require('path');
 const { loadApp } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 
-const css = fs
-  .readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8')
-  .replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readCss('canvas');
 
 function openEditor() {
   const app = loadApp({ width: 390, height: 844 });
