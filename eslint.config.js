@@ -14,6 +14,7 @@ module.exports = [
         html2canvas: 'readonly',
         PointerDrag: 'readonly',
         DoubleTap: 'readonly',
+        UiIcons: 'readonly',
       },
     },
     rules: {
