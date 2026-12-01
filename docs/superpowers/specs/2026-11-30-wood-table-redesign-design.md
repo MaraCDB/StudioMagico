@@ -32,7 +32,7 @@ New direction: **a light wooden table with physical objects on it**. The app mak
 
 - **Background**: real wood photo `legno.jpg` (1024×1024, light birch), tiled, on every screen. Replaces the SVG wave lines of the HTML mockups.
 - **3D only for the big moments** (option A): the three home pieces ("pedine") and the icons of the two secondary home buttons. Everything else uses SVG icons.
-- **Buttons look like stickers**: light pill with a thin rim and a soft shadow on the wood, a small coloured icon and one short word — like "Riprendi bozza" / "I miei preferiti" in the owner's reference image `home.jpg`. No black outlines.
+- **Buttons look like stickers**: light pill with a thin rim and a soft shadow on the wood, a small coloured icon and one short word — like the "Riprendi bozza" / "I miei preferiti" pills in the owner's reference image `home.jpg` (our labels: "Riprendi bozza" / "I miei modelli"). No black outlines.
 - **Fonts**: Fredoka for titles and labels, Nunito for the little running text. This is UI chrome only: Baloo 2 and Quicksand stay loaded because Baloo 2 is the default card text font and both are in the font list offered to the user.
 - **Logo**: `LOGO.png` (602×580, transparent die-cut watercolour sticker, rainbow + brush). It is one more physical object on the table; the shadow is added by CSS.
 - **Palette**: taken from the pedine (blue, purple, yellow, mint) and the logo's rainbow; text in a dark ink.
@@ -49,7 +49,7 @@ Reference: `home.jpg`.
     (hat pedina)     (brush pedina)     (pencil pedina)
     Magia Wizard        Colora          Foglio libero
 
-        ( Riprendi bozza )            ( I miei preferiti )
+        ( Riprendi bozza )            ( I miei modelli )
 ```
 
 - The three paths are the three 3D pedine (hat + wand = wizard, brush + paint pot = colora, pencil on paper = free sheet), each with one word under it. They replace the three cards.
@@ -94,9 +94,9 @@ Reference: `home.jpg`.
 
 - **Top, always visible**: Home, Undo, Redo, as icons only. Home goes to the home screen and keeps the work in `APP_STATE`, exactly like the logo today (owner decision: a child's accidental tap never loses work).
 - **Ricomincia** (`#btn-restart`, resets the wizard) moves into the "Finito!" tray, at the bottom next to Cancella tutto, separated from the four main choices.
-- **One "Finito!" sticker** opens a small tray with four big choices: **Stampa** (print), **Salva** (save draft), **Preferiti** (save as user template), **Immagine** (export PNG). **Cancella tutto** (clear) sits at the bottom of the same tray, visually separated, so a child cannot hit it next to Undo.
+- **One "Finito!" sticker** opens a small tray with four big choices: **Stampa** (print), **Salva** (save draft), **Modello** (save as user template, a reusable model offered again in wizard step 2), **Immagine** (export PNG). **Cancella tutto** (clear) sits at the bottom of the same tray, visually separated, so a child cannot hit it next to Undo.
 - **Bottom tray**: the seven creative tools as sticker buttons.
-- Label renames, behaviour unchanged: "Washi tape" → "Nastro", "Carica" → "Foto", "Ripristina" → "Ripeti", "Salva bozza" → "Salva", "Salva template" → "Preferiti", "Esporta PNG" → "Immagine".
+- Label renames, behaviour unchanged: "Washi tape" → "Nastro", "Carica" → "Foto", "Ripristina" → "Ripeti", "Salva bozza" → "Salva", "Salva template" → "Modello", home "I miei template" → "I miei modelli", "Esporta PNG" → "Immagine".
 - On desktop the actions leave the toolbar and go behind "Finito!", the same split the phone layout already uses (see How it works today).
 - Phone (builder call): "Finito!" replaces `⋯` (`#btn-more`) and opens the same `#more-menu` content; fullscreen (`#btn-fullscreen`) stays an icon in the top bar. The phone keeps every delivery-A behaviour.
 - Tool panels and popups (sticker, colour, tape, shape, font), modals (save template, template preview), confirm dialogs and toasts are in scope: they get the same language, otherwise the old look leaks back.

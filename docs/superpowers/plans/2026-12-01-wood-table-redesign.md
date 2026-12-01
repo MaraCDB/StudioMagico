@@ -17,7 +17,7 @@
 - Keep every existing id and class that JS or tests use (`type-card`, `template-card`, `colora-card`, `path-card`, `#path-*`, `action-btn-*`, `.action-btn-wrap`, `#btn-more`, `#more-menu`, `#more-menu-items`, `#btn-restart`, `#editor-bar*`, `#btn-fullscreen`, `data-tool`, `panel-*`, `mode-*` body classes, `#step1-3`, `.wizard-step`). Add new classes next to them; do not rename.
 - New CSS custom properties use the `--ui-` prefix only. Old tokens (`--magic-*`, `--grad-*`, `--rosa` and the other aliases, `--shadow-*`, `--r-*`, `--font-display`, `--font-body`) are never used in new rules and are gone after Task 10.
 - UI fonts: Fredoka (titles, labels) and Nunito (running text). Card-text fonts stay loaded and offered: Baloo 2 (default), Quicksand, Pacifico, Fredoka One, Patrick Hand, Caveat, Schoolbell, Bangers, Permanent Marker, Princess Sofia, Sarina.
-- Labels: Washi tape → **Nastro**, Carica → **Foto**, Ripristina → **Ripeti**, Salva bozza → **Salva**, Salva template → **Preferiti**, Esporta PNG → **Immagine**, Cancella → **Cancella tutto**, ⋯ → **Finito!**, ← Ricomincia → **Ricomincia**.
+- Labels: Washi tape → **Nastro**, Carica → **Foto**, Ripristina → **Ripeti**, Salva bozza → **Salva**, Salva template → **Modello**, home "I miei template" → **I miei modelli** (owner, 2026-12-01: a user template is a reusable model offered again in wizard step 2; behaviour unchanged), Esporta PNG → **Immagine**, Cancella → **Cancella tutto**, ⋯ → **Finito!**, ← Ricomincia → **Ricomincia**.
 - Print and PNG output must not change: no wood, chrome or pedine in them.
 - Code style (owner): English identifiers; no comments except JSDoc on public functions; no new npm dependencies.
 - Never `git add` the owner's untracked files: `docs/theme-kit-production.md`, `redesign-mockup.html`, `temi.PNG`, `wizard_cards/`. Stage explicit paths only.
@@ -58,7 +58,7 @@
 ### Task 1: Shared layer — assets, tokens, wood, sticker button, icons
 
 **Files:**
-- Create: `assets/ui/*` (5 images), `js/ui-icons.js`, `css/base.css`, `tests/helpers/read-css.js`, `tests/helpers/emoji.js`, `tests/ui-icons.test.js`, `tests/base-css.test.js`, `assets/ui/ICONS-LICENSE.txt`
+- Create: `assets/ui/*` (7 images), `js/ui-icons.js`, `css/base.css`, `tests/helpers/read-css.js`, `tests/helpers/emoji.js`, `tests/ui-icons.test.js`, `tests/base-css.test.js`, `assets/ui/ICONS-LICENSE.txt`
 - Modify: `index.html` (font link, `base.css` link before `style.css`, `ui-icons.js` script), `eslint.config.js` (readonly global `UiIcons`)
 
 **Interfaces:**
@@ -69,7 +69,7 @@
   - CSS classes `.ui-sticker` (sticker button), `.ui-sticker-icon-only`, `.ui-slip` (paper slip with tape), `.ui-icon`.
   - `readCss(name) => string` (comment-stripped `css/<name>.css`); `findEmoji(text) => string[]` (matches of `/\p{Extended_Pictographic}/gu`).
 
-- [ ] **Step 1: Prepare the images (one-off, tool not committed).** Copy `legno.jpg` → `assets/ui/wood.jpg` and `LOGO.png` → `assets/ui/logo.png`. Split `pedine_home.png` into its three pieces using the alpha channel (column gaps between pieces). Crop each to its bounding box plus 8 px transparent margin and save as `pedina-wizard.png` (hat), `pedina-colora.png` (brush and pot) and `pedina-free.png` (pencil on paper). Check: each PNG is RGBA and about 290 px wide.
+- [ ] **Step 1: Prepare the images (one-off, tool not committed).** Copy `legno.jpg` → `assets/ui/wood.jpg` and `LOGO.png` → `assets/ui/logo.png`. Split `pedine_home.png` into its three pieces using the alpha channel (column gaps between pieces). Crop each to its bounding box plus 8 px transparent margin and save as `pedina-wizard.png` (hat), `pedina-colora.png` (brush and pot) and `pedina-free.png` (pencil on paper). Check: each PNG is RGBA and about 290 px wide. Also prepare the two 3D icons of the secondary home buttons from the owner's `bozza.png` → `assets/ui/icon-drafts.png` and `preferiti.png` → `assets/ui/icon-templates.png` (both 1024×1024 on an opaque white background): make the background transparent by flood-filling near-white from the image border (the paper in `bozza.png` is cream and must stay opaque; keep the soft contact shadow as semi-transparent if feasible, otherwise drop it), crop to the bounding box plus 8 px margin, resize to 160 px on the longest side. Check: both are RGBA, the corners are fully transparent, no white halo on the wood background.
 
 - [ ] **Step 2: Write the failing tests** `tests/ui-icons.test.js`:
   - `every name renders an svg with its class`: for each `UiIcons.names` entry, `svg(n)` contains `class="ui-icon ui-icon-${n}"` and `aria-hidden="true"`.
@@ -177,7 +177,7 @@ Move by banner title (line numbers at `ee250cb`, they shift as you go):
   - `tests/home-screen.test.js` (`loadApp` 1280×800):
     - `three pedine images`: `#path-wizard img[src$="pedina-wizard.png"]`, `#path-colora img[src$="pedina-colora.png"]`, `#path-free img[src$="pedina-free.png"]`, each with an `alt`.
     - `one word each`: `.path-name` texts are `['Magia Wizard', 'Colora', 'Foglio libero']`; `.path-desc` and `.path-emoji` are gone.
-    - `extras are stickers`: `#path-drafts` and `#path-my-tpls` have class `ui-sticker` and contain `svg.ui-icon-notebook` / `svg.ui-icon-star`; the counters `#drafts-count` and `#my-tpls-count` still exist. Note: the spec wants 3D icons on the two secondary home buttons, but that asset does not exist. Phosphor duotone icons replace them until the owner sends 2 PNGs; report this to the owner at the Task 4 visual check.
+    - `extras are stickers`: `#path-drafts` and `#path-my-tpls` have class `ui-sticker` and contain `img[src$="icon-drafts.png"]` / `img[src$="icon-templates.png"]` (3D icons, `alt=""` because the label is next to them); their `.menu-extra-text` texts are `Riprendi bozza` / `I miei modelli`; the counters `#drafts-count` and `#my-tpls-count` still exist.
     - `no emoji on home`: `findEmoji(#screen-menu.textContent)` is `[]`.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
@@ -297,7 +297,7 @@ This task carries the delivery's one desktop behaviour change.
     - `desktop tray order`: the classes/ids of `#more-menu-items` children are `[action-btn-print, action-btn-save-draft, action-btn-save-tpl, action-btn-export, more-menu-separator, btn-restart, action-btn-clear]`.
     - `same order on phone`.
     - `Home keeps the work`: add a sticker to `APP_STATE.stickers`, click `#btn-editor-home` → body has `mode-menu`, `APP_STATE.stickers.length` unchanged.
-    - `labels`: the tray labels are `Stampa, Salva, Preferiti, Immagine, Ricomincia, Cancella tutto`; `#btn-more` text is `Finito!`; no emoji in `#editor-bar` or `#more-menu`.
+    - `labels`: the tray labels are `Stampa, Salva, Modello, Immagine, Ricomincia, Cancella tutto`; `#btn-more` text is `Finito!`; no emoji in `#editor-bar` or `#more-menu`.
     - `#toolbar has no action buttons on desktop`: `#toolbar .action-btn-wrap` count 0.
   - `tests/mobile-shell.test.js`: update the relocation expectations L73-169 to the new order, and drop the desktop "back to toolbar after divider" expectation.
 - [ ] **Step 2: Run.** Expected: FAIL.
