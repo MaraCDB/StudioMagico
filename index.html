@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/canvas.css" />
   <link rel="stylesheet" href="css/home.css" />
   <link rel="stylesheet" href="css/wizard.css" />
+  <link rel="stylesheet" href="css/gallery.css" />
   <link rel="stylesheet" href="css/mobile.css" />
   <link rel="stylesheet" href="css/print.css" />
 </head>
@@ -91,13 +92,13 @@
     <div id="screen-my-templates" hidden>
       <div class="my-tpls-container">
         <div class="my-tpls-header">
-          <button class="btn btn-secondary" id="btn-my-tpls-back" type="button">← Torna al menu</button>
-          <h2 class="my-tpls-title">⭐ I miei template</h2>
+          <button class="btn btn-secondary ui-sticker" id="btn-my-tpls-back" type="button"><span data-icon="arrow-left" aria-hidden="true"></span><span>Torna al menu</span></button>
+          <h2 class="my-tpls-title">I miei modelli</h2>
           <span class="my-tpls-header-spacer" aria-hidden="true"></span>
         </div>
         <p class="my-tpls-empty" id="my-tpls-empty" hidden>
-          Non hai ancora salvato nessun template.<br />
-          Crea un biglietto e usa il bottone <b>⭐ Salva template</b> nella toolbar dell'editor.
+          Non hai ancora salvato nessun modello.<br />
+          Crea un biglietto e usa il bottone <b>Modello</b> nella toolbar dell'editor.
         </p>
         <div class="my-tpls-grid" id="my-tpls-grid"></div>
       </div>
@@ -106,13 +107,13 @@
     <div id="screen-drafts" hidden>
       <div class="my-tpls-container">
         <div class="my-tpls-header">
-          <button class="btn btn-secondary" id="btn-drafts-back" type="button">← Torna al menu</button>
-          <h2 class="my-tpls-title">📂 Le mie bozze</h2>
+          <button class="btn btn-secondary ui-sticker" id="btn-drafts-back" type="button"><span data-icon="arrow-left" aria-hidden="true"></span><span>Torna al menu</span></button>
+          <h2 class="my-tpls-title">Le mie bozze</h2>
           <span class="my-tpls-header-spacer" aria-hidden="true"></span>
         </div>
         <p class="my-tpls-empty" id="drafts-empty" hidden>
           Non hai ancora nessuna bozza salvata.<br />
-          Quando sei nell'editor, usa il bottone <b>💾 Salva bozza</b> per riprendere il lavoro più tardi.
+          Quando sei nell'editor, usa il bottone <b>Salva</b> per riprendere il lavoro più tardi.
         </p>
         <div class="my-tpls-grid" id="drafts-grid"></div>
       </div>
@@ -120,29 +121,29 @@
 
     <div id="screen-free" hidden>
       <div class="free-container">
-        <h2 class="step-title">✏️ Crea libero</h2>
-        <p class="step-subtitle">Scegli formato e sfondo, poi via libera alla fantasia 🎨</p>
+        <h2 class="step-title">Crea libero</h2>
+        <p class="step-subtitle">Scegli formato e sfondo, poi via libera alla fantasia</p>
 
         <h3 class="free-section-title">Formato</h3>
         <div class="free-format-grid">
-          <div class="type-card" data-free-tipo="biglietto"   role="button" tabindex="0">
-            <span class="type-emoji" aria-hidden="true">📨</span>
+          <div class="type-card ui-sticker" data-free-tipo="biglietto"   role="button" tabindex="0">
+            <span class="type-icon" aria-hidden="true" data-icon="envelope-simple"></span>
             <span class="type-name">Biglietto</span>
           </div>
-          <div class="type-card" data-free-tipo="striscione"  role="button" tabindex="0">
-            <span class="type-emoji" aria-hidden="true">🎉</span>
+          <div class="type-card ui-sticker" data-free-tipo="striscione"  role="button" tabindex="0">
+            <span class="type-icon" aria-hidden="true" data-icon="flag-banner"></span>
             <span class="type-name">Striscione</span>
           </div>
-          <div class="type-card" data-free-tipo="certificato" role="button" tabindex="0">
-            <span class="type-emoji" aria-hidden="true">🏆</span>
+          <div class="type-card ui-sticker" data-free-tipo="certificato" role="button" tabindex="0">
+            <span class="type-icon" aria-hidden="true" data-icon="certificate"></span>
             <span class="type-name">Certificato</span>
           </div>
-          <div class="type-card" data-free-tipo="segnalibro"  role="button" tabindex="0">
-            <span class="type-emoji" aria-hidden="true">🔖</span>
+          <div class="type-card ui-sticker" data-free-tipo="segnalibro"  role="button" tabindex="0">
+            <span class="type-icon" aria-hidden="true" data-icon="bookmark-simple"></span>
             <span class="type-name">Segnalibro</span>
           </div>
-          <div class="type-card" data-free-tipo="libero"      role="button" tabindex="0">
-            <span class="type-emoji" aria-hidden="true">📐</span>
+          <div class="type-card ui-sticker" data-free-tipo="libero"      role="button" tabindex="0">
+            <span class="type-icon" aria-hidden="true" data-icon="ruler"></span>
             <span class="type-name">Misura libera</span>
           </div>
         </div>
@@ -166,8 +167,8 @@
 
         <h3 class="free-section-title">Sfondo</h3>
         <div class="bg-mode-tabs">
-          <button type="button" class="bg-mode-tab active" data-bg-mode="solid">🎨 <span>Tinta unita</span></button>
-          <button type="button" class="bg-mode-tab"        data-bg-mode="gradient">🌈 <span>Gradiente</span></button>
+          <button type="button" class="bg-mode-tab active" data-bg-mode="solid"><span data-icon="palette" aria-hidden="true"></span> <span>Tinta unita</span></button>
+          <button type="button" class="bg-mode-tab"        data-bg-mode="gradient"><span data-icon="gradient" aria-hidden="true"></span> <span>Gradiente</span></button>
         </div>
 
         <div class="bg-mode-content" data-bg-mode="solid">
@@ -197,18 +198,18 @@
           <div class="bg-gradient-dir-row">
             <span class="bg-gradient-dir-label">Direzione</span>
             <div class="bg-gradient-dir-grid">
-              <button type="button" class="bg-dir-btn"        data-dir="180deg" title="Verticale">↓</button>
-              <button type="button" class="bg-dir-btn active"  data-dir="135deg" title="Diagonale ↘">↘</button>
-              <button type="button" class="bg-dir-btn"        data-dir="90deg"  title="Orizzontale">→</button>
-              <button type="button" class="bg-dir-btn"        data-dir="45deg"  title="Diagonale ↗">↗</button>
+              <button type="button" class="bg-dir-btn"        data-dir="180deg" title="Verticale"><span data-icon="arrow-down" aria-hidden="true"></span></button>
+              <button type="button" class="bg-dir-btn active"  data-dir="135deg" title="Diagonale verso il basso"><span data-icon="arrow-down-right" aria-hidden="true"></span></button>
+              <button type="button" class="bg-dir-btn"        data-dir="90deg"  title="Orizzontale"><span data-icon="arrow-right" aria-hidden="true"></span></button>
+              <button type="button" class="bg-dir-btn"        data-dir="45deg"  title="Diagonale verso l'alto"><span data-icon="arrow-up-right" aria-hidden="true"></span></button>
             </div>
           </div>
           <div class="bg-gradient-preview" id="bg-grad-preview" aria-hidden="true"></div>
         </div>
 
         <div class="nav-buttons">
-          <button class="btn btn-secondary" id="btn-free-back"  type="button">← Indietro</button>
-          <button class="btn btn-primary"   id="btn-free-start" type="button" disabled>Inizia! →</button>
+          <button class="btn btn-secondary ui-sticker" id="btn-free-back" type="button"><span data-icon="arrow-left" aria-hidden="true"></span><span>Indietro</span></button>
+          <button class="btn btn-primary ui-sticker" id="btn-free-start" type="button" disabled><span>Inizia!</span><span data-icon="arrow-right" aria-hidden="true"></span></button>
         </div>
       </div>
     </div>

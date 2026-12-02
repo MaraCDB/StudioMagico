@@ -3404,10 +3404,11 @@ window.editor = {
 
   /** Etichette per i 4 tipi base (riusate nel modal e in #screen-my-templates). */
   _TIPO_LABELS: {
-    biglietto:   { label: 'Biglietto',   emoji: '📨' },
-    striscione:  { label: 'Striscione',  emoji: '🎉' },
-    certificato: { label: 'Certificato', emoji: '🏆' },
-    segnalibro:  { label: 'Segnalibro',  emoji: '🔖' }
+    biglietto:   { label: 'Biglietto',   icon: 'envelope-simple' },
+    invito:      { label: 'Invito',      icon: 'envelope-open' },
+    striscione:  { label: 'Striscione',  icon: 'flag-banner' },
+    certificato: { label: 'Certificato', icon: 'certificate' },
+    segnalibro:  { label: 'Segnalibro',  icon: 'bookmark-simple' }
   },
 
   /** Aggancia i listener del modal salva-template. Idempotente. */
@@ -3665,23 +3666,23 @@ window.editor = {
     if (list.length === 0) return;
 
     list.forEach(tpl => {
-      const tipoInfo = this._TIPO_LABELS[tpl.tipo] || { label: tpl.tipo || '?', emoji: '📄' };
+      const tipoInfo = this._TIPO_LABELS[tpl.tipo] || { label: tpl.tipo || '?', icon: 'file' };
       const card = document.createElement('div');
-      card.className = 'my-tpl-card';
+      card.className = 'my-tpl-card ui-slip';
       card.dataset.id = tpl.id;
       card.innerHTML = `
         <div class="my-tpl-swatch" style="background:${this._escapeAttr(tpl.background || '#FFF8F0')}">
-          <span class="my-tpl-swatch-emoji">${tipoInfo.emoji}</span>
+          <span class="my-tpl-swatch-icon">${window.UiIcons.svg(tipoInfo.icon)}</span>
         </div>
         <div class="my-tpl-body">
           <div class="my-tpl-name">${this._escapeHtml(tpl.nome || 'Template')}</div>
           <div class="my-tpl-meta">
-            <span class="my-tpl-tag">${tipoInfo.emoji} ${this._escapeHtml(tipoInfo.label)}</span>
+            <span class="my-tpl-tag">${window.UiIcons.svg(tipoInfo.icon)}${this._escapeHtml(tipoInfo.label)}</span>
             <span class="my-tpl-tag my-tpl-tag-cat">${this._escapeHtml(tpl.categoria || 'Altro')}</span>
           </div>
           <div class="my-tpl-actions">
-            <button type="button" class="btn btn-primary my-tpl-use">Usa questo →</button>
-            <button type="button" class="my-tpl-delete" title="Elimina">🗑️</button>
+            <button type="button" class="btn btn-primary ui-sticker my-tpl-use"><span>Usa questo</span>${window.UiIcons.svg('arrow-right')}</button>
+            <button type="button" class="my-tpl-delete ui-sticker ui-sticker-icon-only" title="Elimina" aria-label="Elimina">${window.UiIcons.svg('trash')}</button>
           </div>
         </div>
       `;
@@ -3926,7 +3927,7 @@ window.editor = {
       const s = (draft && draft.state) || {};
       const tipo = s.tipo || '?';
       const tipoInfo = this._TIPO_LABELS[tipo] ||
-        { label: tipo === 'libero' ? 'Misura libera' : tipo, emoji: '📐' };
+        { label: tipo === 'libero' ? 'Misura libera' : tipo, icon: 'ruler' };
       const bg = (s.template && s.template.background) || '#FFF8F0';
       const isGradient = typeof bg === 'string' &&
         (bg.indexOf('gradient') !== -1);
@@ -3935,29 +3936,32 @@ window.editor = {
         ? this._formatDraftDate(draft.updatedAt)
         : '';
       const counts = [
-        Array.isArray(s.stickers) && s.stickers.length    ? `${s.stickers.length} 🐱`    : '',
-        Array.isArray(s.textElements) && s.textElements.length ? `${s.textElements.length} ✍️` : '',
-        Array.isArray(s.tapes) && s.tapes.length          ? `${s.tapes.length} 📦`       : '',
-        Array.isArray(s.brushStrokes) && s.brushStrokes.length ? `${s.brushStrokes.length} 🖌️` : ''
-      ].filter(Boolean).join(' · ');
+        ['stickers', 'sticker'],
+        ['textElements', 'text-aa'],
+        ['tapes', 'tape'],
+        ['brushStrokes', 'paint-brush']
+      ]
+        .filter(([key]) => Array.isArray(s[key]) && s[key].length)
+        .map(([key, icon]) => `<span class="draft-count">${window.UiIcons.svg(icon)}${s[key].length}</span>`)
+        .join('');
 
       const card = document.createElement('div');
-      card.className = 'my-tpl-card draft-card';
+      card.className = 'my-tpl-card draft-card ui-slip';
       card.dataset.id = draft.id;
       card.innerHTML = `
         <div class="my-tpl-swatch" style="${swatchStyle}">
-          <span class="my-tpl-swatch-emoji">${tipoInfo.emoji}</span>
+          <span class="my-tpl-swatch-icon">${window.UiIcons.svg(tipoInfo.icon)}</span>
         </div>
         <div class="my-tpl-body">
           <div class="my-tpl-name">${this._escapeHtml(draft.nome || 'Bozza')}</div>
           <div class="my-tpl-meta">
-            <span class="my-tpl-tag">${tipoInfo.emoji} ${this._escapeHtml(tipoInfo.label)}</span>
+            <span class="my-tpl-tag">${window.UiIcons.svg(tipoInfo.icon)}${this._escapeHtml(tipoInfo.label)}</span>
             ${dateStr ? `<span class="my-tpl-tag my-tpl-tag-date">${this._escapeHtml(dateStr)}</span>` : ''}
           </div>
           ${counts ? `<div class="draft-counts">${counts}</div>` : ''}
           <div class="my-tpl-actions">
-            <button type="button" class="btn btn-primary my-tpl-use">Riprendi →</button>
-            <button type="button" class="my-tpl-delete" title="Elimina">🗑️</button>
+            <button type="button" class="btn btn-primary ui-sticker my-tpl-use"><span>Riprendi</span>${window.UiIcons.svg('arrow-right')}</button>
+            <button type="button" class="my-tpl-delete ui-sticker ui-sticker-icon-only" title="Elimina" aria-label="Elimina">${window.UiIcons.svg('trash')}</button>
           </div>
         </div>
       `;

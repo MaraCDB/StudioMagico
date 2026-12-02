@@ -454,6 +454,15 @@ function renderStep3() {
 }
 
 /* ---------- SCHERMATA COLORA (entry-point dal menu home) ---------- */
+const COLORA_CATEGORY_ICONS = {
+  animali: 'paw-print',
+  festa: 'confetti',
+  fantasia: 'magic-wand',
+  natura: 'tree',
+  veicoli: 'car',
+  cornici: 'image'
+};
+
 /* file attualmente selezionato dalla galleria — resettato a ogni renderScreenColora() */
 let _selectedColoraFile = null;
 
@@ -466,7 +475,7 @@ async function renderScreenColora() {
 
   // markup iniziale (placeholder finché non carico il manifest)
   root.innerHTML = `
-    <h2 class="step-title">🎨 Scegli un disegno da colorare</h2>
+    <h2 class="step-title">Scegli un disegno da colorare</h2>
     <p class="step-subtitle">Scegli dalla galleria o carica un disegno dal tuo computer</p>
 
     <div id="colora-gallery" class="colora-gallery" aria-live="polite">
@@ -476,14 +485,14 @@ async function renderScreenColora() {
     <div class="colora-upload-row">
       <input type="file" id="colora-file-input"
              accept=".png,.jpg,.jpeg,.jfif,image/png,image/jpeg" hidden />
-      <button type="button" class="btn btn-secondary" id="btn-colora-upload">
-        📁 Carica dal computer
+      <button type="button" class="btn btn-secondary ui-sticker" id="btn-colora-upload">
+        ${UiIcons.svg('upload-simple')}<span>Carica dal computer</span>
       </button>
     </div>
 
     <div class="nav-buttons">
-      <button class="btn btn-secondary" id="btn-prev-colora">← Torna al menu</button>
-      <button class="btn btn-primary"   id="btn-next-colora" disabled>Avanti →</button>
+      <button class="btn btn-secondary ui-sticker" id="btn-prev-colora" type="button">${UiIcons.svg('arrow-left')}<span>Torna al menu</span></button>
+      <button class="btn btn-primary ui-sticker" id="btn-next-colora" type="button" disabled><span>Avanti</span>${UiIcons.svg('arrow-right')}</button>
     </div>
   `;
 
@@ -529,7 +538,7 @@ function renderColoraGallery(drawings) {
     gallery.innerHTML = `
       <p class="colora-empty">
         Nessun disegno disponibile ancora.<br />
-        Carica un disegno dal tuo computer 👇
+        Carica un disegno dal tuo computer.
       </p>
     `;
     return;
@@ -539,10 +548,10 @@ function renderColoraGallery(drawings) {
   const categories = [...new Set(drawings.map(d => d.category).filter(Boolean))];
   const filtersHtml = categories.length > 0 ? `
     <div class="colora-filters" role="tablist">
-      <button type="button" class="colora-filter active" data-cat="">Tutti</button>
+      <button type="button" class="colora-filter ui-sticker active" data-cat="">Tutti</button>
       ${categories.map(c => `
-        <button type="button" class="colora-filter" data-cat="${escapeHtml(c)}">
-          ${escapeHtml(c)}
+        <button type="button" class="colora-filter ui-sticker" data-cat="${escapeHtml(c)}">
+          ${COLORA_CATEGORY_ICONS[c] ? UiIcons.svg(COLORA_CATEGORY_ICONS[c]) : ''}<span>${escapeHtml(c)}</span>
         </button>
       `).join('')}
     </div>
@@ -556,7 +565,7 @@ function renderColoraGallery(drawings) {
     // titolo + aria-label danno il nome a screen reader e tooltip hover senza
     // dover scrivere il testo sotto la card
     return `
-      <div class="colora-card"
+      <div class="colora-card ui-slip"
            data-file="${escapeHtml(d.file)}"
            data-category="${escapeHtml(d.category || '')}"
            title="${name}"
