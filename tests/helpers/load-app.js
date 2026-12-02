@@ -111,6 +111,7 @@ function createAppWindow({ width = 1280, height = 800 } = {}) {
   window.innerWidth = width;
   window.innerHeight = height;
   installMatchMedia(window, width, height);
+  window.scrollTo = () => {};
   window.document.addEventListener('DOMContentLoaded', (event) => {
     if (event.isTrusted) {
       event.stopImmediatePropagation();

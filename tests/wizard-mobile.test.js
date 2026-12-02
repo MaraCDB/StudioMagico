@@ -53,6 +53,16 @@ describe('wizard mobile structure', () => {
     expect(preview.querySelector('.template-name').textContent).toBe(window.TEMPLATES.biglietto[0].nome);
   });
 
+  test.each([1, 2, 3])('changing to step %i scrolls the page to the top', (step) => {
+    const app = loadApp(mobileViewport);
+    const scrollTo = jest.fn();
+    app.window.scrollTo = scrollTo;
+    app.window.APP_STATE.tipo = 'biglietto';
+    app.window.APP_STATE.template = app.window.TEMPLATES.biglietto[0];
+    app.window.wizard.goToStep(step);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
   test.each([1, 2, 3])('cta stays outside the scroll area in step %i', (step) => {
     const { document } = openStep(step);
     const section = document.getElementById(`step${step}`);

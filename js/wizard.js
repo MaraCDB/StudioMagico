@@ -705,6 +705,7 @@ function goToStep(n) {
   target.classList.add('active');
 
   updateStepBar(n);
+  window.scrollTo(0, 0);
 
   if (n === 1)      renderStep1();
   else if (n === 2) renderStep2();

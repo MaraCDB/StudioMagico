@@ -120,12 +120,42 @@ describe('wizard stylesheet fixes', () => {
   });
 
   test('the wizard footer has no solid band and keeps natural-width stickers', () => {
-    const footers = ruleBodies(wizardCss, '#wizard .nav-buttons');
+    const footers = ruleBodies(wizardCss, '#wizard :is(#step1, #step2) .nav-buttons');
     expect(footers[0]).toMatch(/position:\s*sticky/);
     expect(footers[0]).toMatch(/background:\s*transparent/);
     expect(footers[0]).not.toMatch(/var\(--(?!ui-)/);
-    expect(ruleBodies(wizardCss, '#wizard .nav-buttons .btn.ui-sticker').join('')).toMatch(/flex:\s*0 0 auto/);
+    expect(
+      ruleBodies(wizardCss, '#wizard :is(#step1, #step2) .nav-buttons .btn.ui-sticker').join('')
+    ).toMatch(/flex:\s*0 0 auto/);
     expect(mobileCss).not.toMatch(/:is\(#wizard, #screen-colora\) \.nav-buttons/);
+  });
+
+  test('pointer-events none on the footer is scoped to steps 1 and 2', () => {
+    const scopedFooters = ruleBodies(wizardCss, '#wizard :is(#step1, #step2) .nav-buttons');
+    expect(scopedFooters.some((body) => /pointer-events:\s*none/.test(body))).toBe(true);
+    expect(ruleBodies(wizardCss, '#wizard .nav-buttons')).toEqual([]);
+    expect(wizardCss).not.toMatch(/#step3/);
+  });
+
+  test('step 3 and the colora screen keep the paper footer from mobile.css', () => {
+    const footer = ruleBodies(mobileCss, ':is(#step3, #screen-colora) .nav-buttons')[0];
+    expect(footer).toMatch(/position:\s*sticky/);
+    expect(footer).toMatch(/background:\s*var\(--paper\)/);
+    expect(footer).not.toMatch(/pointer-events/);
+    expect(ruleBodies(mobileCss, ':is(#step3, #screen-colora) .nav-buttons .btn')[0]).toMatch(
+      /min-height:\s*48px/
+    );
+    expect(ruleBodies(mobileCss, ':is(#step3, #screen-colora) .nav-buttons .btn-primary')[0]).toMatch(
+      /flex:\s*1/
+    );
+  });
+
+  test('step 1 lays the format cards out in a single row on landscape phones', () => {
+    const landscapeBlock = wizardCss.slice(
+      wizardCss.indexOf('@media screen and (orientation: landscape) and (max-height: 500px) {')
+    );
+    const [gridRule] = ruleBodies(landscapeBlock, '#wizard #step1 .type-grid');
+    expect(gridRule).toMatch(/grid-auto-flow:\s*column/);
   });
 
   test('the user template card centres on its grid cell on desktop and stretches on phones', () => {
