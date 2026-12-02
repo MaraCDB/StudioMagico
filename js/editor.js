@@ -3625,7 +3625,9 @@ window.editor = {
     const btnOpen = document.getElementById('path-my-tpls');
     if (btnOpen && !btnOpen._wired) {
       btnOpen._wired = true;
-      btnOpen.addEventListener('click', () => this._showMyTemplates());
+      btnOpen.addEventListener('click', () => {
+        if (!PedinaTap.hasPendingOpen()) this._showMyTemplates();
+      });
     }
   },
 
@@ -3880,7 +3882,9 @@ window.editor = {
     const btnOpen = document.getElementById('path-drafts');
     if (btnOpen && !btnOpen._wired) {
       btnOpen._wired = true;
-      btnOpen.addEventListener('click', () => this._showDrafts());
+      btnOpen.addEventListener('click', () => {
+        if (!PedinaTap.hasPendingOpen()) this._showDrafts();
+      });
     }
   },
 

@@ -79,6 +79,21 @@ describe('home screen', () => {
       expect(button.classList.contains('is-swinging')).toBe(false);
     });
 
+    test('extra buttons are ignored while a pedina open is pending', () => {
+      const { window, document, editor } = loadApp(size);
+      const spyDrafts = jest.spyOn(editor, '_showDrafts').mockImplementation(() => {});
+      const spyWizard = jest.spyOn(editor, '_showWizard').mockImplementation(() => {});
+      const click = (id) => document.getElementById(id).dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      click('path-wizard');
+      jest.advanceTimersByTime(100);
+      click('path-drafts');
+      jest.advanceTimersByTime(1000);
+      expect(spyWizard).toHaveBeenCalledTimes(1);
+      expect(spyDrafts).not.toHaveBeenCalled();
+      click('path-drafts');
+      expect(spyDrafts).toHaveBeenCalledTimes(1);
+    });
+
     test('setup is idempotent: a second call does not double the open', () => {
       const { window, document, editor } = loadApp(size);
       editor._setupMenuScreen();
@@ -103,6 +118,33 @@ describe('home stylesheet', () => {
     expect(css).toMatch(/\.pedina:hover img\s*\{[^}]*animation:[^;]*pedina-swing/);
     expect(ruleBody(css, '.pedina img')).toMatch(/transform-origin:\s*50%\s*100%/);
     expect(css).toMatch(/@keyframes pedina-swing/);
+  });
+
+  test('tap swing has its own keyframes so a click while hovering restarts it', () => {
+    expect(css).toMatch(/\.pedina\.is-swinging img\s*\{[^}]*animation:[^;]*pedina-swing-tap/);
+    expect(css).toMatch(/@keyframes pedina-swing-tap/);
+  });
+
+  test('home fills the viewport with the extras at the bottom', () => {
+    expect(ruleBody(css, 'body.mode-menu')).toMatch(/min-height:\s*100dvh/);
+    expect(ruleBody(css, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/flex:\s*1/);
+    expect(ruleBody(css, '.menu-paths')).toMatch(/flex:\s*1/);
+    expect(ruleBody(css, '.menu-paths')).toMatch(/align-content:\s*center/);
+  });
+
+  test('pedine stay on one row below 400 px', () => {
+    const start = css.indexOf('@media (max-width: 400px)');
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf('@media', start + 1));
+    expect(block).toMatch(/\.menu-paths\s*\{[^}]*flex-wrap:\s*nowrap/);
+  });
+
+  test('phone landscape has a compact home', () => {
+    const start = css.indexOf('@media (orientation: landscape) and (max-height: 500px)');
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf('@media', start + 1));
+    expect(block).toMatch(/\.menu-title\s*\{/);
+    expect(block).toMatch(/\.pedina img\s*\{[^}]*width:/);
   });
 
   test('shadow widens while lifted', () => {

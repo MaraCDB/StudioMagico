@@ -45,6 +45,24 @@ describe('PedinaTap.bind', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  test('a tap on another pedina while one open is pending is ignored', () => {
+    const first = createButton();
+    const second = createButton();
+    const openFirst = jest.fn();
+    const openSecond = jest.fn();
+    PedinaTap.bind(first, openFirst, { prefersReducedMotion: () => false });
+    PedinaTap.bind(second, openSecond, { prefersReducedMotion: () => false });
+    click(first);
+    expect(PedinaTap.hasPendingOpen()).toBe(true);
+    jest.advanceTimersByTime(200);
+    click(second);
+    jest.advanceTimersByTime(1000);
+    expect(openFirst).toHaveBeenCalledTimes(1);
+    expect(openSecond).not.toHaveBeenCalled();
+    expect(second.classList.contains('is-swinging')).toBe(false);
+    expect(PedinaTap.hasPendingOpen()).toBe(false);
+  });
+
   test('reduced motion opens at once, no class', () => {
     const button = createButton();
     const onOpen = jest.fn();

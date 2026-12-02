@@ -1,10 +1,34 @@
 #screen-menu {
   max-width: 900px;
-  margin: 24px auto 64px;
+  margin: 24px auto 0;
   padding: 0 24px;
 }
 
+body.mode-menu {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body.mode-menu main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+body.mode-menu #screen-menu:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
 .menu-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   text-align: center;
 }
 
@@ -19,10 +43,12 @@
 }
 
 .menu-paths {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
+  align-content: center;
   gap: clamp(8px, 4vw, 48px);
 }
 
@@ -83,7 +109,7 @@
 
 .pedina.is-swinging img {
   transform: translateY(-8px);
-  animation: pedina-swing 0.45s ease-in-out;
+  animation: pedina-swing-tap 0.45s ease-in-out;
 }
 
 .pedina.is-swinging::after {
@@ -121,6 +147,24 @@
   }
 }
 
+@keyframes pedina-swing-tap {
+  0% {
+    transform: translateY(-8px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-8px) rotate(-7deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(5deg);
+  }
+  75% {
+    transform: translateY(-8px) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(-8px) rotate(0deg);
+  }
+}
+
 .pedina:active img {
   transform: translateY(-2px) scale(0.97);
 }
@@ -130,7 +174,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 14px;
-  margin-top: clamp(24px, 5vw, 44px);
+  margin-top: 24px;
 }
 
 .menu-extra-btn[hidden] {
@@ -150,7 +194,7 @@
 
 @media (max-width: 760px) {
   #screen-menu {
-    margin: 16px auto 40px;
+    margin: 16px auto 0;
     padding: 0 10px;
   }
 
@@ -160,6 +204,58 @@
 
   .pedina {
     padding: 6px 4px;
+  }
+}
+
+@media (max-width: 400px) {
+  .menu-paths {
+    flex-wrap: nowrap;
+  }
+
+  .pedina {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .pedina img {
+    width: 27vw;
+    max-width: 100%;
+  }
+
+  .pedina .path-name {
+    font-size: 0.9rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #screen-menu {
+    margin-top: 0;
+  }
+
+  body.mode-menu #screen-menu:not([hidden]) {
+    padding-bottom: 10px;
+  }
+
+  .menu-title {
+    margin-bottom: 4px;
+    font-size: 1.4rem;
+  }
+
+  .pedina {
+    padding: 2px 8px;
+  }
+
+  .pedina img {
+    width: clamp(72px, 24vh, 100px);
+  }
+
+  .pedina .path-name {
+    margin-top: 0;
+    font-size: 1rem;
+  }
+
+  .menu-extras {
+    margin-top: 8px;
   }
 }
 
