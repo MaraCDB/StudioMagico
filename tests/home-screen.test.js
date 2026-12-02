@@ -114,15 +114,24 @@ describe('home stylesheet', () => {
   });
 
   test('swing pivots at the base on hover and on tap', () => {
-    expect(css).toMatch(/\.pedina\.is-swinging img\s*\{[^}]*animation:[^;]*pedina-swing/);
     expect(css).toMatch(/\.pedina:hover img\s*\{[^}]*animation:[^;]*pedina-swing/);
     expect(ruleBody(css, '.pedina img')).toMatch(/transform-origin:\s*50%\s*100%/);
     expect(css).toMatch(/@keyframes pedina-swing/);
   });
 
   test('tap swing has its own keyframes so a click while hovering restarts it', () => {
-    expect(css).toMatch(/\.pedina\.is-swinging img\s*\{[^}]*animation:[^;]*pedina-swing-tap/);
+    const tapRule = /([^{}]*)\{[^}]*animation:[^;]*pedina-swing-tap[^}]*\}/.exec(css);
+    expect(tapRule).not.toBeNull();
+    const selectors = tapRule[1].split(',').map((selector) => selector.trim());
+    expect(selectors).toContain('.pedina.is-swinging img');
+    expect(selectors).toContain('.pedina.is-swinging:hover img');
     expect(css).toMatch(/@keyframes pedina-swing-tap/);
+  });
+
+  test('narrow phones centre the pedine row vertically', () => {
+    const start = css.indexOf('@media (max-width: 400px)');
+    const block = css.slice(start, css.indexOf('@media', start + 1));
+    expect(block).toMatch(/\.menu-paths\s*\{[^}]*align-items:\s*center/);
   });
 
   test('home fills the viewport with the extras at the bottom', () => {

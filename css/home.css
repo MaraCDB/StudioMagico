@@ -107,7 +107,8 @@ body.mode-menu #screen-menu:not([hidden]) {
   outline-offset: 2px;
 }
 
-.pedina.is-swinging img {
+.pedina.is-swinging img,
+.pedina.is-swinging:hover img {
   transform: translateY(-8px);
   animation: pedina-swing-tap 0.45s ease-in-out;
 }
@@ -210,6 +211,7 @@ body.mode-menu #screen-menu:not([hidden]) {
 @media (max-width: 400px) {
   .menu-paths {
     flex-wrap: nowrap;
+    align-items: center;
   }
 
   .pedina {
@@ -266,7 +268,8 @@ body.mode-menu #screen-menu:not([hidden]) {
   }
 
   .pedina:hover img,
-  .pedina.is-swinging img {
+  .pedina.is-swinging img,
+  .pedina.is-swinging:hover img {
     animation: none;
     transform: translateY(-6px);
   }
