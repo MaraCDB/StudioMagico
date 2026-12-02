@@ -202,7 +202,7 @@ describe('wizard stylesheet fixes', () => {
     expect(footer).toMatch(/position:\s*sticky/);
     expect(footer).toMatch(/background:\s*var\(--ui-paper\)/);
     expect(footer).not.toMatch(/pointer-events/);
-    expect(ruleBodies(wizardCss, ':is(#step3, #screen-colora) .nav-buttons .btn')[0]).toMatch(
+    expect(ruleBodies(wizardCss, '#wizard #step3 .nav-buttons .btn.ui-sticker')[0]).toMatch(
       /min-height:\s*48px/
     );
     expect(ruleBodies(wizardCss, ':is(#step3, #screen-colora) .nav-buttons .btn-primary')[0]).toMatch(

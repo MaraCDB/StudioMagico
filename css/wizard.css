@@ -70,7 +70,7 @@
   overflow: hidden;
   text-align: center;
   line-height: 1.15;
-  font-size: clamp(6px, 4.6cqw, 24px);
+  font-size: clamp(9px, 4.6cqw, 24px);
   color: var(--ui-ink);
   text-shadow: 0 0 3px rgba(255, 253, 248, 0.85);
 }
@@ -200,18 +200,24 @@
 
 #wizard .text-stage {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: center;
-  gap: 40px;
+  gap: 20px 40px;
 }
 
 #wizard .sheet-preview {
-  --ui-mini-sheet-height: 240px;
+  --ui-mini-sheet-height: 340px;
+  --ui-preview-max-width: 640px;
   display: flex;
-  flex: 0 0 320px;
+  flex: 0 1 auto;
   justify-content: center;
   padding-top: 18px;
   pointer-events: none;
+}
+
+#wizard .sheet-preview .mini-sheet {
+  max-width: var(--ui-preview-max-width);
 }
 
 #wizard .sheet-preview .mini-sheet-slip {
@@ -220,8 +226,8 @@
 }
 
 #wizard .form-container {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 1 420px;
+  min-width: min(420px, 100%);
   max-width: 560px;
 }
 
@@ -482,7 +488,13 @@
 }
 
 #step3 .nav-buttons {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
   max-width: 960px;
+  padding: 12px 24px;
+  background: var(--ui-paper);
+  box-shadow: 0 -6px 16px rgba(92, 64, 32, 0.14);
 }
 
 #wizard .nav-buttons .btn.ui-sticker {
@@ -613,12 +625,14 @@
 
   #wizard .text-stage {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
     gap: 14px;
   }
 
   #wizard .sheet-preview {
-    --ui-mini-sheet-height: 150px;
+    --ui-mini-sheet-height: 220px;
+    --ui-preview-max-width: 100%;
     flex: none;
     width: 100%;
     padding-top: 14px;
@@ -651,10 +665,19 @@
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
     background: var(--ui-paper);
-    box-shadow: 0 -6px 16px rgba(92, 64, 32, 0.14);
+  }
+
+  #screen-colora .nav-buttons {
+    box-shadow: 0 -6px 16px rgba(46, 42, 59, 0.08);
   }
 
   :is(#step3, #screen-colora) .nav-buttons .btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 16px;
+  }
+
+  #wizard #step3 .nav-buttons .btn.ui-sticker {
     min-height: 48px;
     padding: 10px 18px;
     font-size: 16px;
@@ -686,9 +709,30 @@
     grid-template-columns: none;
   }
 
-  #wizard :is(#step1, #step2) .nav-buttons {
+  #wizard :is(#step1, #step2, #step3) .nav-buttons {
     padding-top: 6px;
     padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  #wizard .text-stage {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  #wizard .sheet-preview {
+    --ui-mini-sheet-height: 170px;
+    --ui-preview-max-width: 300px;
+    position: sticky;
+    top: 8px;
+    flex: 0 0 auto;
+    width: auto;
+    padding-top: 0;
+  }
+
+  #wizard .form-container {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 

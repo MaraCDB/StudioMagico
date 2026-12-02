@@ -11,6 +11,11 @@ function ruleBodies(source, selector) {
   return [...source.matchAll(pattern)].map((match) => match[1]);
 }
 
+function specificity(selector) {
+  const withoutPseudo = selector.replace(/:[a-z-]+(\([^)]*\))?/g, '');
+  return [(withoutPseudo.match(/#/g) || []).length, (withoutPseudo.match(/\./g) || []).length];
+}
+
 function mediaBlock(source, query) {
   const start = source.indexOf(query);
   const open = source.indexOf('{', start);
@@ -60,6 +65,70 @@ describe('wizard stylesheet, step 3', () => {
 
   test('the step 3 phone footer never blocks the buttons', () => {
     expect(wizardCss).not.toMatch(/#step3[^{}]*\{[^{}]*pointer-events:\s*none/);
+  });
+
+  test('the step 3 phone button sizing beats both desktop sticker rules', () => {
+    const mobile = mediaBlock(wizardCss, mobileQuery).body;
+    const phoneRule = '#wizard #step3 .nav-buttons .btn.ui-sticker';
+    const [body] = ruleBodies(mobile, phoneRule);
+    expect(body).toMatch(/min-height:\s*48px/);
+    expect(body).toMatch(/padding:\s*10px 18px/);
+    expect(body).toMatch(/font-size:\s*16px/);
+    const phoneSpecificity = specificity(phoneRule);
+    ['#wizard .nav-buttons .btn.ui-sticker', '#step3 .nav-buttons .btn-primary.ui-sticker'].forEach((rival) => {
+      expect(ruleBodies(wizardCss, rival).length).toBeGreaterThan(0);
+      const rivalSpecificity = specificity(rival);
+      expect(
+        phoneSpecificity[0] > rivalSpecificity[0]
+          || (phoneSpecificity[0] === rivalSpecificity[0] && phoneSpecificity[1] > rivalSpecificity[1])
+      ).toBe(true);
+    });
+  });
+
+  test('the desktop step 3 footer is sticky and never blocks the buttons', () => {
+    const [footer] = ruleBodies(wizardCss, '#step3 .nav-buttons');
+    expect(footer).toMatch(/position:\s*sticky/);
+    expect(footer).toMatch(/bottom:\s*0/);
+    expect(footer).not.toMatch(/pointer-events/);
+    const desktopCss = wizardCss.slice(0, mediaBlock(wizardCss, mobileQuery).start);
+    expect(desktopCss).not.toMatch(/#screen-(colora|free)[^{}]*\{[^{}]*position:\s*sticky/);
+  });
+
+  test('the colora footer keeps its original shadow while step 3 uses the wood shadow', () => {
+    const mobile = mediaBlock(wizardCss, mobileQuery).body;
+    expect(ruleBodies(mobile, '#screen-colora .nav-buttons')[0]).toContain('0 -6px 16px rgba(46, 42, 59, 0.08)');
+    expect(ruleBodies(mobile, ':is(#step3, #screen-colora) .nav-buttons')[0]).not.toMatch(/box-shadow/);
+    expect(ruleBodies(wizardCss, '#step3 .nav-buttons')[0]).toContain('rgba(92, 64, 32, 0.14)');
+  });
+
+  test('wide previews wrap above the fields and the form keeps a usable width', () => {
+    expect(ruleBodies(wizardCss, '#wizard .text-stage')[0]).toMatch(/flex-wrap:\s*wrap/);
+    const [form] = ruleBodies(wizardCss, '#wizard .form-container');
+    expect(form).toMatch(/flex:\s*1 1 420px/);
+    expect(form).toMatch(/min-width:\s*min\(420px, 100%\)/);
+    const [preview] = ruleBodies(wizardCss, '#wizard .sheet-preview');
+    expect(preview).toMatch(/--ui-mini-sheet-height:\s*340px/);
+    expect(preview).toMatch(/--ui-preview-max-width:\s*640px/);
+    expect(ruleBodies(wizardCss, '#wizard .sheet-preview .mini-sheet')[0]).toMatch(
+      /max-width:\s*var\(--ui-preview-max-width\)/
+    );
+  });
+
+  test('the miniature text never drops below 9px', () => {
+    const [zone] = ruleBodies(wizardCss, '.mini-sheet-zone');
+    const floor = /font-size:\s*clamp\((\d+)px,/.exec(zone);
+    expect(Number(floor[1])).toBeGreaterThanOrEqual(9);
+  });
+
+  test('on landscape phones the preview sits beside the fields and stays in view', () => {
+    const landscape = mediaBlock(wizardCss, landscapeQuery).body;
+    expect(ruleBodies(landscape, '#wizard .text-stage')[0]).toMatch(/flex-direction:\s*row/);
+    const [preview] = ruleBodies(landscape, '#wizard .sheet-preview');
+    expect(preview).toMatch(/position:\s*sticky/);
+    expect(preview).toMatch(/top:\s*8px/);
+    expect(ruleBodies(landscape, '#wizard :is(#step1, #step2, #step3) .nav-buttons')[0]).toContain(
+      'env(safe-area-inset-bottom, 0px)'
+    );
   });
 
   test('the new rules use only ui- custom properties', () => {
