@@ -63,20 +63,60 @@
   }
 
   /**
-   * Markup of a miniature sheet held on the table by the shared tape slip.
-   * @param {{format: string, svg?: string|null, background?: string}} options
+   * Font stack of the miniature text, with the default card font as fallback.
+   * @param {string} font Font family name.
    * @returns {string}
    */
-  function render({ format, svg, background }) {
-    const { width, height } = aspectRatio(format);
-    const backgroundStyle = background ? `; background: ${background}` : '';
-    const ratio = `${roundTwoDecimals(width)} / ${roundTwoDecimals(height)}`;
-    const style = `aspect-ratio: ${ratio}; --ui-mini-sheet-ratio: ${ratio}${backgroundStyle}`;
-    const art = svg ? `<img class="mini-sheet-art" alt="" src="${escapeAttribute(artDataUri(svg))}">` : '';
-    return `<div class="ui-slip mini-sheet-slip"><div class="mini-sheet" style="${escapeAttribute(style)}">${art}</div></div>`;
+  function fontStack(font) {
+    return `'${font}', 'Baloo 2', sans-serif`;
   }
 
-  const api = { aspectRatio, textZones, render };
+  function textLayerMarkup(svg, texts, fields) {
+    const zones = textZones(svg);
+    const layout = zones.length ? zones : [{ fields, left: 10, top: 10, width: 80, height: 80 }];
+    return layout
+      .map((zone) => {
+        const position = `left:${roundTwoDecimals(zone.left)}%;top:${roundTwoDecimals(zone.top)}%;`
+          + `width:${roundTwoDecimals(zone.width)}%;height:${roundTwoDecimals(zone.height)}%`;
+        const lines = zone.fields
+          .map((field) => `<span class="mini-sheet-line" data-field="${escapeAttribute(field)}">${escapeAttribute(texts[field] || '')}</span>`)
+          .join('');
+        return `<div class="mini-sheet-zone" style="${position}">${lines}</div>`;
+      })
+      .join('');
+  }
+
+  /**
+   * Markup of a miniature sheet held on the table by the shared tape slip.
+   * With `texts` it also holds one line per field inside the text zones of the svg, or inside
+   * one full-sheet zone when the template has no svg or no zones.
+   * @param {{format: string, svg?: string|null, background?: string, texts?: Object<string, string>,
+   *   fields?: string[], font?: string}} options
+   * @returns {string}
+   */
+  function render({ format, svg, background, texts, fields = [], font }) {
+    const { width, height } = aspectRatio(format);
+    const backgroundStyle = background ? `; background: ${background}` : '';
+    const fontStyle = font ? `; font-family: ${fontStack(font)}` : '';
+    const ratio = `${roundTwoDecimals(width)} / ${roundTwoDecimals(height)}`;
+    const style = `aspect-ratio: ${ratio}; --ui-mini-sheet-ratio: ${ratio}${backgroundStyle}${fontStyle}`;
+    const art = svg ? `<img class="mini-sheet-art" alt="" src="${escapeAttribute(artDataUri(svg))}">` : '';
+    const textLayer = texts ? textLayerMarkup(svg, texts, fields) : '';
+    return `<div class="ui-slip mini-sheet-slip"><div class="mini-sheet" style="${escapeAttribute(style)}">${art}${textLayer}</div></div>`;
+  }
+
+  /**
+   * Writes the texts into the lines of a rendered miniature sheet.
+   * @param {ParentNode} root Container of the rendered sheet.
+   * @param {Object<string, string>} texts Text per field id.
+   */
+  function updateTexts(root, texts) {
+    root.querySelectorAll('.mini-sheet-line[data-field]').forEach((line) => {
+      line.textContent = texts[line.dataset.field] || '';
+    });
+  }
+
+  const api = { aspectRatio, textZones, fontStack, render, updateTexts };
 
   if (isCommonJs) module.exports = api;
   else root.MiniSheet = api;

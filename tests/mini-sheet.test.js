@@ -86,6 +86,66 @@ describe('MiniSheet', () => {
     beforeRules.forEach((selector) => expect(selector).not.toContain('mini-sheet'));
   });
 
+  test('places each field in its zone', () => {
+    const texts = { premiato: 'Luca', motivazione: 'Bravo', firmato_da: 'Maestra' };
+    const sheet = renderElement({
+      format: 'certificato',
+      svg: templates.certificato[0].svg,
+      texts,
+      fields: Object.keys(texts),
+    });
+    const zones = [...sheet.querySelectorAll('.mini-sheet-zone')];
+    expect(zones).toHaveLength(3);
+    expect(zones[0].querySelector('.mini-sheet-line[data-field="premiato"]').textContent).toBe('Luca');
+    expect(zones[1].querySelector('.mini-sheet-line[data-field="motivazione"]').textContent).toBe('Bravo');
+    expect(zones[0].getAttribute('style')).toMatch(/left:[\d.]+%;top:[\d.]+%;width:[\d.]+%;height:[\d.]+%/);
+  });
+
+  test('falls back to one full-sheet zone', () => {
+    const sheet = renderElement({ format: 'invito', svg: null, texts: { a: 'x' }, fields: ['a', 'b'] });
+    const zones = sheet.querySelectorAll('.mini-sheet-zone');
+    expect(zones).toHaveLength(1);
+    expect(zones[0].getAttribute('style')).toBe('left:10%;top:10%;width:80%;height:80%');
+    expect([...zones[0].querySelectorAll('.mini-sheet-line')].map((line) => line.dataset.field)).toEqual(['a', 'b']);
+    expect(zones[0].querySelector('[data-field="a"]').textContent).toBe('x');
+  });
+
+  test('a svg without text zones takes the full-sheet fallback too', () => {
+    const sheet = renderElement({
+      format: 'biglietto',
+      svg: '<svg viewBox="0 0 10 10"><rect/></svg>',
+      texts: {},
+      fields: ['a'],
+    });
+    expect(sheet.querySelectorAll('.mini-sheet-zone')).toHaveLength(1);
+    expect(sheet.querySelector('.mini-sheet-art')).not.toBeNull();
+  });
+
+  test('no text layer without texts', () => {
+    expect(MiniSheet.render({ format: 'biglietto', svg: templates.biglietto[0].svg })).not.toContain('mini-sheet-zone');
+  });
+
+  test('escapes text', () => {
+    const sheet = renderElement({ format: 'invito', svg: null, texts: { a: '<b>hi</b>' }, fields: ['a'] });
+    const line = sheet.querySelector('.mini-sheet-line');
+    expect(line.querySelector('b')).toBeNull();
+    expect(line.textContent).toBe('<b>hi</b>');
+  });
+
+  test('font sets the font family of the sheet', () => {
+    const sheet = renderElement({ format: 'invito', svg: null, texts: {}, fields: [], font: 'Caveat' });
+    expect(sheet.querySelector('.mini-sheet').style.fontFamily).toContain('Caveat');
+  });
+
+  test('updateTexts leaves other data-field elements alone', () => {
+    const host = appDocument.createElement('div');
+    host.innerHTML = MiniSheet.render({ format: 'invito', svg: null, texts: { a: 'x' }, fields: ['a'] })
+      + '<input data-field="a" value="x">';
+    MiniSheet.updateTexts(host, { a: 'y' });
+    expect(host.querySelector('.mini-sheet-line').textContent).toBe('y');
+    expect(host.querySelector('input').value).toBe('x');
+  });
+
   test('resolves SheetStage at call time', () => {
     const { window } = loadApp(desktopViewport);
     const ratio = window.MiniSheet.aspectRatio('biglietto');
@@ -104,13 +164,13 @@ describe('wizard stylesheet fixes', () => {
   const wizardCss = readCss('wizard');
   const mobileCss = readCss('mobile');
 
-  test('the step 3 sheet preview is hidden on desktop with an id-scoped rule', () => {
-    expect(ruleBodies(wizardCss, '#wizard .sheet-preview')[0]).toMatch(/display:\s*none/);
+  test('the step 3 sheet preview sits beside the fields on desktop and above them on phones', () => {
+    const [desktopStage, phoneStage] = ruleBodies(wizardCss, '#wizard .text-stage');
+    expect(desktopStage).toMatch(/display:\s*flex/);
+    expect(desktopStage).not.toMatch(/flex-direction/);
+    expect(phoneStage).toMatch(/flex-direction:\s*column/);
     expect(wizardCss).not.toMatch(/(^|\n)\.sheet-preview\s*\{/);
-  });
-
-  test('the phone sheet preview rule has the same specificity and loads later', () => {
-    expect(ruleBodies(mobileCss, '#wizard .sheet-preview')[0]).toMatch(/display:\s*flex/);
+    expect(ruleBodies(wizardCss, '#wizard .sheet-preview')[0]).not.toMatch(/display:\s*none/);
   });
 
   test('mini sheet custom properties use the ui- prefix', () => {
@@ -127,25 +187,25 @@ describe('wizard stylesheet fixes', () => {
     expect(
       ruleBodies(wizardCss, '#wizard :is(#step1, #step2) .nav-buttons .btn.ui-sticker').join('')
     ).toMatch(/flex:\s*0 0 auto/);
-    expect(mobileCss).not.toMatch(/:is\(#wizard, #screen-colora\) \.nav-buttons/);
+    expect(mobileCss).not.toMatch(/\.nav-buttons/);
   });
 
   test('pointer-events none on the footer is scoped to steps 1 and 2', () => {
     const scopedFooters = ruleBodies(wizardCss, '#wizard :is(#step1, #step2) .nav-buttons');
     expect(scopedFooters.some((body) => /pointer-events:\s*none/.test(body))).toBe(true);
     expect(ruleBodies(wizardCss, '#wizard .nav-buttons')).toEqual([]);
-    expect(wizardCss).not.toMatch(/#step3/);
+    expect(scopedFooters.join('')).not.toMatch(/#step3/);
   });
 
-  test('step 3 and the colora screen keep the paper footer from mobile.css', () => {
-    const footer = ruleBodies(mobileCss, ':is(#step3, #screen-colora) .nav-buttons')[0];
+  test('step 3 and the colora screen keep the paper footer', () => {
+    const footer = ruleBodies(wizardCss, ':is(#step3, #screen-colora) .nav-buttons')[0];
     expect(footer).toMatch(/position:\s*sticky/);
-    expect(footer).toMatch(/background:\s*var\(--paper\)/);
+    expect(footer).toMatch(/background:\s*var\(--ui-paper\)/);
     expect(footer).not.toMatch(/pointer-events/);
-    expect(ruleBodies(mobileCss, ':is(#step3, #screen-colora) .nav-buttons .btn')[0]).toMatch(
+    expect(ruleBodies(wizardCss, ':is(#step3, #screen-colora) .nav-buttons .btn')[0]).toMatch(
       /min-height:\s*48px/
     );
-    expect(ruleBodies(mobileCss, ':is(#step3, #screen-colora) .nav-buttons .btn-primary')[0]).toMatch(
+    expect(ruleBodies(wizardCss, ':is(#step3, #screen-colora) .nav-buttons .btn-primary')[0]).toMatch(
       /flex:\s*1/
     );
   });

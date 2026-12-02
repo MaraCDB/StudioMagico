@@ -46,11 +46,12 @@ describe('wizard mobile structure', () => {
   });
 
   test('step 3 shows a small preview of the chosen theme', () => {
-    const { document, window } = openStep(3);
+    const { document } = openStep(3);
     const preview = document.querySelector('#step3 .sheet-preview');
     expect(preview).not.toBeNull();
-    expect(preview.querySelector('.card-thumb')).not.toBeNull();
-    expect(preview.querySelector('.template-name').textContent).toBe(window.TEMPLATES.biglietto[0].nome);
+    expect(preview.querySelector('.mini-sheet')).not.toBeNull();
+    const fieldIds = [...preview.querySelectorAll('.mini-sheet-line[data-field]')].map((line) => line.dataset.field);
+    expect(fieldIds).toEqual(['a_chi', 'messaggio', 'firma']);
   });
 
   test.each([1, 2, 3])('changing to step %i scrolls the page to the top', (step) => {

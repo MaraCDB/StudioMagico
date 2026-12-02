@@ -355,63 +355,74 @@ function renderStep3() {
 
   const chosenTemplate = window.APP_STATE.template;
   const previewHtml = chosenTemplate ? `
-      <div class="template-card sheet-preview" aria-hidden="true">
-        ${renderCardParts(chosenTemplate)}
+      <div class="sheet-preview" aria-hidden="true">
+        ${MiniSheet.render({
+          format: tipo,
+          svg: chosenTemplate.svg,
+          background: chosenTemplate.background,
+          texts: window.APP_STATE.testi,
+          fields: campi.map(c => c.id),
+          font: window.APP_STATE.font
+        })}
       </div>` : '';
 
   root.innerHTML = `
     <div class="wizard-scroll">
       <h2 class="step-title">Scrivi i tuoi testi</h2>
-      <p class="step-subtitle">Le parole magiche e il font perfetto 📝</p>
-      ${previewHtml}
+      <p class="step-subtitle">Le parole magiche e il font perfetto</p>
+      <div class="text-stage">
+        ${previewHtml}
 
-      <div class="form-container">
-        ${campi.map(c => {
-          const val = escapeHtml(window.APP_STATE.testi[c.id] || '');
-          if (c.type === 'textarea') {
+        <div class="form-container">
+          ${campi.map(c => {
+            const val = escapeHtml(window.APP_STATE.testi[c.id] || '');
+            if (c.type === 'textarea') {
+              return `
+                <div class="field">
+                  <label for="field-${c.id}">${c.label}</label>
+                  <textarea id="field-${c.id}" class="wizard-input" data-field="${c.id}"
+                            placeholder="${escapeHtml(c.placeholder)}">${val}</textarea>
+                </div>`;
+            }
             return `
               <div class="field">
                 <label for="field-${c.id}">${c.label}</label>
-                <textarea id="field-${c.id}" class="wizard-input" data-field="${c.id}"
-                          placeholder="${escapeHtml(c.placeholder)}">${val}</textarea>
+                <input type="text" id="field-${c.id}" class="wizard-input" data-field="${c.id}"
+                       placeholder="${escapeHtml(c.placeholder)}"
+                       value="${val}">
               </div>`;
-          }
-          return `
-            <div class="field">
-              <label for="field-${c.id}">${c.label}</label>
-              <input type="text" id="field-${c.id}" class="wizard-input" data-field="${c.id}"
-                     placeholder="${escapeHtml(c.placeholder)}"
-                     value="${val}">
-            </div>`;
-        }).join('')}
+          }).join('')}
 
-        <div class="field">
-          <label>Scegli il font</label>
-          <div class="font-picker">
-            ${FONTS.map(f => `
-              <div class="font-option ${window.APP_STATE.font === f ? 'selected' : ''}"
-                   data-font="${f}"
-                   role="button"
-                   tabindex="0"
-                   style="font-family: '${f}', sans-serif">
-                ${f}
-              </div>
-            `).join('')}
+          <div class="field">
+            <label>Scegli il font</label>
+            <div class="font-picker">
+              ${FONTS.map(f => `
+                <div class="font-option ${window.APP_STATE.font === f ? 'selected' : ''}"
+                     data-font="${f}"
+                     role="button"
+                     tabindex="0"
+                     style="font-family: '${f}', sans-serif">
+                  ${f}
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <div class="nav-buttons">
-      <button class="btn btn-secondary" id="btn-prev-3">← Indietro</button>
-      <button class="btn btn-primary" id="btn-start-editor">Inizia a decorare! →</button>
+      <button class="btn btn-secondary ui-sticker" id="btn-prev-3" type="button">${UiIcons.svg('arrow-left')}<span>Indietro</span></button>
+      <button class="btn btn-primary ui-sticker" id="btn-start-editor" type="button"><span>Inizia a decorare!</span>${UiIcons.svg('arrow-right')}</button>
     </div>
   `;
 
   // input handler
-  root.querySelectorAll('[data-field]').forEach(input => {
+  const sheetPreview = root.querySelector('.sheet-preview');
+  root.querySelectorAll('.wizard-input[data-field]').forEach(input => {
     input.addEventListener('input', () => {
       window.APP_STATE.testi[input.dataset.field] = input.value;
+      if (sheetPreview) MiniSheet.updateTexts(sheetPreview, window.APP_STATE.testi);
     });
   });
 
@@ -430,6 +441,8 @@ function renderStep3() {
     root.querySelectorAll('.font-option').forEach(o => o.classList.remove('selected'));
     opt.classList.add('selected');
     window.APP_STATE.font = opt.dataset.font;
+    const previewSheet = root.querySelector('.sheet-preview .mini-sheet');
+    if (previewSheet) previewSheet.style.fontFamily = MiniSheet.fontStack(opt.dataset.font);
   }
 
   root.querySelector('#btn-prev-3').addEventListener('click', () => goToStep(2));

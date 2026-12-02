@@ -48,6 +48,7 @@
   width: calc(var(--ui-mini-sheet-height, 140px) * var(--ui-mini-sheet-ratio, 1));
   max-width: 100%;
   overflow: hidden;
+  container-type: inline-size;
   background: var(--ui-paper);
   border-radius: inherit;
 }
@@ -56,6 +57,32 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.mini-sheet-zone {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  min-height: 0;
+  overflow: hidden;
+  text-align: center;
+  line-height: 1.15;
+  font-size: clamp(6px, 4.6cqw, 24px);
+  color: var(--ui-ink);
+  text-shadow: 0 0 3px rgba(255, 253, 248, 0.85);
+}
+
+.mini-sheet-line {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.mini-sheet-line:empty {
+  display: none;
 }
 
 .type-card,
@@ -171,8 +198,137 @@
   border-radius: var(--ui-radius-pill);
 }
 
+#wizard .text-stage {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 40px;
+}
+
 #wizard .sheet-preview {
-  display: none;
+  --ui-mini-sheet-height: 240px;
+  display: flex;
+  flex: 0 0 320px;
+  justify-content: center;
+  padding-top: 18px;
+  pointer-events: none;
+}
+
+#wizard .sheet-preview .mini-sheet-slip {
+  max-width: 100%;
+  transform: rotate(-1.5deg);
+}
+
+#wizard .form-container {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 560px;
+}
+
+#wizard .field {
+  margin-bottom: 20px;
+  padding: 12px 18px 14px;
+  background: var(--ui-paper);
+  border-radius: var(--ui-radius-sm);
+  box-shadow: var(--ui-shadow-rest);
+}
+
+#wizard .field:nth-child(odd) {
+  transform: rotate(-0.4deg);
+}
+
+#wizard .field:nth-child(even) {
+  transform: rotate(0.4deg);
+}
+
+#wizard .field:focus-within {
+  outline: 3px solid var(--ui-purple);
+  outline-offset: 3px;
+}
+
+#wizard .field label {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--ui-font-title);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ui-ink-soft);
+}
+
+#wizard .wizard-input {
+  display: block;
+  width: 100%;
+  min-height: var(--ui-touch-target);
+  padding: 8px 2px;
+  font-family: var(--ui-font-text);
+  font-weight: 600;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: var(--ui-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dashed rgba(92, 64, 32, 0.3);
+  border-radius: 0;
+  outline: none;
+}
+
+#wizard textarea.wizard-input {
+  min-height: 110px;
+  resize: vertical;
+}
+
+#wizard .wizard-input:focus {
+  border-bottom: 2px solid var(--ui-purple);
+}
+
+#wizard .wizard-input::placeholder {
+  color: var(--ui-ink-soft);
+  opacity: 1;
+}
+
+#wizard .font-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#wizard .font-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ui-touch-target);
+  padding: 8px 16px;
+  font-size: 1.1rem;
+  color: var(--ui-ink);
+  background: var(--ui-sticker);
+  border: 3px solid var(--ui-rim);
+  border-radius: var(--ui-radius-pill);
+  box-shadow: var(--ui-shadow-rest);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.16s var(--ui-ease-bounce),
+    box-shadow 0.16s ease;
+}
+
+#wizard .font-option:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ui-shadow-lift);
+}
+
+#wizard .font-option:active {
+  transform: translateY(2px);
+  box-shadow: var(--ui-shadow-press);
+}
+
+#wizard .font-option:focus-visible {
+  outline: 3px solid var(--ui-purple);
+  outline-offset: 3px;
+}
+
+#wizard .font-option.selected {
+  background: var(--ui-yellow);
+  border-color: var(--ui-purple);
 }
 
 #wizard .user-template-card {
@@ -316,6 +472,19 @@
   box-shadow: var(--ui-shadow-lift);
 }
 
+.nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  max-width: 640px;
+  margin: 36px auto 0;
+}
+
+#step3 .nav-buttons {
+  max-width: 960px;
+}
+
 #wizard .nav-buttons .btn.ui-sticker {
   padding: 10px 24px;
   font-family: var(--ui-font-title);
@@ -348,6 +517,12 @@
   cursor: not-allowed;
   box-shadow: none;
   transform: none;
+}
+
+#step3 .nav-buttons .btn-primary.ui-sticker {
+  min-height: 56px;
+  padding: 12px 32px;
+  font-size: 1.25rem;
 }
 
 @media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px) {
@@ -422,6 +597,78 @@
     font-size: 1rem;
     pointer-events: auto;
   }
+
+  :is(#wizard, #screen-colora) .step-title {
+    font-size: 26px;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+
+  :is(#wizard, #screen-colora) .step-subtitle {
+    font-size: 15px;
+    opacity: 1;
+    color: var(--ui-ink-soft);
+    margin-bottom: 18px;
+  }
+
+  #wizard .text-stage {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  #wizard .sheet-preview {
+    --ui-mini-sheet-height: 150px;
+    flex: none;
+    width: 100%;
+    padding-top: 14px;
+  }
+
+  #wizard .form-container {
+    flex: none;
+    max-width: none;
+  }
+
+  #wizard .field {
+    margin-bottom: 14px;
+    padding: 10px 14px 12px;
+  }
+
+  #wizard .wizard-input {
+    font-size: 16px;
+  }
+
+  #wizard input.wizard-input {
+    min-height: 48px;
+  }
+
+  :is(#step3, #screen-colora) .nav-buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    max-width: none;
+    margin: 0 -16px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+    background: var(--ui-paper);
+    box-shadow: 0 -6px 16px rgba(92, 64, 32, 0.14);
+  }
+
+  :is(#step3, #screen-colora) .nav-buttons .btn {
+    min-height: 48px;
+    padding: 10px 18px;
+    font-size: 16px;
+  }
+
+  :is(#step3, #screen-colora) .nav-buttons .btn-primary {
+    flex: 1;
+  }
+
+  :is(#screen-colora, #wizard) .colora-filter {
+    min-height: 44px;
+    padding: 8px 16px;
+    font-size: 15px;
+  }
 }
 
 @media screen and (orientation: landscape) and (max-height: 500px) {
@@ -454,14 +701,17 @@
   #wizard .card-thumb .mini-sheet-slip,
   .card-confirm-no,
   .card-confirm-yes,
-  #wizard .nav-buttons .btn.ui-sticker {
+  #wizard .nav-buttons .btn.ui-sticker,
+  #wizard .font-option {
     transition: none;
   }
 
   .card-confirm-no:hover,
   .card-confirm-yes:hover,
   #wizard .nav-buttons .btn.ui-sticker:hover:not(:disabled),
-  #wizard .nav-buttons .btn.ui-sticker:active:not(:disabled) {
+  #wizard .nav-buttons .btn.ui-sticker:active:not(:disabled),
+  #wizard .font-option:hover,
+  #wizard .font-option:active {
     transform: none;
   }
 }
