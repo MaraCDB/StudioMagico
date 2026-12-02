@@ -3129,21 +3129,17 @@ window.editor = {
 
   /** Aggancia i listener alla schermata menu. Idempotente. */
   _setupMenuScreen() {
-    const btnWizard = document.getElementById('path-wizard');
-    if (btnWizard && !btnWizard._menuWired) {
-      btnWizard._menuWired = true;
-      btnWizard.addEventListener('click', () => this._showWizard());
-    }
-    const btnColora = document.getElementById('path-colora');
-    if (btnColora && !btnColora._menuWired) {
-      btnColora._menuWired = true;
-      btnColora.addEventListener('click', () => this._showColora());
-    }
-    const btnFree = document.getElementById('path-free');
-    if (btnFree && !btnFree._menuWired) {
-      btnFree._menuWired = true;
-      btnFree.addEventListener('click', () => this._showScreenFree());
-    }
+    const pathOpeners = {
+      'path-wizard': () => this._showWizard(),
+      'path-colora': () => this._showColora(),
+      'path-free': () => this._showScreenFree()
+    };
+    Object.entries(pathOpeners).forEach(([id, openPath]) => {
+      const button = document.getElementById(id);
+      if (!button || button._menuWired) return;
+      button._menuWired = true;
+      PedinaTap.bind(button, openPath);
+    });
   },
 
   /** Aggancia i listener della schermata "crea libero". Idempotente. */

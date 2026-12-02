@@ -15,6 +15,7 @@ module.exports = [
         PointerDrag: 'readonly',
         DoubleTap: 'readonly',
         UiIcons: 'readonly',
+        PedinaTap: 'readonly',
       },
     },
     rules: {

@@ -62,103 +62,6 @@
 }
 
 /* =======================================================
-   Schermata MENU principale (entry point)
-   ======================================================= */
-#screen-menu {
-  max-width: 900px;
-  margin: 60px auto 80px;
-  padding: 0 32px;
-}
-
-.menu-container {
-  text-align: center;
-}
-
-.menu-title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(34px, 4.8vw, 52px);
-  margin: 0 0 12px;
-  letter-spacing: -1px;
-}
-
-.menu-subtitle {
-  font-size: 18px;
-  color: var(--ink-soft);
-  margin: 0 0 52px;
-}
-
-.menu-paths {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 28px;
-}
-
-.path-card {
-  background: var(--surface);
-  border-radius: var(--r-xl);
-  padding: 44px 28px 36px;
-  border: 4px solid transparent;
-  box-shadow: var(--sh-md);
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  font-family: inherit;
-  color: var(--dark);
-}
-
-.path-card:hover {
-  transform: translateY(-8px) rotate(-1deg);
-  box-shadow: var(--sh-lg);
-  border-color: var(--rosa);
-}
-
-.path-card-alt:hover {
-  border-color: var(--viola);
-  transform: translateY(-8px) rotate(1deg);
-}
-
-.path-card-colora:hover {
-  border-color: var(--giallo);
-  transform: translateY(-8px) rotate(0deg) scale(1.02);
-}
-
-.path-emoji {
-  font-size: 80px;
-  line-height: 1;
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.path-card:hover .path-emoji {
-  transform: scale(1.15) rotate(-6deg);
-}
-
-.path-card-alt:hover .path-emoji {
-  transform: scale(1.15) rotate(6deg);
-}
-
-.path-card-colora:hover .path-emoji {
-  transform: scale(1.2) rotate(-4deg);
-}
-
-.path-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 26px;
-}
-
-.path-desc {
-  font-size: 15px;
-  color: var(--ink-soft);
-  line-height: 1.4;
-  max-width: 280px;
-}
-
-/* =======================================================
    Schermata "Crea libero"
    ======================================================= */
 #screen-free {
@@ -1824,60 +1727,6 @@
 }
 
 /* =======================================================
-   Bottoni "extra" nel menu principale (Bozze, Template)
-   ======================================================= */
-.menu-extras {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  margin-top: 36px;
-}
-
-.menu-extra-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 24px;
-  background: white;
-  border: 3px solid var(--crema);
-  border-radius: var(--r-pill);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--dark);
-  cursor: pointer;
-  box-shadow: var(--sh-sm);
-  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.menu-extra-btn:hover {
-  border-color: var(--giallo);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(255, 217, 61, 0.35);
-}
-
-.menu-extra-btn#path-drafts:hover {
-  border-color: var(--menta);
-  box-shadow: 0 10px 24px rgba(94, 207, 177, 0.35);
-}
-
-.menu-extra-icon {
-  font-size: 22px;
-  line-height: 1;
-}
-
-.menu-extra-count {
-  font-weight: 800;
-  color: var(--rosa);
-  font-size: 14px;
-}
-
-.menu-extra-btn#path-drafts .menu-extra-count {
-  color: var(--menta);
-}
-
-/* =======================================================
    Card bozze (riusa lo stile .my-tpl-card + dettagli)
    ======================================================= */
 .draft-counts {
@@ -2071,16 +1920,6 @@ body.mode-my-tpls .step-bar {
 @media (max-width: 760px) {
   #wizard { padding: 0 18px; margin-top: 28px; }
   .form-container { padding: 26px; }
-
-  #screen-menu {
-    padding: 0 18px;
-    margin: 32px auto 48px;
-  }
-  .menu-subtitle { margin-bottom: 32px; }
-  .menu-paths { gap: 18px; }
-  .path-card { padding: 32px 22px 26px; }
-  .path-emoji { font-size: 64px; }
-  .path-name { font-size: 22px; }
 
   #screen-free {
     padding: 0 18px;

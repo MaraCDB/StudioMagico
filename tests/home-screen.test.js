@@ -1,0 +1,132 @@
+const { loadApp } = require('./helpers/load-app');
+const { findEmoji } = require('./helpers/emoji');
+const { readCss } = require('./helpers/read-css');
+
+const size = { width: 1280, height: 800 };
+
+function ruleBody(source, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`(?:^|[}\\s,])${escaped}\\s*\\{([^{}]*)\\}`).exec(source);
+  return match ? match[1] : '';
+}
+
+describe('home screen', () => {
+  test('three pedine images', () => {
+    const { document } = loadApp(size);
+    const expected = {
+      'path-wizard': 'pedina-wizard.png',
+      'path-colora': 'pedina-colora.png',
+      'path-free': 'pedina-free.png',
+    };
+    Object.entries(expected).forEach(([id, file]) => {
+      const button = document.getElementById(id);
+      expect(button.classList.contains('path-card')).toBe(true);
+      expect(button.classList.contains('pedina')).toBe(true);
+      const image = button.querySelector(`img[src$="${file}"]`);
+      expect(image).not.toBeNull();
+      expect(image.getAttribute('alt')).toBeTruthy();
+    });
+  });
+
+  test('title and one word each', () => {
+    const { document } = loadApp(size);
+    expect(document.querySelector('#screen-menu .menu-title').textContent).toBe('Cosa creiamo oggi?');
+    const names = [...document.querySelectorAll('#screen-menu .path-name')].map((node) => node.textContent);
+    expect(names).toEqual(['Magia Wizard', 'Colora', 'Foglio libero']);
+    expect(document.querySelectorAll('#screen-menu .path-desc')).toHaveLength(0);
+    expect(document.querySelectorAll('#screen-menu .path-emoji')).toHaveLength(0);
+  });
+
+  test('extras are stickers', () => {
+    const { document } = loadApp(size);
+    const drafts = document.getElementById('path-drafts');
+    const templates = document.getElementById('path-my-tpls');
+    [[drafts, 'icon-drafts.png', 'Riprendi bozza'], [templates, 'icon-templates.png', 'I miei modelli']].forEach(
+      ([button, file, label]) => {
+        expect(button.classList.contains('ui-sticker')).toBe(true);
+        const icon = button.querySelector(`img[src$="${file}"]`);
+        expect(icon).not.toBeNull();
+        expect(icon.getAttribute('alt')).toBe('');
+        expect(button.querySelector('.menu-extra-text').textContent).toBe(label);
+      }
+    );
+    expect(document.getElementById('drafts-count')).not.toBeNull();
+    expect(document.getElementById('my-tpls-count')).not.toBeNull();
+  });
+
+  test('no emoji on home', () => {
+    const { document } = loadApp(size);
+    expect(findEmoji(document.getElementById('screen-menu').textContent)).toEqual([]);
+  });
+
+  describe('pedina click', () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    test.each([
+      ['path-wizard', '_showWizard'],
+      ['path-colora', '_showColora'],
+      ['path-free', '_showScreenFree'],
+    ])('%s swings then calls %s', (id, method) => {
+      const { window, document, editor } = loadApp(size);
+      const spy = jest.spyOn(editor, method).mockImplementation(() => {});
+      const button = document.getElementById(id);
+      button.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      expect(button.classList.contains('is-swinging')).toBe(true);
+      expect(spy).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(450);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(button.classList.contains('is-swinging')).toBe(false);
+    });
+
+    test('setup is idempotent: a second call does not double the open', () => {
+      const { window, document, editor } = loadApp(size);
+      editor._setupMenuScreen();
+      const spy = jest.spyOn(editor, '_showWizard').mockImplementation(() => {});
+      document.getElementById('path-wizard').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      jest.advanceTimersByTime(1000);
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe('home stylesheet', () => {
+  const css = readCss('home');
+  const reducedStart = css.indexOf('@media (prefers-reduced-motion: reduce)');
+
+  test('pedina is sized with the spec clamp', () => {
+    expect(ruleBody(css, '.pedina img')).toContain('width: clamp(110px, 18vw, 150px)');
+  });
+
+  test('swing pivots at the base on hover and on tap', () => {
+    expect(css).toMatch(/\.pedina\.is-swinging img\s*\{[^}]*animation:[^;]*pedina-swing/);
+    expect(css).toMatch(/\.pedina:hover img\s*\{[^}]*animation:[^;]*pedina-swing/);
+    expect(ruleBody(css, '.pedina img')).toMatch(/transform-origin:\s*50%\s*100%/);
+    expect(css).toMatch(/@keyframes pedina-swing/);
+  });
+
+  test('shadow widens while lifted', () => {
+    expect(ruleBody(css, '.pedina::after')).toContain('radial-gradient');
+    expect(css).toMatch(/\.pedina:hover::after[^{]*\{[^}]*scale/s);
+  });
+
+  test('reduced motion removes the swing and keeps a plain lift', () => {
+    expect(reducedStart).toBeGreaterThan(-1);
+    const reduced = css.slice(reducedStart);
+    expect(reduced).toMatch(/animation:\s*none/);
+    expect(reduced).toMatch(/translateY\(/);
+  });
+
+  test('hidden extras stay hidden despite the sticker display', () => {
+    expect(ruleBody(css, '.menu-extra-btn[hidden]')).toMatch(/display:\s*none/);
+  });
+
+  test('uses only --ui tokens', () => {
+    expect(css).not.toMatch(/var\(--(?!ui-)/);
+  });
+
+  test('menu rules left style.css', () => {
+    const style = readCss('style');
+    expect(style).not.toMatch(/#screen-menu|\.menu-paths|\.path-card|\.path-emoji|\.menu-extra-btn/);
+  });
+});

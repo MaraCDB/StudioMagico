@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/canvas.css" />
+  <link rel="stylesheet" href="css/home.css" />
   <link rel="stylesheet" href="css/mobile.css" />
   <link rel="stylesheet" href="css/print.css" />
 </head>
@@ -55,35 +56,31 @@
   <main>
     <div id="screen-menu">
       <div class="menu-container">
-        <h1 class="menu-title">Cosa vuoi creare oggi?</h1>
-        <p class="menu-subtitle">Scegli il tuo percorso magico ✨</p>
+        <h1 class="menu-title">Cosa creiamo oggi?</h1>
         <div class="menu-paths">
-          <button class="path-card" id="path-wizard" type="button">
-            <span class="path-emoji" aria-hidden="true">🧙‍♂️</span>
-            <span class="path-name">Crea con il wizard</span>
-            <span class="path-desc">Ti guidiamo passo passo: tipo, tema e testi.</span>
+          <button class="path-card pedina" id="path-wizard" type="button">
+            <img src="assets/ui/pedina-wizard.png" alt="Cappello da mago con bacchetta" draggable="false" />
+            <span class="path-name">Magia Wizard</span>
           </button>
-          <button class="path-card path-card-colora" id="path-colora" type="button">
-            <span class="path-emoji" aria-hidden="true">🎨</span>
+          <button class="path-card pedina" id="path-colora" type="button">
+            <img src="assets/ui/pedina-colora.png" alt="Pennello e barattolo di colore" draggable="false" />
             <span class="path-name">Colora</span>
-            <span class="path-desc">Scegli un disegno e colorala con pennello e pastelli.</span>
           </button>
-          <button class="path-card path-card-alt" id="path-free" type="button">
-            <span class="path-emoji" aria-hidden="true">✏️</span>
-            <span class="path-name">Crea libero</span>
-            <span class="path-desc">Inizia da zero, decora come vuoi tu.</span>
+          <button class="path-card pedina" id="path-free" type="button">
+            <img src="assets/ui/pedina-free.png" alt="Matita su un foglio" draggable="false" />
+            <span class="path-name">Foglio libero</span>
           </button>
         </div>
 
         <div class="menu-extras">
-          <button class="menu-extra-btn" id="path-drafts" type="button" hidden>
-            <span class="menu-extra-icon" aria-hidden="true">📂</span>
+          <button class="menu-extra-btn ui-sticker" id="path-drafts" type="button" hidden>
+            <img class="menu-extra-icon" src="assets/ui/icon-drafts.png" alt="" draggable="false" />
             <span class="menu-extra-text">Riprendi bozza</span>
             <span class="menu-extra-count" id="drafts-count"></span>
           </button>
-          <button class="menu-extra-btn" id="path-my-tpls" type="button" hidden>
-            <span class="menu-extra-icon" aria-hidden="true">⭐</span>
-            <span class="menu-extra-text">I miei template</span>
+          <button class="menu-extra-btn ui-sticker" id="path-my-tpls" type="button" hidden>
+            <img class="menu-extra-icon" src="assets/ui/icon-templates.png" alt="" draggable="false" />
+            <span class="menu-extra-text">I miei modelli</span>
             <span class="menu-extra-count" id="my-tpls-count"></span>
           </button>
         </div>
@@ -384,6 +381,7 @@
   <script src="js/ui-icons.js"></script>
   <script src="js/templates.js"></script>
   <script src="js/double-tap.js"></script>
+  <script src="js/pedina-tap.js"></script>
   <script src="js/wizard.js"></script>
   <script src="js/pointer-drag.js"></script>
   <script src="js/zoom-math.js"></script>
