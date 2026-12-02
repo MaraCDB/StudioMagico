@@ -669,7 +669,7 @@
     opacity: 1;
   }
 
-  :is(#wizard, #screen-colora) .nav-buttons {
+  #screen-colora .nav-buttons {
     position: sticky;
     bottom: 0;
     z-index: 20;
@@ -681,13 +681,13 @@
     box-shadow: 0 -6px 16px rgba(46, 42, 59, 0.08);
   }
 
-  :is(#wizard, #screen-colora) .nav-buttons .btn {
+  #screen-colora .nav-buttons .btn {
     min-height: 48px;
     padding: 10px 18px;
     font-size: 16px;
   }
 
-  :is(#wizard, #screen-colora) .nav-buttons .btn-primary {
+  #screen-colora .nav-buttons .btn-primary {
     flex: 1;
   }
 

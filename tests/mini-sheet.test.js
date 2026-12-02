@@ -75,7 +75,7 @@ describe('MiniSheet', () => {
   test('sheet keeps the format proportions', () => {
     const sheet = renderElement({ format: 'striscione' }).querySelector('.mini-sheet');
     expect(sheet.getAttribute('style')).toContain('aspect-ratio: 900 / 225');
-    expect(sheet.getAttribute('style')).toContain('--mini-sheet-ratio: 900 / 225');
+    expect(sheet.getAttribute('style')).toContain('--ui-mini-sheet-ratio: 900 / 225');
   });
 
   test('uses the shared slip and tape', () => {
@@ -91,5 +91,53 @@ describe('MiniSheet', () => {
     const ratio = window.MiniSheet.aspectRatio('biglietto');
     expect(ratio.width).toBeCloseTo(700);
     expect(ratio.height).toBeCloseTo(466.67);
+  });
+});
+
+function ruleBodies(source, selector) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`(?:^|[}\\s,])${escaped}\\s*\\{([^{}]*)\\}`, 'g');
+  return [...source.matchAll(pattern)].map((match) => match[1]);
+}
+
+describe('wizard stylesheet fixes', () => {
+  const wizardCss = readCss('wizard');
+  const mobileCss = readCss('mobile');
+
+  test('the step 3 sheet preview is hidden on desktop with an id-scoped rule', () => {
+    expect(ruleBodies(wizardCss, '#wizard .sheet-preview')[0]).toMatch(/display:\s*none/);
+    expect(wizardCss).not.toMatch(/(^|\n)\.sheet-preview\s*\{/);
+  });
+
+  test('the phone sheet preview rule has the same specificity and loads later', () => {
+    expect(ruleBodies(mobileCss, '#wizard .sheet-preview')[0]).toMatch(/display:\s*flex/);
+  });
+
+  test('mini sheet custom properties use the ui- prefix', () => {
+    expect(wizardCss).not.toMatch(/--mini-sheet/);
+    expect(mobileCss).not.toMatch(/--mini-sheet/);
+    expect(wizardCss).toContain('--ui-mini-sheet-height');
+  });
+
+  test('the wizard footer has no solid band and keeps natural-width stickers', () => {
+    const footers = ruleBodies(wizardCss, '#wizard .nav-buttons');
+    expect(footers[0]).toMatch(/position:\s*sticky/);
+    expect(footers[0]).toMatch(/background:\s*transparent/);
+    expect(footers[0]).not.toMatch(/var\(--(?!ui-)/);
+    expect(ruleBodies(wizardCss, '#wizard .nav-buttons .btn.ui-sticker').join('')).toMatch(/flex:\s*0 0 auto/);
+    expect(mobileCss).not.toMatch(/:is\(#wizard, #screen-colora\) \.nav-buttons/);
+  });
+
+  test('the user template card centres on its grid cell on desktop and stretches on phones', () => {
+    const [desktopRule, phoneRule] = ruleBodies(wizardCss, '#wizard .user-template-card');
+    expect(desktopRule).toMatch(/justify-self:\s*center/);
+    expect(phoneRule).toMatch(/justify-self:\s*stretch/);
+  });
+
+  test('landscape phones shrink the miniature sheets', () => {
+    const landscapeBlock = wizardCss.slice(
+      wizardCss.indexOf('@media screen and (orientation: landscape) and (max-height: 500px) {')
+    );
+    expect(landscapeBlock).toMatch(/--ui-mini-sheet-height:\s*88px/);
   });
 });

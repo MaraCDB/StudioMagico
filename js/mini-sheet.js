@@ -71,7 +71,7 @@
     const { width, height } = aspectRatio(format);
     const backgroundStyle = background ? `; background: ${background}` : '';
     const ratio = `${roundTwoDecimals(width)} / ${roundTwoDecimals(height)}`;
-    const style = `aspect-ratio: ${ratio}; --mini-sheet-ratio: ${ratio}${backgroundStyle}`;
+    const style = `aspect-ratio: ${ratio}; --ui-mini-sheet-ratio: ${ratio}${backgroundStyle}`;
     const art = svg ? `<img class="mini-sheet-art" alt="" src="${escapeAttribute(artDataUri(svg))}">` : '';
     return `<div class="ui-slip mini-sheet-slip"><div class="mini-sheet" style="${escapeAttribute(style)}">${art}</div></div>`;
   }

@@ -45,7 +45,7 @@
 .mini-sheet {
   position: relative;
   z-index: -1;
-  width: calc(var(--mini-sheet-height, 140px) * var(--mini-sheet-ratio, 1));
+  width: calc(var(--ui-mini-sheet-height, 140px) * var(--ui-mini-sheet-ratio, 1));
   max-width: 100%;
   overflow: hidden;
   background: var(--ui-paper);
@@ -95,12 +95,12 @@
 }
 
 #wizard .card-thumb {
-  --mini-sheet-height: 150px;
+  --ui-mini-sheet-height: 150px;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: calc(var(--mini-sheet-height) + 16px);
+  height: calc(var(--ui-mini-sheet-height) + 16px);
 }
 
 #wizard .card-thumb .mini-sheet-slip {
@@ -171,8 +171,12 @@
   border-radius: var(--ui-radius-pill);
 }
 
-.sheet-preview {
+#wizard .sheet-preview {
   display: none;
+}
+
+#wizard .user-template-card {
+  justify-self: center;
 }
 
 .user-tpls-separator {
@@ -364,7 +368,7 @@
   }
 
   #wizard .card-thumb {
-    --mini-sheet-height: 104px;
+    --ui-mini-sheet-height: 104px;
   }
 
   #wizard :is(.type-name, .template-name) {
@@ -389,9 +393,49 @@
     left: 0;
   }
 
+  #wizard .user-template-card {
+    justify-self: stretch;
+  }
+
   .user-tpls-separator {
     margin: 28px 0 16px;
     font-size: 0.95rem;
+  }
+
+  #wizard .nav-buttons {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    max-width: none;
+    margin: 0 -16px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  #wizard .nav-buttons .btn.ui-sticker {
+    flex: 0 0 auto;
+    min-height: var(--ui-touch-target);
+    padding: 10px 18px;
+    font-size: 1rem;
+    pointer-events: auto;
+  }
+}
+
+@media screen and (orientation: landscape) and (max-height: 500px) {
+  #wizard .card-thumb {
+    --ui-mini-sheet-height: 88px;
+  }
+
+  #wizard .wizard-step .step-subtitle {
+    margin-bottom: 10px;
+  }
+
+  #wizard .nav-buttons {
+    padding-top: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 }
 
