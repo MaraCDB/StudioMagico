@@ -241,7 +241,7 @@
     <div id="modal-save-template" class="modal" role="dialog" aria-modal="true"
          aria-labelledby="modal-save-template-title" hidden>
       <h2 id="modal-save-template-title" class="modal-title">Salva come modello</h2>
-
+      <div class="modal-body">
       <div class="modal-section">
         <label class="modal-label" for="tpl-name">Nome del modello</label>
         <input type="text" id="tpl-name" class="modal-input"
@@ -341,7 +341,7 @@
         <div class="modal-label">Anteprima</div>
         <div class="modal-preview" id="tpl-preview"></div>
       </div>
-
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="tpl-cancel">Annulla</button>
         <button type="button" class="btn btn-primary"   id="tpl-save">Salva</button>
@@ -352,6 +352,7 @@
     <div id="modal-save-draft" class="modal modal-small" role="dialog" aria-modal="true"
          aria-labelledby="modal-save-draft-title" hidden>
       <h2 id="modal-save-draft-title" class="modal-title">Salva bozza</h2>
+      <div class="modal-body">
       <p class="modal-hint">
         Salva il lavoro in corso per riprenderlo dal menu "Riprendi bozza".
       </p>
@@ -359,6 +360,7 @@
         <label class="modal-label" for="draft-name">Nome della bozza</label>
         <input type="text" id="draft-name" class="modal-input"
                placeholder="Es: Lavoro di Marco" maxlength="80" />
+      </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="draft-cancel">Annulla</button>

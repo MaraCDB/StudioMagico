@@ -141,9 +141,6 @@ body {
 }
 
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -362,6 +359,19 @@ body.mode-editor-colora .step-bar {
   width: min(560px, 92vw);
   max-height: calc(100vh - 48px);
   padding: 28px 30px 24px;
+  overflow: hidden;
+}
+
+.modal:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: -8px -8px 0;
+  padding: 8px 8px 0;
   overflow-y: auto;
 }
 
@@ -370,6 +380,7 @@ body.mode-editor-colora .step-bar {
 }
 
 .modal-title {
+  flex: none;
   margin: 0 0 18px;
   font-family: var(--ui-font-title);
   font-weight: 600;
@@ -507,10 +518,15 @@ body.mode-editor-colora .step-bar {
 
 .modal-actions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
   padding-top: 4px;
+}
+
+.modal-actions .btn-secondary:hover:not(:disabled) {
+  background: var(--ui-sticker);
 }
 
 body.modal-open {

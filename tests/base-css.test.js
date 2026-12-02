@@ -41,6 +41,26 @@ describe('base stylesheet', () => {
     expect(css).toMatch(/\.ui-sticker:focus-visible\s*\{[^}]*outline/);
   });
 
+  test('header scrolls with the page', () => {
+    expect(ruleBody(css, '.app-header')).not.toMatch(/position:\s*(sticky|fixed)/);
+  });
+
+  test('modal clips its corners and scrolls only an inner body above the actions', () => {
+    expect(css).toMatch(/\n\.modal\s*\{[^}]*overflow:\s*hidden/);
+    expect(ruleBody(css, '.modal-body')).toMatch(/overflow-y:\s*auto/);
+    expect(ruleBody(css, '.modal-actions')).toMatch(/flex:\s*none/);
+  });
+
+  test('modal secondary button hovers with ui tokens only', () => {
+    const body = ruleBody(css, '.modal-actions .btn-secondary:hover:not(:disabled)');
+    expect(body).toMatch(/background:\s*var\(--ui-sticker\)/);
+  });
+
+  test('phone step strip resets the pressed state', () => {
+    const mobile = readCss('mobile');
+    expect(mobile).toMatch(/\.step:active,\s*\.step\.active,/);
+  });
+
   test('reduced motion only touches the sticker, never a global reset', () => {
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion'), printStart);
     expect(reduced).not.toMatch(/\*/);

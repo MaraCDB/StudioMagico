@@ -570,6 +570,7 @@
 
   .step,
   .step:hover,
+  .step:active,
   .step.active,
   .step.active:hover {
     position: relative;
