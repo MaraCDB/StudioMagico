@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/home.css" />
   <link rel="stylesheet" href="css/wizard.css" />
   <link rel="stylesheet" href="css/gallery.css" />
+  <link rel="stylesheet" href="css/editor.css" />
   <link rel="stylesheet" href="css/mobile.css" />
   <link rel="stylesheet" href="css/print.css" />
 </head>
@@ -26,12 +27,12 @@
       <img src="assets/ui/logo.png" alt="Studio Magico" />
     </div>
     <div id="editor-bar" class="editor-bar">
+      <button type="button" id="btn-editor-home" class="ui-sticker ui-sticker-icon-only" aria-label="Home"><span data-icon="house" aria-hidden="true"></span></button>
       <span id="editor-mode-chip" class="editor-mode-chip"></span>
       <span class="editor-bar-spacer" aria-hidden="true"></span>
       <div id="editor-bar-actions" class="editor-bar-actions"></div>
-      <button type="button" id="btn-fullscreen" class="icon-button" aria-label="Schermo intero" hidden><span data-icon="corners-out" aria-hidden="true"></span></button>
-      <button type="button" id="btn-more" class="icon-button" aria-label="Altre azioni"
-              aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">⋯</button>
+      <button type="button" id="btn-fullscreen" class="ui-sticker ui-sticker-icon-only" aria-label="Schermo intero" hidden><span data-icon="corners-out" aria-hidden="true"></span></button>
+      <button type="button" id="btn-more" class="ui-sticker" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu"><span data-icon="check-fat" aria-hidden="true"></span><span class="btn-more-label">Finito!</span></button>
     </div>
     <nav class="step-bar" aria-label="Avanzamento">
       <div class="step ui-sticker active" data-step="1">
@@ -223,7 +224,7 @@
     <div id="screen-colora" hidden></div>
 
     <div id="editor" hidden>
-      <button id="btn-restart" type="button">← Ricomincia</button>
+      <button id="btn-restart" type="button" class="ui-sticker"><span data-icon="arrows-counter-clockwise" aria-hidden="true"></span><span class="tool-btn-label">Ricomincia</span></button>
       <div id="toolbar" aria-label="Strumenti"></div>
       <div id="canvas-wrapper">
         <div id="card-canvas"></div>

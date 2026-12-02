@@ -214,7 +214,6 @@ body.printing .shape-el.selected { outline: none; }
   #tape-popup,
   #confirm-overlay,
   #confirm-dialog,
-  .action-divider,
   .action-btn-wrap {
     display: none !important;
   }

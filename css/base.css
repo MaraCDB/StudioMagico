@@ -231,6 +231,7 @@ body.mode-free .step-bar,
 body.mode-colora .step-bar,
 body.mode-my-tpls .step-bar,
 body.mode-drafts .step-bar,
+body.mode-editor-wizard .step-bar,
 body.mode-editor-free .step-bar,
 body.mode-editor-colora .step-bar {
   display: none;

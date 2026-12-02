@@ -1,19 +1,10 @@
 const { loadApp, createAppWindow, bootApp, evaluateMediaQuery } = require('./helpers/load-app');
 
 const menuOrder = [
+  'action-btn-print',
   'action-btn-save-draft',
   'action-btn-save-tpl',
   'action-btn-export',
-  'action-btn-print',
-];
-const toolbarOrder = [
-  'action-btn-undo',
-  'action-btn-redo',
-  'action-btn-clear',
-  'action-btn-print',
-  'action-btn-export',
-  'action-btn-save-draft',
-  'action-btn-save-tpl',
 ];
 
 function startEditor(window, tipo) {
@@ -75,28 +66,21 @@ describe('mobile shell', () => {
     const headerActions = document.getElementById('editor-bar-actions');
     const menuItems = document.getElementById('more-menu-items');
     expect([...headerActions.children].map(classOf)).toEqual(['action-btn-undo', 'action-btn-redo']);
-    const menuIds = [...menuItems.children].map((node) => (node.id === 'btn-restart' ? 'btn-restart' : classOf(node)));
-    expect(menuIds).toEqual([...menuOrder, 'btn-restart', 'action-btn-clear']);
+    const menuIds = [...menuItems.children].map((node) => {
+      if (node.id === 'btn-restart') return 'btn-restart';
+      return node.classList.contains('more-menu-separator') ? 'more-menu-separator' : classOf(node);
+    });
+    expect(menuIds).toEqual([...menuOrder, 'more-menu-separator', 'btn-restart', 'action-btn-clear']);
     expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(0);
   });
 
-  test('actions return to toolbar on desktop', () => {
-    const { window, document } = openEditor();
+  test('actions stay in the top bar and tray on desktop', () => {
+    const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
     window.MobileShell.relocateActionButtons('desktop');
-    const toolbar = document.getElementById('toolbar');
-    const divider = toolbar.querySelector('.action-divider');
-    const wraps = [];
-    for (let node = divider.nextElementSibling; node && node.classList.contains('action-btn-wrap'); node = node.nextElementSibling) {
-      wraps.push(classOf(node));
-    }
-    expect(wraps).toEqual(toolbarOrder);
-    toolbarOrder.forEach((className) => {
-      expect(document.querySelectorAll(`.${className}`)).toHaveLength(1);
-    });
-    expect(document.getElementById('editor-bar-actions').children).toHaveLength(0);
-    expect(document.getElementById('more-menu-items').children).toHaveLength(0);
-    expect(document.getElementById('btn-restart').parentNode).toBe(document.getElementById('editor'));
-    expect(document.getElementById('editor').firstElementChild.id).toBe('btn-restart');
+    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(0);
+    expect([...document.getElementById('editor-bar-actions').children].map(classOf)).toEqual(['action-btn-undo', 'action-btn-redo']);
+    expect([...document.getElementById('more-menu-items').children]).toHaveLength(7);
+    expect(document.getElementById('btn-restart').parentNode).toBe(document.getElementById('more-menu-items'));
   });
 
   test('relocating back and forth keeps single nodes', () => {
@@ -115,24 +99,17 @@ describe('mobile shell', () => {
     expect(document.querySelectorAll('.action-btn-undo')).toHaveLength(1);
   });
 
-  test('desktop editor keeps the actions in the toolbar', () => {
-    const { document } = openEditor('biglietto', { width: 1280, height: 800 });
-    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(7);
-    expect(document.getElementById('editor-bar-actions').children).toHaveLength(0);
-    expect(document.getElementById('btn-restart').parentNode).toBe(document.getElementById('editor'));
-  });
-
   test('layout change moves the actions and closes the menu', () => {
     const app = openEditorWithResizableViewport(390, 844);
     const { window, document } = app;
     window.MobileShell.openMoreMenu();
     app.resize(1280, 800);
-    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(7);
-    expect(document.getElementById('editor-bar-actions').children).toHaveLength(0);
+    expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(0);
+    expect(document.getElementById('editor-bar-actions').children).toHaveLength(2);
     expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
     app.resize(390, 844);
     expect(document.getElementById('editor-bar-actions').children).toHaveLength(2);
-    expect(document.getElementById('more-menu-items').children).toHaveLength(6);
+    expect(document.getElementById('more-menu-items').children).toHaveLength(7);
   });
 
   test('undo from header still works', () => {

@@ -1,97 +1,5 @@
-.editor-bar {
-  display: none;
-}
-
-.icon-button {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--paper-warm);
-  color: var(--ink);
-  font-size: 16px;
-  line-height: 1;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.icon-button[hidden] {
-  display: none;
-}
-
 .rotate-hint {
   display: none;
-}
-
-.action-btn-wrap[hidden] {
-  display: none;
-}
-
-.more-menu {
-  position: fixed;
-  inset: 0;
-  z-index: 1050;
-  background: rgba(46, 42, 59, 0.45);
-}
-
-.more-menu[hidden] {
-  display: none;
-}
-
-.more-menu-items {
-  position: absolute;
-  top: 50px;
-  right: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 220px;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 58px);
-  max-height: calc(100dvh - 58px);
-  padding: 6px;
-  overflow-y: auto;
-  background: var(--surface);
-  border-radius: var(--r-md);
-  box-shadow: var(--sh-lg);
-}
-
-.more-menu-items .action-btn,
-.more-menu-items #btn-restart {
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
-  color: var(--ink);
-  font-size: 16px;
-  gap: 12px;
-}
-
-.more-menu-items #btn-restart {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: left;
-}
-
-.more-menu-items .action-btn:hover,
-.more-menu-items .action-btn:active,
-.more-menu-items #btn-restart:hover {
-  background: var(--surface-tint);
-  box-shadow: none;
-  transform: none;
-}
-
-.more-menu-items .action-btn-clear {
-  color: #D6264A;
 }
 
 .sheet-handle,
@@ -122,93 +30,11 @@
     border-radius: 0;
     box-shadow: none;
     border-bottom: 1px solid rgba(46, 42, 59, 0.07);
-    background: var(--surface);
+    background: var(--ui-paper);
   }
 
-  body[class*="mode-editor-"] .step-bar {
-    display: none;
-  }
-
-  body[class*="mode-editor-"] .logo {
-    flex: none;
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 3px;
-    justify-content: center;
-    border-radius: var(--ui-radius-md);
-  }
-
-  body[class*="mode-editor-"] .logo img {
-    width: 32px;
-    height: 32px;
-  }
-
-  body[class*="mode-editor-"] .editor-bar {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .editor-mode-chip {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    padding: 4px 10px;
-    border-radius: var(--r-pill);
-    background: var(--surface-tint);
-    color: var(--viola);
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 13px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .editor-bar-spacer {
-    flex: 1;
-  }
-
-  .editor-bar-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .editor-bar-actions .action-btn-wrap {
-    width: auto;
-  }
-
-  .editor-bar-actions .action-btn {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    justify-content: center;
-    border: 0;
-    border-radius: 12px;
-    background: var(--paper-warm);
-  }
-
-  .editor-bar-actions .tool-btn-label {
-    display: none;
-  }
-
-  .editor-bar-actions .tool-btn-icon {
-    font-size: 16px;
-  }
-
-  .editor-bar-actions .undo-badge {
-    top: -5px;
-    right: -5px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-width: 1px;
-    font-size: 10px;
-    line-height: 14px;
+  body[class*="mode-editor-"] .toast {
+    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px) + 12px);
   }
 
   body[class*="mode-editor-"] main {
@@ -255,10 +81,6 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
     touch-action: pan-x;
-  }
-
-  body[class*="mode-editor-"] #toolbar .action-divider {
-    display: none;
   }
 
   body[class*="mode-editor-"] #toolbar .tool-btn {
@@ -616,6 +438,11 @@
 @media screen and (orientation: landscape) and (max-height: 500px) {
   body[class*="mode-editor-"] {
     --dock-size: 62px;
+  }
+
+  body[class*="mode-editor-"] .toast {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 2 * (var(--dock-size) + 16px) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
   body[class*="mode-editor-"] #editor:not([hidden]) {

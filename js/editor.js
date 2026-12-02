@@ -2758,21 +2758,18 @@ window.editor = {
     if (!toolbar) return;
 
     // rimuovi eventuali bottoni d'azione già presenti
-    document.querySelectorAll('.action-btn-wrap, .action-divider').forEach(el => el.remove());
-
-    const divider = document.createElement('div');
-    divider.className = 'action-divider';
-    toolbar.appendChild(divider);
+    document.querySelectorAll('.action-btn-wrap').forEach(el => el.remove());
 
     // UNDO con badge contatore
     const undoWrap = document.createElement('div');
     undoWrap.className = 'action-btn-wrap';
     const undoBtn = document.createElement('button');
     undoBtn.type = 'button';
-    undoBtn.className = 'action-btn action-btn-undo';
+    undoBtn.className = 'action-btn action-btn-undo ui-sticker ui-sticker-icon-only';
     undoBtn.title = 'Annulla ultima azione (Ctrl+Z)';
+    undoBtn.setAttribute('aria-label', 'Annulla');
     undoBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">↩️</span>' +
+      window.UiIcons.svg('arrow-counter-clockwise') +
       '<span class="tool-btn-label">Annulla</span>';
     undoBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2792,11 +2789,12 @@ window.editor = {
     redoWrap.className = 'action-btn-wrap';
     const redoBtn = document.createElement('button');
     redoBtn.type = 'button';
-    redoBtn.className = 'action-btn action-btn-redo';
-    redoBtn.title = 'Ripristina (Ctrl+Y o Ctrl+Shift+Z)';
+    redoBtn.className = 'action-btn action-btn-redo ui-sticker ui-sticker-icon-only';
+    redoBtn.title = 'Ripeti (Ctrl+Y o Ctrl+Shift+Z)';
+    redoBtn.setAttribute('aria-label', 'Ripeti');
     redoBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">↪️</span>' +
-      '<span class="tool-btn-label">Ripristina</span>';
+      window.UiIcons.svg('arrow-clockwise') +
+      '<span class="tool-btn-label">Ripeti</span>';
     redoBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.redo();
@@ -2815,11 +2813,11 @@ window.editor = {
     clearWrap.className = 'action-btn-wrap';
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
-    clearBtn.className = 'action-btn action-btn-clear';
+    clearBtn.className = 'action-btn action-btn-clear ui-sticker';
     clearBtn.title = 'Cancella tutte le decorazioni';
     clearBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">🗑️</span>' +
-      '<span class="tool-btn-label">Cancella</span>';
+      window.UiIcons.svg('trash') +
+      '<span class="tool-btn-label">Cancella tutto</span>';
     clearBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.clearAll();
@@ -2832,10 +2830,10 @@ window.editor = {
     printWrap.className = 'action-btn-wrap';
     const printBtn = document.createElement('button');
     printBtn.type = 'button';
-    printBtn.className = 'action-btn action-btn-print';
+    printBtn.className = 'action-btn action-btn-print ui-sticker';
     printBtn.title = 'Stampa';
     printBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">🖨️</span>' +
+      window.UiIcons.svg('printer') +
       '<span class="tool-btn-label">Stampa</span>';
     printBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2849,11 +2847,11 @@ window.editor = {
     exportWrap.className = 'action-btn-wrap';
     const exportBtn = document.createElement('button');
     exportBtn.type = 'button';
-    exportBtn.className = 'action-btn action-btn-export';
+    exportBtn.className = 'action-btn action-btn-export ui-sticker';
     exportBtn.title = 'Esporta come immagine PNG';
     exportBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">🖼️</span>' +
-      '<span class="tool-btn-label">Esporta PNG</span>';
+      window.UiIcons.svg('image') +
+      '<span class="tool-btn-label">Immagine</span>';
     exportBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.exportPNG();
@@ -2866,11 +2864,11 @@ window.editor = {
     saveDraftWrap.className = 'action-btn-wrap';
     const saveDraftBtn = document.createElement('button');
     saveDraftBtn.type = 'button';
-    saveDraftBtn.className = 'action-btn action-btn-save-draft';
-    saveDraftBtn.title = 'Salva bozza (per riprenderla più tardi)';
+    saveDraftBtn.className = 'action-btn action-btn-save-draft ui-sticker';
+    saveDraftBtn.title = 'Salva (per riprenderla più tardi)';
     saveDraftBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">💾</span>' +
-      '<span class="tool-btn-label">Salva bozza</span>';
+      window.UiIcons.svg('floppy-disk') +
+      '<span class="tool-btn-label">Salva</span>';
     saveDraftBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._showSaveDraftModal();
@@ -2887,11 +2885,11 @@ window.editor = {
     saveTplWrap.hidden = Boolean(state && state.tipo === 'colora');
     const saveTplBtn = document.createElement('button');
     saveTplBtn.type = 'button';
-    saveTplBtn.className = 'action-btn action-btn-save-tpl';
-    saveTplBtn.title = 'Salva come template';
+    saveTplBtn.className = 'action-btn action-btn-save-tpl ui-sticker';
+    saveTplBtn.title = 'Salva come modello';
     saveTplBtn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">⭐</span>' +
-      '<span class="tool-btn-label">Salva template</span>';
+      window.UiIcons.svg('star') +
+      '<span class="tool-btn-label">Modello</span>';
     saveTplBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._showSaveTemplateModal();
@@ -2900,9 +2898,7 @@ window.editor = {
     toolbar.appendChild(saveTplWrap);
 
     this._updateUndoBadge();
-    if (window.MobileShell && window.LayoutMode) {
-      window.MobileShell.relocateActionButtons(window.LayoutMode.getMode());
-    }
+    if (window.MobileShell) window.MobileShell.relocateActionButtons();
   },
 
   /**
@@ -3372,13 +3368,15 @@ window.editor = {
    * Il logo "Studio Magico" in header funziona come bottone Home universale:
    * click / Enter / Spazio → torna al menu principale da qualunque schermata
    * (editor incluso). Non resetta APP_STATE: l'utente che vuole svuotare
-   * tutto usa "← Ricomincia" nell'editor. Idempotente.
+   * tutto usa "Ricomincia" nell'editor. Anche #btn-editor-home porta al menu. Idempotente.
    */
   _setupHeaderLogo() {
     const logo = document.getElementById('header-logo');
     if (!logo || logo._homeWired) return;
     logo._homeWired = true;
     const goHome = () => this._showMenu();
+    const editorHome = document.getElementById('btn-editor-home');
+    if (editorHome) editorHome.addEventListener('click', goHome);
     logo.addEventListener('click', goHome);
     logo.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -3694,7 +3692,7 @@ window.editor = {
       });
       card.querySelector('.my-tpl-delete').addEventListener('click', () => {
         this._showConfirmDialog(
-          `Vuoi eliminare il template "${tpl.nome || 'senza nome'}"?`,
+          `Vuoi eliminare il modello "${tpl.nome || 'senza nome'}"?`,
           'Sì, elimina',
           'Annulla',
           () => {
