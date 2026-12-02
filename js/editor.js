@@ -418,14 +418,14 @@ window.editor = {
     if (window.tools && window.tools.color && typeof window.tools.color.init === 'function') {
       window.tools.color.init();
     }
-    if (window.tools && window.tools.photo && typeof window.tools.photo.init === 'function') {
-      window.tools.photo.init();
-    }
     if (window.tools && window.tools.shape && typeof window.tools.shape.init === 'function') {
       window.tools.shape.init();
     }
     if (window.tools && window.tools.background && typeof window.tools.background.init === 'function') {
       window.tools.background.init();
+    }
+    if (window.tools && window.tools.photo && typeof window.tools.photo.init === 'function') {
+      window.tools.photo.init();
     }
     window.MobileShell.syncSheetInset();
 

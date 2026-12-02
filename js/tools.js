@@ -5,6 +5,17 @@
 window.tools = window.tools || {};
 
 /**
+ * Builds the inner markup of a toolbar tool button.
+ * @param {string} iconName UiIcons icon name.
+ * @param {string} label Short visible label.
+ * @returns {string} Icon and label markup.
+ */
+function buildToolButtonContent(iconName, label) {
+  return `<span class="tool-btn-icon" aria-hidden="true">${window.UiIcons.svg(iconName)}</span>` +
+    `<span class="tool-btn-label">${label}</span>`;
+}
+
+/**
  * Chiude tutti i pannelli/tool tranne quello indicato.
  * Garantisce la mutua esclusione: quando si apre un menu,
  * gli altri si chiudono automaticamente.
@@ -46,37 +57,37 @@ const STICKER_CATEGORIES = [
   {
     id: 'animali',
     label: 'Animali',
-    icon: '🐾',
+    icon: 'paw-print',
     stickers: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐙','🦋','🐢','🦄']
   },
   {
     id: 'cibo',
     label: 'Cibo',
-    icon: '🍕',
+    icon: 'pizza',
     stickers: ['🍕','🍔','🍟','🌮','🍩','🍪','🎂','🍰','🧁','🍭','🍬','🍫','🍓','🍉','🍦','🧃','🍿','🥞']
   },
   {
     id: 'cuori',
     label: 'Cuori',
-    icon: '💖',
+    icon: 'heart',
     stickers: ['💖','💝','💘','💗','💓','💞','💕','❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💫','⭐']
   },
   {
     id: 'magia',
     label: 'Magia',
-    icon: '✨',
+    icon: 'sparkle',
     stickers: ['✨','🌟','💫','⭐','🌈','🦄','🧚','🧙‍♀️','🔮','🌙','☀️','🌸','🌺','🌻','🌼','💐','🍀','🌿']
   },
   {
     id: 'festa',
     label: 'Festa',
-    icon: '🎉',
+    icon: 'confetti',
     stickers: ['🎉','🎊','🎈','🎁','🎀','🏆','🥇','🎖️','🎗️','🪅','🎆','🎇','🧨','🎠','🎡','🎢','🎪','🎭']
   },
   {
     id: 'natura',
     label: 'Natura',
-    icon: '🌍',
+    icon: 'globe',
     stickers: ['🌍','🌊','🏔️','🌋','🌅','🌄','🦋','🐝','🌞','🌝','🍄','🌲','🌴','🌵','🎋','🎍','🍁','🍂']
   }
 ];
@@ -103,12 +114,11 @@ window.tools.sticker = {
     // bottone
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'sticker';
     btn.title = 'Sticker';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">😺</span>' +
-      '<span class="tool-btn-label">Sticker</span>';
+      buildToolButtonContent('sticker', 'Sticker');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.togglePanel();
@@ -174,7 +184,7 @@ window.tools.sticker = {
               class="sticker-tab ${i === 0 ? 'active' : ''}"
               data-cat="${cat.id}"
               title="${cat.label}">
-        ${cat.icon}
+        ${window.UiIcons.svg(cat.icon)}
       </button>
     `).join('');
 
@@ -270,12 +280,11 @@ window.tools.text = {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'text';
     btn.title = 'Aggiungi testo';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">✍️</span>' +
-      '<span class="tool-btn-label">Testo</span>';
+      buildToolButtonContent('text-aa', 'Testo');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.toggleActive();
@@ -524,12 +533,11 @@ window.tools.tape = {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'tape';
-    btn.title = 'Washi tape';
+    btn.title = 'Nastro';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">📦</span>' +
-      '<span class="tool-btn-label">Washi tape</span>';
+      buildToolButtonContent('tape', 'Nastro');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.toggleActive();
@@ -787,7 +795,7 @@ window.tools.tape = {
     }
     return `
       <div class="tape-popup-types">${dots}</div>
-      <button type="button" class="tape-popup-delete" title="Elimina">🗑️</button>
+      <button type="button" class="tape-popup-delete" title="Elimina" aria-label="Elimina">${window.UiIcons.svg('trash')}</button>
     `;
   },
 
@@ -885,12 +893,11 @@ window.tools.color = {
     // bottone toolbar
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'color';
     btn.title = 'Colore e pennello';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">🎨</span>' +
-      '<span class="tool-btn-label">Colore</span>';
+      buildToolButtonContent('paint-brush', 'Colore');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.toggleActive();
@@ -1015,10 +1022,10 @@ window.tools.color = {
     return `
       <div class="color-tabs">
         <button type="button" class="color-tab active" data-tab="bucket" title="Secchiello">
-          🪣 <span>Secchiello</span>
+          ${window.UiIcons.svg('paint-bucket')} <span>Secchiello</span>
         </button>
         <button type="button" class="color-tab" data-tab="brush" title="Pennello">
-          🖌️ <span>Pennello</span>
+          ${window.UiIcons.svg('paint-brush')} <span>Pennello</span>
         </button>
       </div>
 
@@ -1039,7 +1046,7 @@ window.tools.color = {
                  min="2" max="40" step="1" value="10" />
         </div>
         <button type="button" class="clear-strokes-btn">
-          Cancella tratti 🗑️
+          ${window.UiIcons.svg('eraser')} <span>Cancella tratti</span>
         </button>
       </div>
     `;
@@ -1451,10 +1458,10 @@ const BG_SWATCHES = [
 ];
 
 const BG_DIRECTIONS = [
-  { dir: '180deg', label: '↓',  title: 'Verticale' },
-  { dir: '135deg', label: '↘', title: 'Diagonale ↘' },
-  { dir: '90deg',  label: '→', title: 'Orizzontale' },
-  { dir: '45deg',  label: '↗', title: 'Diagonale ↗' }
+  { dir: '180deg', icon: 'arrow-down', title: 'Verticale' },
+  { dir: '135deg', icon: 'arrow-down-right', title: 'Diagonale verso il basso' },
+  { dir: '90deg',  icon: 'arrow-right', title: 'Orizzontale' },
+  { dir: '45deg',  icon: 'arrow-up-right', title: "Diagonale verso l'alto" }
 ];
 
 window.tools.background = {
@@ -1483,12 +1490,11 @@ window.tools.background = {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'background';
     btn.title = 'Sfondo';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">🖼️</span>' +
-      '<span class="tool-btn-label">Sfondo</span>';
+      buildToolButtonContent('paint-roller', 'Sfondo');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.togglePanel();
@@ -1594,13 +1600,13 @@ window.tools.background = {
       <button type="button"
               class="bg-dir-btn"
               data-dir="${d.dir}"
-              title="${d.title}">${d.label}</button>
+              title="${d.title}" aria-label="${d.title}">${window.UiIcons.svg(d.icon)}</button>
     `).join('');
 
     return `
       <div class="bg-mode-tabs">
-        <button type="button" class="bg-mode-tab" data-bg-mode="solid">🎨 <span>Tinta unita</span></button>
-        <button type="button" class="bg-mode-tab" data-bg-mode="gradient">🌈 <span>Gradiente</span></button>
+        <button type="button" class="bg-mode-tab" data-bg-mode="solid">${window.UiIcons.svg('palette')} <span>Tinta unita</span></button>
+        <button type="button" class="bg-mode-tab" data-bg-mode="gradient">${window.UiIcons.svg('gradient')} <span>Gradiente</span></button>
       </div>
 
       <div class="bg-mode-content" data-bg-mode="solid">
@@ -1809,12 +1815,11 @@ window.tools.photo = {
     // bottone toolbar
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'photo';
-    btn.title = 'Carica una foto dal computer';
+    btn.title = 'Foto dal computer';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">📁</span>' +
-      '<span class="tool-btn-label">Carica</span>';
+      buildToolButtonContent('camera', 'Foto');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this._openPicker();
@@ -1932,12 +1937,11 @@ window.tools.shape = {
     // bottone toolbar
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'tool-btn';
+    btn.className = 'tool-btn ui-sticker';
     btn.dataset.tool = 'shape';
     btn.title = 'Inserisci una forma colorabile';
     btn.innerHTML =
-      '<span class="tool-btn-icon" aria-hidden="true">💠</span>' +
-      '<span class="tool-btn-label">Forme</span>';
+      buildToolButtonContent('shapes', 'Forme');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.togglePanel();

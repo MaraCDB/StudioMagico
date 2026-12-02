@@ -212,9 +212,9 @@ describe('gallery stylesheet', () => {
     );
   });
 
-  test('the shared background tab and gradient control rules stay in style.css', () => {
+  test('the shared background tab and gradient control rules live in editor.css', () => {
     ['.bg-mode-tab', '.bg-dir-btn', '.bg-gradient-preview', '.bg-swatch'].forEach((selector) =>
-      expect(style).toContain(selector)
+      expect(readCss('editor')).toContain(selector)
     );
   });
 

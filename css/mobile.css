@@ -75,7 +75,7 @@
     gap: 6px;
     padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
     border-radius: 0;
-    box-shadow: 0 -1px 0 rgba(46, 42, 59, 0.07);
+    box-shadow: 0 -3px 0 var(--ui-rim);
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior: contain;
@@ -92,6 +92,7 @@
     min-height: 0;
     padding: 2px 0;
     border-width: 2px;
+    border-radius: var(--ui-radius-sm);
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -100,7 +101,7 @@
   }
 
   body[class*="mode-editor-"] #toolbar .tool-btn-icon {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   body[class*="mode-editor-"] #toolbar .tool-btn-label {
@@ -137,7 +138,7 @@
     padding: var(--sheet-pad-top) 14px 16px;
     border: 0;
     border-radius: 22px 22px 0 0;
-    box-shadow: 0 -8px 28px rgba(46, 42, 59, 0.18);
+    box-shadow: 0 -3px 0 var(--ui-rim);
     touch-action: pan-y;
     animation: sheetRise 0.22s ease-out;
     z-index: 60;
@@ -154,7 +155,7 @@
     padding: var(--sheet-pad-top) 14px 16px;
     border: 0;
     border-radius: 22px 22px 0 0;
-    box-shadow: 0 -8px 28px rgba(46, 42, 59, 0.18);
+    box-shadow: 0 -3px 0 var(--ui-rim);
     transform: none;
     animation: sheetRise 0.22s ease-out;
     z-index: 61;
@@ -168,7 +169,7 @@
     top: calc(-1 * var(--sheet-pad-top));
     margin: calc(-1 * var(--sheet-pad-top)) -14px 0;
     border-radius: 22px 22px 0 0;
-    background: white;
+    background: var(--ui-paper);
   }
 
   .sheet-handle::after {
@@ -180,7 +181,7 @@
     height: 5px;
     margin-left: -20px;
     border-radius: 3px;
-    background: rgba(46, 42, 59, 0.22);
+    background: var(--ui-rim);
   }
 
   .sheet-close {
@@ -194,7 +195,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--dark);
+    color: var(--ui-ink);
     font-size: 18px;
     line-height: 44px;
     text-align: center;
@@ -276,12 +277,6 @@
   @media (pointer: coarse) {
     body[class*="mode-editor-"] #toolbar {
       scrollbar-width: none;
-      background:
-        linear-gradient(to right, var(--surface) 30%, rgba(255, 255, 255, 0)) left center / 28px 100% no-repeat local,
-        linear-gradient(to left, var(--surface) 30%, rgba(255, 255, 255, 0)) right center / 28px 100% no-repeat local,
-        linear-gradient(to right, rgba(46, 42, 59, 0.16), rgba(46, 42, 59, 0)) left center / 12px 100% no-repeat scroll,
-        linear-gradient(to left, rgba(46, 42, 59, 0.16), rgba(46, 42, 59, 0)) right center / 12px 100% no-repeat scroll,
-        var(--surface);
     }
 
     body[class*="mode-editor-"] #toolbar :is(.sticker-grid, .color-palette, .color-grid, .bg-palette, .tape-preview-grid, .shape-grid, .font-grid) {
@@ -467,7 +462,7 @@
     padding: 7px calc(6px + env(safe-area-inset-right, 0px)) 7px 6px;
     overflow-x: hidden;
     overflow-y: auto;
-    box-shadow: -1px 0 0 rgba(46, 42, 59, 0.07);
+    box-shadow: -3px 0 0 var(--ui-rim);
     touch-action: pan-y;
   }
 
@@ -479,7 +474,7 @@
     width: min(320px, 55vw);
     max-height: none;
     border-radius: 22px 0 0 22px;
-    box-shadow: -8px 0 28px rgba(46, 42, 59, 0.18);
+    box-shadow: -3px 0 0 var(--ui-rim);
     animation-name: sheetSlide;
   }
 
@@ -504,17 +499,6 @@
     to {
       opacity: 1;
       transform: translateX(0);
-    }
-  }
-
-  @media (pointer: coarse) {
-    body[class*="mode-editor-"] #toolbar {
-      background:
-        linear-gradient(to bottom, var(--surface) 30%, rgba(255, 255, 255, 0)) center top / 100% 28px no-repeat local,
-        linear-gradient(to top, var(--surface) 30%, rgba(255, 255, 255, 0)) center bottom / 100% 28px no-repeat local,
-        linear-gradient(to bottom, rgba(46, 42, 59, 0.16), rgba(46, 42, 59, 0)) center top / 100% 12px no-repeat scroll,
-        linear-gradient(to top, rgba(46, 42, 59, 0.16), rgba(46, 42, 59, 0)) center bottom / 100% 12px no-repeat scroll,
-        var(--surface);
     }
   }
 }

@@ -1,15 +1,9 @@
 #canvas-wrapper {
-  grid-column: 2;
-  grid-row: 2;
-  background: white;
-  border-radius: var(--r-lg);
+  grid-column: 1;
+  grid-row: 1;
   padding: 0;
-  box-shadow: var(--sh-md);
   position: relative;
   min-height: 320px;
-  background-image:
-    radial-gradient(circle, rgba(42, 36, 56, 0.06) 1px, transparent 1px);
-  background-size: 22px 22px;
   touch-action: none;
   overscroll-behavior: none;
 }
@@ -66,7 +60,7 @@
   top: 0;
   transform-origin: 0 0;
   border-radius: var(--r-md);
-  box-shadow: var(--sh-lg);
+  box-shadow: var(--ui-shadow-rest);
   overflow: hidden;
   background: var(--sheet-paper);
 }
@@ -94,6 +88,7 @@
    Sticker sul canvas
    ======================================================= */
 .sticker-el {
+  font-family: 'Quicksand', sans-serif;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -464,7 +459,7 @@
   transform: translateX(-50%);
   width: 28px;
   height: 28px;
-  background: linear-gradient(135deg, #FF6B9D, #C77DFF);
+  background: var(--ui-purple);
   color: #FFFFFF;
   border-radius: 50%;
   font-size: 18px;
@@ -565,7 +560,7 @@
   transform: translateX(-50%);
   width: 26px;
   height: 26px;
-  background: linear-gradient(135deg, #FF6B9D, #C77DFF);
+  background: var(--ui-purple);
   color: #FFFFFF;
   border-radius: 50%;
   font-size: 16px;
