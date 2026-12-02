@@ -75,6 +75,21 @@ describe('colouring gallery', () => {
     expect(chip.textContent).toContain('mystery');
   });
 
+  test('an inherited property name as category does not break the filters', async () => {
+    const app = openApp();
+    app.window.fetch = jest.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () =>
+          Promise.resolve({ drawings: [{ file: 'x.png', name: 'X', category: 'constructor', emoji: 'x' }] }),
+      })
+    );
+    const screen = await openColora(app);
+    const filter = screen.querySelector('.colora-filter[data-cat="constructor"]');
+    expect(filter).not.toBeNull();
+    expect(filter.querySelector('svg')).toBeNull();
+  });
+
   test('the upload button is a sticker with an icon', async () => {
     const screen = await openColora(openApp());
     const upload = screen.querySelector('#btn-colora-upload');
@@ -107,6 +122,25 @@ describe('saved templates and drafts', () => {
     editor._renderMyTemplatesGrid();
     expect(document.querySelector('#my-tpls-grid .my-tpl-swatch svg.ui-icon-file')).not.toBeNull();
   });
+
+  test.each(['constructor', 'toString', '__proto__'])(
+    'an inherited property name %s as type takes the fallback icon',
+    (tipo) => {
+      const { window, editor, document } = openApp();
+      window.localStorage.setItem(
+        'studiomagico_templates',
+        JSON.stringify([{ ...savedTemplate, id: 'tpl-3', tipo }])
+      );
+      window.localStorage.setItem(
+        'studiomagico_drafts',
+        JSON.stringify([{ ...savedDraft, state: { ...savedDraft.state, tipo } }])
+      );
+      editor._renderMyTemplatesGrid();
+      editor._renderDraftsGrid();
+      expect(document.querySelector('#my-tpls-grid .my-tpl-swatch svg.ui-icon-file')).not.toBeNull();
+      expect(document.querySelector('#drafts-grid .my-tpl-swatch svg.ui-icon-ruler')).not.toBeNull();
+    }
+  );
 
   test('draft counters use icons', () => {
     const { editor, document } = openApp();
@@ -188,6 +222,49 @@ describe('gallery stylesheet', () => {
     expect(readCss('base')).toMatch(/body\.mode-my-tpls \.step-bar[^{]*\{[^}]*display:\s*none/);
     expect(readCss('base')).toMatch(/body\.mode-drafts \.step-bar[^{]*\{[^}]*display:\s*none/);
     expect(style).not.toMatch(/mode-(my-tpls|drafts)/);
+  });
+
+  const mobileQuery = 'screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px)';
+  const landscapeQuery = 'screen and (orientation: landscape) and (max-height: 500px)';
+  const narrowQuery = 'screen and (max-width: 420px)';
+
+  function declarationsIn(query, selector) {
+    const blockStart = gallery.indexOf(`@media ${query} {`);
+    expect(blockStart).toBeGreaterThanOrEqual(0);
+    const block = gallery.slice(blockStart, gallery.indexOf('\n}\n', blockStart));
+    const ruleStart = block.indexOf(`${selector} {`);
+    expect(ruleStart).toBeGreaterThanOrEqual(0);
+    return block.slice(ruleStart, block.indexOf('}', ruleStart));
+  }
+
+  test('the action row of saved cards wraps its label and hides the arrow on phones', () => {
+    const actions = declarationsIn(mobileQuery, ':is(#screen-my-templates, #screen-drafts) .my-tpl-use.ui-sticker');
+    expect(actions).toContain('min-width: 0;');
+    expect(actions).toContain('white-space: normal;');
+    expect(declarationsIn(mobileQuery, ':is(#screen-my-templates, #screen-drafts) .my-tpl-use .ui-icon')).toContain(
+      'display: none;'
+    );
+  });
+
+  test('the free setup swatches reach the touch target size on phones', () => {
+    const swatch = declarationsIn(mobileQuery, '#screen-free .bg-swatch');
+    expect(swatch).toContain('width: var(--ui-touch-target);');
+    expect(swatch).toContain('height: var(--ui-touch-target);');
+    expect(declarationsIn(narrowQuery, '#screen-free .bg-palette')).toContain('column-gap: 2px;');
+  });
+
+  test('the colora footer keeps the sizing of the wizard footer on phones', () => {
+    const footerButton = declarationsIn(mobileQuery, '#screen-colora .nav-buttons .btn.ui-sticker');
+    expect(footerButton).toContain('min-height: 48px;');
+    expect(footerButton).toContain('padding: 10px 18px;');
+    expect(footerButton).toContain('font-size: 16px;');
+  });
+
+  test('phone landscape compacts the colora header so cards show above the footer', () => {
+    expect(declarationsIn(landscapeQuery, '#screen-colora .step-subtitle')).toContain('display: none;');
+    const filters = declarationsIn(landscapeQuery, '.colora-filters');
+    expect(filters).toContain('flex-wrap: nowrap;');
+    expect(filters).toContain('overflow-x: auto;');
   });
 
   test('gallery.css loads after wizard.css and before mobile.css', () => {

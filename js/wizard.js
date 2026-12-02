@@ -551,7 +551,7 @@ function renderColoraGallery(drawings) {
       <button type="button" class="colora-filter ui-sticker active" data-cat="">Tutti</button>
       ${categories.map(c => `
         <button type="button" class="colora-filter ui-sticker" data-cat="${escapeHtml(c)}">
-          ${COLORA_CATEGORY_ICONS[c] ? UiIcons.svg(COLORA_CATEGORY_ICONS[c]) : ''}<span>${escapeHtml(c)}</span>
+          ${Object.hasOwn(COLORA_CATEGORY_ICONS, c) ? UiIcons.svg(COLORA_CATEGORY_ICONS[c]) : ''}<span>${escapeHtml(c)}</span>
         </button>
       `).join('')}
     </div>

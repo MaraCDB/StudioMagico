@@ -3666,7 +3666,9 @@ window.editor = {
     if (list.length === 0) return;
 
     list.forEach(tpl => {
-      const tipoInfo = this._TIPO_LABELS[tpl.tipo] || { label: tpl.tipo || '?', icon: 'file' };
+      const tipoInfo = Object.hasOwn(this._TIPO_LABELS, tpl.tipo)
+        ? this._TIPO_LABELS[tpl.tipo]
+        : { label: tpl.tipo || '?', icon: 'file' };
       const card = document.createElement('div');
       card.className = 'my-tpl-card ui-slip';
       card.dataset.id = tpl.id;
@@ -3926,8 +3928,9 @@ window.editor = {
     list.forEach(draft => {
       const s = (draft && draft.state) || {};
       const tipo = s.tipo || '?';
-      const tipoInfo = this._TIPO_LABELS[tipo] ||
-        { label: tipo === 'libero' ? 'Misura libera' : tipo, icon: 'ruler' };
+      const tipoInfo = Object.hasOwn(this._TIPO_LABELS, tipo)
+        ? this._TIPO_LABELS[tipo]
+        : { label: tipo === 'libero' ? 'Misura libera' : tipo, icon: 'ruler' };
       const bg = (s.template && s.template.background) || '#FFF8F0';
       const isGradient = typeof bg === 'string' &&
         (bg.indexOf('gradient') !== -1);
