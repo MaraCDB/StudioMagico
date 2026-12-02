@@ -16,6 +16,7 @@ module.exports = [
         DoubleTap: 'readonly',
         UiIcons: 'readonly',
         PedinaTap: 'readonly',
+        MiniSheet: 'readonly',
       },
     },
     rules: {

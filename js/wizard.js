@@ -11,11 +11,11 @@ window.APP_STATE = {
 };
 
 const FORMATS = [
-  { id: 'biglietto',   nome: 'Biglietto',   emoji: '📨' },
-  { id: 'striscione',  nome: 'Striscione',  emoji: '🎉' },
-  { id: 'certificato', nome: 'Certificato', emoji: '🏆' },
-  { id: 'segnalibro',  nome: 'Segnalibro',  emoji: '🔖' },
-  { id: 'invito',      nome: 'Invito',      emoji: '✉️' }
+  { id: 'biglietto',   nome: 'Biglietto' },
+  { id: 'striscione',  nome: 'Striscione' },
+  { id: 'certificato', nome: 'Certificato' },
+  { id: 'segnalibro',  nome: 'Segnalibro' },
+  { id: 'invito',      nome: 'Invito' }
 ];
 
 const cardTapTracker = DoubleTap.createTapTracker();
@@ -74,19 +74,19 @@ function renderStep1() {
   root.innerHTML = `
     <div class="wizard-scroll">
       <h2 class="step-title">Cosa vuoi creare oggi?</h2>
-      <p class="step-subtitle">Scegli il tipo di creazione magica ✨</p>
+      <p class="step-subtitle">Scegli il tipo di creazione magica</p>
       <div class="type-grid">
         ${FORMATS.map(t => `
           <div class="type-card" data-tipo="${t.id}" role="button" tabindex="0">
-            <span class="card-thumb"><span class="type-emoji">${t.emoji}</span></span>
+            <div class="card-thumb">${MiniSheet.render({ format: t.id })}</div>
             <span class="card-label"><span class="type-name">${t.nome}</span></span>
           </div>
         `).join('')}
       </div>
     </div>
     <div class="nav-buttons">
-      <button class="btn btn-secondary" id="btn-home-1" type="button">← Torna al menu</button>
-      <button class="btn btn-primary" id="btn-next-1" disabled>Avanti →</button>
+      <button class="btn btn-secondary ui-sticker" id="btn-home-1" type="button">${UiIcons.svg('arrow-left')}<span>Torna al menu</span></button>
+      <button class="btn btn-primary ui-sticker" id="btn-next-1" disabled><span>Avanti</span>${UiIcons.svg('arrow-right')}</button>
     </div>
   `;
 
@@ -149,29 +149,22 @@ function renderStep1() {
 }
 
 /**
- * Inline custom properties carrying a theme card's sheet background and accent colour.
- * @param {Object} template
- * @returns {string} escaped value for a style attribute
- */
-function getCardStyle(template) {
-  const accent = template.coloreAccento ? `; --card-accent: ${template.coloreAccento}` : '';
-  return escapeHtml(`--card-bg: ${template.background || '#FFF8F0'}${accent}`);
-}
-
-/**
  * Thumbnail and label markup of a theme card, shared by step 2 and the step 3 preview.
  * @param {Object} template
  * @returns {string}
  */
 function renderCardParts(template) {
-  const emoji = template.isUserTemplate ? '⭐' : template.emoji;
   const category = template.isUserTemplate
     ? `<span class="template-category">${escapeHtml(template.categoria || 'Altro')}</span>`
     : '';
+  const miniSheet = MiniSheet.render({
+    format: window.APP_STATE.tipo,
+    svg: template.svg,
+    background: template.background,
+  });
   return `
-    <span class="card-thumb"><span class="template-emoji">${emoji}</span></span>
+    <div class="card-thumb">${miniSheet}</div>
     <span class="card-label">
-      <span class="card-dot" aria-hidden="true"></span>
       <span class="template-name">${escapeHtml(template.nome || 'Senza nome')}</span>
       ${category}
     </span>
@@ -193,8 +186,7 @@ function renderStep2() {
     <div class="template-card"
          data-index="${i}"
          role="button"
-         tabindex="0"
-         style="${getCardStyle(t)}">
+         tabindex="0">
       ${renderCardParts(t)}
     </div>
   `).join('');
@@ -207,10 +199,9 @@ function renderStep2() {
            data-user-id="${escapeHtml(t.id)}"
            data-category="${escapeHtml(t.categoria || 'Altro')}"
            role="button"
-           tabindex="0"
-           style="${getCardStyle(t)}">
-        <span class="template-badge">⭐ Mio</span>
-        <button type="button" class="user-tpl-delete-btn" title="Elimina" aria-label="Elimina template">🗑️</button>
+           tabindex="0">
+        <span class="template-badge">${UiIcons.svg('star')}<span>Mio</span></span>
+        <button type="button" class="user-tpl-delete-btn ui-sticker ui-sticker-icon-only" title="Elimina" aria-label="Elimina modello">${UiIcons.svg('trash')}</button>
         ${renderCardParts(t)}
       </div>
     `;
@@ -219,15 +210,15 @@ function renderStep2() {
   const userCategories = [...new Set(userTemplates.map(t => t.categoria || 'Altro'))];
   const userFilterHtml = userCategories.length >= 2 ? `
     <div class="user-template-filter">
-      <button type="button" class="filter-chip colora-filter active" data-category="">Tutti</button>
+      <button type="button" class="filter-chip ui-sticker active" data-category="">Tutti</button>
       ${userCategories.map(c => `
-        <button type="button" class="filter-chip colora-filter" data-category="${escapeHtml(c)}">${escapeHtml(c)}</button>
+        <button type="button" class="filter-chip ui-sticker" data-category="${escapeHtml(c)}">${escapeHtml(c)}</button>
       `).join('')}
     </div>
   ` : '';
 
   const userBlockHtml = userTemplates.length > 0 ? `
-    <div class="user-tpls-separator">— I tuoi template —</div>
+    <div class="user-tpls-separator">I miei modelli</div>
     ${userFilterHtml}
     <div class="template-grid user-template-grid">
       ${userCardsHtml}
@@ -237,15 +228,15 @@ function renderStep2() {
   root.innerHTML = `
     <div class="wizard-scroll">
       <h2 class="step-title">Scegli un tema</h2>
-      <p class="step-subtitle">Ogni tema ha la sua magia 🎨</p>
+      <p class="step-subtitle">Ogni tema ha la sua magia</p>
       <div class="template-grid">
         ${baseCardsHtml}
       </div>
       ${userBlockHtml}
     </div>
     <div class="nav-buttons">
-      <button class="btn btn-secondary" id="btn-prev-2">← Indietro</button>
-      <button class="btn btn-primary" id="btn-next-2" disabled>Avanti →</button>
+      <button class="btn btn-secondary ui-sticker" id="btn-prev-2" type="button">${UiIcons.svg('arrow-left')}<span>Indietro</span></button>
+      <button class="btn btn-primary ui-sticker" id="btn-next-2" disabled><span>Avanti</span>${UiIcons.svg('arrow-right')}</button>
     </div>
   `;
 
@@ -364,7 +355,7 @@ function renderStep3() {
 
   const chosenTemplate = window.APP_STATE.template;
   const previewHtml = chosenTemplate ? `
-      <div class="template-card sheet-preview" style="${getCardStyle(chosenTemplate)}" aria-hidden="true">
+      <div class="template-card sheet-preview" aria-hidden="true">
         ${renderCardParts(chosenTemplate)}
       </div>` : '';
 

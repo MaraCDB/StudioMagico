@@ -92,6 +92,68 @@
   gap: 18px;
 }
 
+#screen-free .type-card {
+  background: white;
+  border-radius: var(--r-lg);
+  padding: 36px 22px 28px;
+  text-align: center;
+  cursor: pointer;
+  border: 4px solid transparent;
+  box-shadow: var(--sh-sm);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+#screen-free .type-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+  background: radial-gradient(
+    circle at top left,
+    rgba(255, 217, 61, 0.18),
+    transparent 60%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+#screen-free .type-card:hover::after { opacity: 1; }
+
+#screen-free .type-card:hover {
+  transform: translateY(-8px) rotate(-1deg);
+  box-shadow: var(--sh-lg);
+}
+
+#screen-free .type-card.selected {
+  border-color: var(--rosa);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 107, 157, 0.08),
+    rgba(199, 125, 255, 0.08)
+  );
+  transform: translateY(-4px);
+  box-shadow: var(--sh-rosa);
+}
+
+#screen-free .type-emoji {
+  display: block;
+  font-size: 76px;
+  margin-bottom: 14px;
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#screen-free .type-card:hover .type-emoji {
+  transform: scale(1.18) rotate(-6deg);
+}
+
+#screen-free .type-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  display: block;
+}
+
 #free-size-section {
   margin-top: 22px;
   background: white;
@@ -360,189 +422,8 @@
 /* =======================================================
    Wizard
    ======================================================= */
-#wizard {
-  max-width: 1100px;
-  margin: 48px auto 64px;
-  padding: 0 32px;
-}
-
-.wizard-step {
-  display: none;
-  animation: fadeUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.wizard-step.active {
-  display: block;
-}
-
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.step-title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(32px, 4.4vw, 48px);
-  text-align: center;
-  margin: 0 0 10px;
-  letter-spacing: -1px;
-}
-
-.step-subtitle {
-  text-align: center;
-  font-size: 18px;
-  opacity: 0.65;
-  margin: 0 0 40px;
-}
-
-/* ----- Step 1: tipo ----- */
-.type-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 22px;
-}
-
-.type-card,
-.template-card,
 .colora-card {
   touch-action: manipulation;
-}
-
-.type-card {
-  background: white;
-  border-radius: var(--r-lg);
-  padding: 36px 22px 28px;
-  text-align: center;
-  cursor: pointer;
-  border: 4px solid transparent;
-  box-shadow: var(--sh-sm);
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  position: relative;
-  overflow: hidden;
-}
-
-.type-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-lg);
-  background: radial-gradient(
-    circle at top left,
-    rgba(255, 217, 61, 0.18),
-    transparent 60%
-  );
-  opacity: 0;
-  transition: opacity 0.3s;
-  pointer-events: none;
-}
-.type-card:hover::after { opacity: 1; }
-
-.type-card:hover {
-  transform: translateY(-8px) rotate(-1deg);
-  box-shadow: var(--sh-lg);
-}
-
-.type-card.selected {
-  border-color: var(--rosa);
-  background: linear-gradient(
-    135deg,
-    rgba(255, 107, 157, 0.08),
-    rgba(199, 125, 255, 0.08)
-  );
-  transform: translateY(-4px);
-  box-shadow: var(--sh-rosa);
-}
-
-.type-emoji {
-  display: block;
-  font-size: 76px;
-  margin-bottom: 14px;
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.type-card:hover .type-emoji {
-  transform: scale(1.18) rotate(-6deg);
-}
-
-.type-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 24px;
-  display: block;
-}
-
-/* ----- Step 2: tema ----- */
-.template-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 22px;
-}
-
-.template-card {
-  background: var(--card-bg, transparent);
-  border-radius: var(--r-lg);
-  aspect-ratio: 3 / 4;
-  padding: 24px 16px;
-  cursor: pointer;
-  border: 5px solid white;
-  box-shadow: var(--sh-md);
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  color: white;
-  position: relative;
-  overflow: hidden;
-}
-
-.template-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      circle at 80% 10%,
-      rgba(255, 255, 255, 0.35),
-      transparent 50%
-    );
-  pointer-events: none;
-}
-
-.template-card:hover {
-  transform: translateY(-6px) scale(1.03) rotate(1deg);
-  box-shadow: var(--sh-lg);
-}
-
-.template-card.selected {
-  border-color: var(--giallo);
-  box-shadow: 0 0 0 5px var(--dark), var(--sh-lg);
-  transform: translateY(-4px) scale(1.02);
-}
-
-.template-emoji {
-  font-size: 68px;
-  margin-bottom: 10px;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18));
-  z-index: 1;
-}
-
-.template-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-  z-index: 1;
-}
-
-.card-thumb,
-.card-label {
-  display: contents;
-}
-
-.card-dot,
-.sheet-preview {
-  display: none;
 }
 
 /* ----- Step 3: testi ----- */
@@ -1565,168 +1446,6 @@
 }
 
 /* =======================================================
-   Wizard step 2 — separatore e card template utente
-   ======================================================= */
-.user-tpls-separator {
-  text-align: center;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 16px;
-  color: var(--dark);
-  opacity: 0.55;
-  letter-spacing: 0.5px;
-  margin: 40px 0 22px;
-  position: relative;
-}
-
-.user-tpls-separator::before,
-.user-tpls-separator::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 60px;
-  height: 2px;
-  background: var(--dark);
-  opacity: 0.18;
-  border-radius: 2px;
-}
-
-.user-tpls-separator::before { right: calc(50% + 90px); }
-.user-tpls-separator::after  { left:  calc(50% + 90px); }
-
-.user-template-card {
-  position: relative;
-  background: var(--crema) !important;
-  color: var(--dark);
-}
-
-.user-template-card .template-emoji,
-.user-template-card .template-name {
-  color: var(--dark);
-  text-shadow: none;
-}
-
-.template-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  background: linear-gradient(135deg, var(--giallo), var(--arancio));
-  color: var(--dark);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  letter-spacing: 0.3px;
-  box-shadow: 0 3px 10px rgba(255, 154, 60, 0.4);
-  border: 2px solid white;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.user-tpl-delete-btn {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: white;
-  border: 2px solid var(--crema);
-  font-size: 14px;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-  z-index: 2;
-}
-
-.user-tpl-delete-btn:hover {
-  background: #FF3B5C;
-  border-color: white;
-  transform: scale(1.12) rotate(-8deg);
-  box-shadow: 0 4px 12px rgba(255, 59, 92, 0.45);
-}
-
-.template-category {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: white;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 11px;
-  color: var(--dark);
-  opacity: 0.75;
-  border: 2px solid var(--crema);
-}
-
-/* conferma inline sulla card (eliminazione) */
-.card-confirm {
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: var(--r-lg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 18px;
-  z-index: 5;
-  animation: fadeIn 0.18s ease-out;
-}
-
-.card-confirm-msg {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 18px;
-  color: var(--dark);
-  text-align: center;
-}
-
-.card-confirm-actions {
-  display: flex;
-  gap: 10px;
-}
-
-.card-confirm-no,
-.card-confirm-yes {
-  padding: 10px 18px;
-  border-radius: var(--r-pill);
-  border: none;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.card-confirm-no {
-  background: var(--crema);
-  color: var(--dark);
-}
-
-.card-confirm-no:hover {
-  background: white;
-  transform: translateY(-2px);
-}
-
-.card-confirm-yes {
-  background: linear-gradient(135deg, #FF3B5C, var(--rosa));
-  color: white;
-  box-shadow: 0 4px 14px rgba(255, 59, 92, 0.35);
-}
-
-.card-confirm-yes:hover {
-  transform: translateY(-2px) scale(1.03);
-  box-shadow: 0 8px 22px rgba(255, 59, 92, 0.45);
-}
-
-/* =======================================================
    Card bozze (riusa lo stile .my-tpl-card + dettagli)
    ======================================================= */
 .draft-counts {
@@ -1918,7 +1637,6 @@ body.mode-my-tpls .step-bar {
    Responsive
    ======================================================= */
 @media (max-width: 760px) {
-  #wizard { padding: 0 18px; margin-top: 28px; }
   .form-container { padding: 26px; }
 
   #screen-free {
@@ -1947,13 +1665,6 @@ body.mode-my-tpls .step-bar {
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 16px;
   }
-
-  /* separatore template utente */
-  .user-tpls-separator { margin: 28px 0 16px; font-size: 14px; }
-  .user-tpls-separator::before,
-  .user-tpls-separator::after { width: 30px; }
-  .user-tpls-separator::before { right: calc(50% + 75px); }
-  .user-tpls-separator::after  { left:  calc(50% + 75px); }
 }
 
 /* ===== Sezione COLORA — galleria, upload, step-bar 2 step ===== */
@@ -1992,20 +1703,6 @@ body.mode-my-tpls .step-bar {
   background: linear-gradient(135deg, #FF6B9D, #C77DFF);
   border-color: transparent;
   color: #FFF;
-}
-
-.user-template-filter {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: 8px;
-  margin: 0 0 18px;
-}
-.user-template-filter .filter-chip {
-  flex: 0 0 auto;
-}
-#wizard .user-template-card[hidden] {
-  display: none;
 }
 
 .colora-grid {

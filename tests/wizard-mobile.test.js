@@ -17,10 +17,8 @@ describe('wizard mobile structure', () => {
     const cards = [...document.querySelectorAll('#step2 .template-card')];
     expect(cards.length).toBe(window.TEMPLATES.biglietto.length);
     cards.forEach((card, index) => {
-      expect(card.querySelector('.card-thumb')).not.toBeNull();
-      const label = card.querySelector('.card-label');
-      expect(label).not.toBeNull();
-      expect(label.querySelector('.template-name').textContent).toBe(window.TEMPLATES.biglietto[index].nome);
+      expect(card.querySelector('.mini-sheet')).not.toBeNull();
+      expect(card.querySelector('.template-name').textContent).toBe(window.TEMPLATES.biglietto[index].nome);
     });
   });
 
@@ -29,16 +27,15 @@ describe('wizard mobile structure', () => {
     const cards = [...document.querySelectorAll('#step1 .type-card')];
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
-      expect(card.querySelector('.card-thumb .type-emoji')).not.toBeNull();
-      expect(card.querySelector('.card-label .type-name').textContent.trim()).not.toBe('');
+      expect(card.querySelector('.mini-sheet')).not.toBeNull();
+      expect(card.querySelector('.type-name').textContent.trim()).not.toBe('');
     });
   });
 
-  test('theme card carries the sheet background as a custom property', () => {
+  test('theme card miniature carries the sheet background', () => {
     const { document, window } = openStep(2);
-    const card = document.querySelector('#step2 .template-card');
-    expect(card.getAttribute('style')).toContain('--card-bg');
-    expect(card.getAttribute('style')).toContain(window.TEMPLATES.biglietto[0].coloreAccento);
+    const sheet = document.querySelector('#step2 .template-card .mini-sheet');
+    expect(sheet.getAttribute('style')).toContain(window.TEMPLATES.biglietto[0].background);
   });
 
   test('step 3 inputs keep 16px', () => {

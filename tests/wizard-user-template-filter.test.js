@@ -1,4 +1,5 @@
 const { loadApp } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 
 const mobileViewport = { width: 390, height: 844 };
 
@@ -85,11 +86,7 @@ describe('step 2 category filter for user templates', () => {
 });
 
 describe('filtered user template cards stylesheet', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const css = fs
-    .readFileSync(path.join(__dirname, '..', 'css', 'style.css'), 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readCss('wizard');
 
   test('a hidden user template card is not displayed on phone or desktop', () => {
     const rule = /#wizard \.user-template-card\[hidden\]\s*\{([^{}]*)\}/.exec(css);

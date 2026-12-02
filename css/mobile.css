@@ -606,12 +606,6 @@
     white-space: nowrap;
   }
 
-  #wizard {
-    max-width: none;
-    margin: 16px auto 0;
-    padding: 0 16px;
-  }
-
   #screen-colora {
     padding: 16px 16px 0;
   }
@@ -636,111 +630,10 @@
     margin-bottom: 18px;
   }
 
-  #wizard :is(.type-grid, .template-grid),
   #screen-colora .colora-grid,
   :is(#screen-my-templates, #screen-drafts) .my-tpls-grid {
     grid-template-columns: repeat(var(--card-columns), minmax(0, 1fr));
     gap: 14px;
-  }
-
-  #wizard :is(.type-card, .template-card) {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    aspect-ratio: auto;
-    padding: 0;
-    border: 3px solid var(--surface);
-    border-radius: var(--r-md);
-    background: var(--surface) !important;
-    color: var(--ink);
-    text-align: left;
-    box-shadow: var(--shadow-sm);
-    transform: none;
-  }
-
-  #wizard :is(.type-card, .template-card)::before,
-  #wizard :is(.type-card, .template-card)::after {
-    display: none;
-  }
-
-  #wizard :is(.type-card, .template-card):hover,
-  #wizard :is(.type-card, .template-card).selected {
-    transform: none;
-  }
-
-  #wizard :is(.type-card, .template-card).selected {
-    border-color: var(--magic-pink);
-    box-shadow: var(--shadow-pop);
-  }
-
-  #wizard .card-thumb {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 4 / 3;
-    background: var(--card-bg, var(--surface-tint));
-  }
-
-  #wizard .card-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 56px;
-    padding: 8px 12px;
-    background: var(--surface);
-  }
-
-  #wizard .type-card .card-label {
-    justify-content: center;
-  }
-
-  #wizard .card-dot {
-    display: block;
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--card-accent, var(--magic-pink));
-  }
-
-  #wizard :is(.type-name, .template-name) {
-    flex: 1;
-    min-width: 0;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    font-size: 15px;
-    line-height: 1.2;
-    color: var(--ink);
-    text-shadow: none;
-  }
-
-  #wizard .type-name {
-    font-size: 17px;
-    text-align: center;
-  }
-
-  #wizard :is(.type-emoji, .template-emoji) {
-    margin: 0;
-    font-size: 48px;
-    transform: none;
-  }
-
-  #wizard .template-category {
-    display: none;
-  }
-
-  #wizard .template-badge {
-    top: 6px;
-    right: 6px;
-  }
-
-  #wizard .user-tpl-delete-btn {
-    top: 6px;
-    left: 6px;
-    width: 44px;
-    height: 44px;
   }
 
   #wizard .sheet-preview {

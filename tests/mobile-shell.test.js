@@ -455,13 +455,13 @@ describe('mobile shell', () => {
   describe('mode chip', () => {
     test('mode chip shows the format', () => {
       const { document } = openEditor('biglietto');
-      expect(document.getElementById('editor-mode-chip').textContent).toBe('📨 Biglietto');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('Biglietto');
     });
 
     test('free mode with a fixed format shows Crea libero', () => {
       const { window, document } = openEditor();
       window.editor.initFree('biglietto', '#FFF8F0');
-      expect(document.getElementById('editor-mode-chip').textContent).toBe('✏️ Crea libero');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('Crea libero');
     });
 
     test('wizard piece after a free piece shows the format name', () => {
@@ -469,14 +469,14 @@ describe('mobile shell', () => {
       window.editor.initFree('biglietto', '#FFF8F0');
       window.wizard.restartWizard();
       startEditor(window, 'biglietto');
-      expect(document.getElementById('editor-mode-chip').textContent).toBe('📨 Biglietto');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('Biglietto');
     });
 
     test.each([
-      ['colora', '🎨 Colora'],
-      ['libero', '✏️ Crea libero'],
-      ['invito', '✉️ Invito'],
-      ['striscione', '🎉 Striscione'],
+      ['colora', 'Colora'],
+      ['libero', 'Crea libero'],
+      ['invito', 'Invito'],
+      ['striscione', 'Striscione'],
     ])('setModeChip(%s)', (tipo, label) => {
       const { window, document } = openEditor();
       window.MobileShell.setModeChip(tipo);
@@ -491,7 +491,7 @@ describe('mobile shell', () => {
 
     test('editor init in colora sets the chip', () => {
       const { document } = openEditor('colora');
-      expect(document.getElementById('editor-mode-chip').textContent).toBe('🎨 Colora');
+      expect(document.getElementById('editor-mode-chip').textContent).toBe('Colora');
     });
   });
 

@@ -18,8 +18,8 @@
   const openSheetSelector = '#toolbar > [id^="panel-"], #tape-popup';
   const stripSelector = '.sticker-grid, .color-palette, .color-grid, .bg-palette, .tape-preview-grid, .shape-grid, .font-grid';
   const freeModeLabels = {
-    colora: '🎨 Colora',
-    libero: '✏️ Crea libero',
+    colora: 'Colora',
+    libero: 'Crea libero',
   };
 
   function findActionWrap(className) {
@@ -112,7 +112,7 @@
     if (freeModeLabels[cardType]) return freeModeLabels[cardType];
     const formats = (root.wizard && root.wizard.FORMATS) || [];
     const format = formats.find((candidate) => candidate.id === cardType);
-    return format ? `${format.emoji} ${format.nome}` : '';
+    return format ? format.nome : '';
   }
 
   function wireMoreMenu() {
