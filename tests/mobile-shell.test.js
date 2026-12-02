@@ -278,6 +278,7 @@ describe('mobile shell', () => {
       expect(panel.querySelectorAll('.sheet-handle')).toHaveLength(1);
       expect(panel.querySelectorAll('.sheet-close')).toHaveLength(1);
       expect(panel.querySelector('.sheet-close').getAttribute('aria-label')).toBe('Chiudi');
+      expect(panel.querySelector('.sheet-close svg.ui-icon-x')).not.toBeNull();
     });
 
     test('every tool panel is decorated after the editor starts', () => {
@@ -509,14 +510,14 @@ describe('mobile shell', () => {
       await flush();
       expect(document.body.classList.contains('pseudo-fullscreen')).toBe(true);
       expect(document.body.classList.contains('rotate-hint-visible')).toBe(true);
-      expect(button.textContent).toBe('⤡');
+      expect(button.querySelector('svg.ui-icon-corners-in')).not.toBeNull();
       expect(button.getAttribute('aria-label')).toBe('Esci da schermo intero');
       document.getElementById('rotate-hint-dismiss').click();
       expect(document.body.classList.contains('rotate-hint-visible')).toBe(false);
       button.click();
       await flush();
       expect(document.body.classList.contains('fullscreen-active')).toBe(false);
-      expect(button.textContent).toBe('⛶');
+      expect(button.querySelector('svg.ui-icon-corners-out')).not.toBeNull();
       expect(button.getAttribute('aria-label')).toBe('Schermo intero');
     });
 

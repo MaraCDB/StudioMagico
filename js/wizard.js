@@ -733,12 +733,13 @@ function updateStepBar(n) {
   bar.innerHTML = config.map((s, i) => {
     const isLast = i === config.length - 1;
     const stepNum = i + 1;
-    const cls = stepNum < n ? 'step completed'
-              : stepNum === n ? 'step active'
-              : 'step';
+    const state = stepNum < n ? ' completed'
+                : stepNum === n ? ' active'
+                : '';
+    const marker = stepNum < n ? window.UiIcons.svg('check-fat') : stepNum;
     return `
-      <div class="${cls}" data-step="${stepNum}">
-        <span class="step-num">${stepNum}</span>
+      <div class="step ui-sticker${state}" data-step="${stepNum}">
+        <span class="step-num">${marker}</span>
         <span class="step-label">${s.label}</span>
       </div>
       ${isLast ? '' : '<span class="step-line" aria-hidden="true"></span>'}

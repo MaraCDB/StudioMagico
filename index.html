@@ -18,32 +18,30 @@
 </head>
 <body>
   <header class="app-header">
-    <div class="logo" id="header-logo" role="button" tabindex="0"
+    <div class="logo ui-sticker" id="header-logo" role="button" tabindex="0"
          title="Torna al menu" aria-label="Torna al menu">
-      <span class="logo-icon" aria-hidden="true">✨</span>
-      <span class="logo-text">Studio Magico</span>
-      <span class="logo-icon logo-icon-right" aria-hidden="true">🎨</span>
+      <img src="assets/ui/logo.png" alt="Studio Magico" />
     </div>
     <div id="editor-bar" class="editor-bar">
       <span id="editor-mode-chip" class="editor-mode-chip"></span>
       <span class="editor-bar-spacer" aria-hidden="true"></span>
       <div id="editor-bar-actions" class="editor-bar-actions"></div>
-      <button type="button" id="btn-fullscreen" class="icon-button" aria-label="Schermo intero" hidden>⛶</button>
+      <button type="button" id="btn-fullscreen" class="icon-button" aria-label="Schermo intero" hidden><span data-icon="corners-out" aria-hidden="true"></span></button>
       <button type="button" id="btn-more" class="icon-button" aria-label="Altre azioni"
               aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">⋯</button>
     </div>
     <nav class="step-bar" aria-label="Avanzamento">
-      <div class="step active" data-step="1">
+      <div class="step ui-sticker active" data-step="1">
         <span class="step-num">1</span>
         <span class="step-label">Tipo</span>
       </div>
       <span class="step-line" aria-hidden="true"></span>
-      <div class="step" data-step="2">
+      <div class="step ui-sticker" data-step="2">
         <span class="step-num">2</span>
         <span class="step-label">Tema</span>
       </div>
       <span class="step-line" aria-hidden="true"></span>
-      <div class="step" data-step="3">
+      <div class="step ui-sticker" data-step="3">
         <span class="step-num">3</span>
         <span class="step-label">Testi</span>
       </div>
@@ -242,10 +240,10 @@
     <div id="modal-save-template-overlay" class="modal-overlay" hidden></div>
     <div id="modal-save-template" class="modal" role="dialog" aria-modal="true"
          aria-labelledby="modal-save-template-title" hidden>
-      <h2 id="modal-save-template-title" class="modal-title">⭐ Salva come template</h2>
+      <h2 id="modal-save-template-title" class="modal-title">Salva come modello</h2>
 
       <div class="modal-section">
-        <label class="modal-label" for="tpl-name">Nome del template</label>
+        <label class="modal-label" for="tpl-name">Nome del modello</label>
         <input type="text" id="tpl-name" class="modal-input"
                placeholder="Es: Compleanno di Luca" maxlength="60" />
       </div>
@@ -256,35 +254,35 @@
           <label class="modal-radio">
             <input type="radio" name="tpl-tipo" value="biglietto" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">📨</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="envelope-simple"></span>
               <span class="modal-radio-text">Biglietto</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-tipo" value="striscione" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🎉</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="flag-banner"></span>
               <span class="modal-radio-text">Striscione</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-tipo" value="certificato" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🏆</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="certificate"></span>
               <span class="modal-radio-text">Certificato</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-tipo" value="segnalibro" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🔖</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="bookmark-simple"></span>
               <span class="modal-radio-text">Segnalibro</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-tipo" value="invito" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">✉️</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="envelope-open"></span>
               <span class="modal-radio-text">Invito</span>
             </span>
           </label>
@@ -297,42 +295,42 @@
           <label class="modal-radio">
             <input type="radio" name="tpl-categoria" value="Compleanno" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🎂</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="cake"></span>
               <span class="modal-radio-text">Compleanno</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-categoria" value="Natale" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🎄</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="tree-evergreen"></span>
               <span class="modal-radio-text">Natale</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-categoria" value="Animali" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🐾</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="paw-print"></span>
               <span class="modal-radio-text">Animali</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-categoria" value="Spazio" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🚀</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="rocket"></span>
               <span class="modal-radio-text">Spazio</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-categoria" value="Unicorno" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">🦄</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="horse"></span>
               <span class="modal-radio-text">Unicorno</span>
             </span>
           </label>
           <label class="modal-radio">
             <input type="radio" name="tpl-categoria" value="Altro" />
             <span class="modal-radio-box">
-              <span class="modal-radio-emoji" aria-hidden="true">✨</span>
+              <span class="modal-radio-emoji" aria-hidden="true" data-icon="sparkle"></span>
               <span class="modal-radio-text">Altro</span>
             </span>
           </label>
@@ -346,14 +344,14 @@
 
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="tpl-cancel">Annulla</button>
-        <button type="button" class="btn btn-primary"   id="tpl-save">Salva ⭐</button>
+        <button type="button" class="btn btn-primary"   id="tpl-save">Salva</button>
       </div>
     </div>
 
     <div id="modal-save-draft-overlay" class="modal-overlay" hidden></div>
     <div id="modal-save-draft" class="modal modal-small" role="dialog" aria-modal="true"
          aria-labelledby="modal-save-draft-title" hidden>
-      <h2 id="modal-save-draft-title" class="modal-title">💾 Salva bozza</h2>
+      <h2 id="modal-save-draft-title" class="modal-title">Salva bozza</h2>
       <p class="modal-hint">
         Salva il lavoro in corso per riprenderlo dal menu "Riprendi bozza".
       </p>
@@ -364,7 +362,7 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="draft-cancel">Annulla</button>
-        <button type="button" class="btn btn-primary"   id="draft-save">Salva 💾</button>
+        <button type="button" class="btn btn-primary"   id="draft-save">Salva</button>
       </div>
     </div>
   </main>

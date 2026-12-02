@@ -3435,7 +3435,7 @@ window.editor = {
         const cat  = (modal.querySelector('input[name="tpl-categoria"]:checked') || {}).value;
         if (!nome) {
           if (nameInput) nameInput.focus();
-          this._showToast('Scegli un nome per il template');
+          this._showToast('Scegli un nome per il modello');
           return;
         }
         if (!tipo) {
@@ -3578,10 +3578,10 @@ window.editor = {
     const ok = (typeof window.saveUserTemplate === 'function') &&
                window.saveUserTemplate(tpl);
     if (ok) {
-      this._showToast('✅ Template salvato!');
+      this._showToast('Modello salvato!', undefined, 'check-circle');
       this._refreshMyTemplatesMenuButton();
     } else {
-      this._showToast('❌ Salvataggio fallito');
+      this._showToast('Salvataggio fallito', undefined, 'x-circle');
     }
     return ok;
   },
@@ -3590,11 +3590,18 @@ window.editor = {
      TOAST — notifica temporanea bottom-center
      ===================================================== */
 
-  _showToast(message, duration) {
+  /**
+   * Shows a temporary toast at the bottom center.
+   * @param {string} message Toast text.
+   * @param {number} [duration] Milliseconds before it fades, 2400 by default.
+   * @param {string} [iconName] UiIcons name rendered before the text.
+   */
+  _showToast(message, duration, iconName) {
     document.querySelectorAll('.toast').forEach(t => t.remove());
     const toast = document.createElement('div');
     toast.className = 'toast';
-    toast.textContent = message;
+    if (iconName) toast.innerHTML = window.UiIcons.svg(iconName);
+    toast.appendChild(document.createTextNode(message));
     document.body.appendChild(toast);
     // forza un reflow per far partire l'animazione
     toast.offsetHeight;
@@ -3691,7 +3698,7 @@ window.editor = {
           'Annulla',
           () => {
             if (window.deleteUserTemplate && window.deleteUserTemplate(tpl.id)) {
-              this._showToast('🗑️ Template eliminato');
+              this._showToast('Modello eliminato', undefined, 'trash');
               this._renderMyTemplatesGrid();
               this._refreshMyTemplatesMenuButton();
             }
@@ -3830,7 +3837,7 @@ window.editor = {
     if (!nome) return false;
     const state = window.APP_STATE;
     if (!state || !state.tipo || !state.template) {
-      this._showToast('❌ Nulla da salvare');
+      this._showToast('Nulla da salvare', undefined, 'x-circle');
       return false;
     }
 
@@ -3854,10 +3861,10 @@ window.editor = {
 
     const ok = (typeof window.saveDraft === 'function') && window.saveDraft(draft);
     if (ok) {
-      this._showToast('💾 Bozza salvata!');
+      this._showToast('Bozza salvata!', undefined, 'floppy-disk');
       this._refreshDraftsMenuButton();
     } else {
-      this._showToast('❌ Salvataggio fallito');
+      this._showToast('Salvataggio fallito', undefined, 'x-circle');
     }
     return ok;
   },
@@ -3965,7 +3972,7 @@ window.editor = {
           'Annulla',
           () => {
             if (window.deleteDraft && window.deleteDraft(draft.id)) {
-              this._showToast('🗑️ Bozza eliminata');
+              this._showToast('Bozza eliminata', undefined, 'trash');
               this._renderDraftsGrid();
               this._refreshDraftsMenuButton();
             }
@@ -4003,7 +4010,7 @@ window.editor = {
     if (editorEl)     editorEl.hidden     = false;
 
     this.init();
-    this._showToast('▶️ Bozza ripresa');
+    this._showToast('Bozza ripresa', undefined, 'play');
   },
 
   /**
@@ -4040,7 +4047,7 @@ window.editor = {
    */
   async exportPNG() {
     if (typeof window.html2canvas !== 'function') {
-      this._showToast('❌ Libreria di esportazione non disponibile');
+      this._showToast('Libreria di esportazione non disponibile', undefined, 'x-circle');
       return;
     }
     const canvas = document.getElementById('card-canvas');
@@ -4054,7 +4061,7 @@ window.editor = {
       btn.click(); // chiude il pannello
     });
 
-    this._showToast('⏳ Sto generando l\'immagine...');
+    this._showToast('Sto generando l\'immagine...', undefined, 'hourglass');
 
     try {
       const out = await window.SheetStage.withNeutralTransform(() => window.html2canvas(canvas, {
@@ -4074,10 +4081,10 @@ window.editor = {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      this._showToast('🖼️ Immagine scaricata!');
+      this._showToast('Immagine scaricata!', undefined, 'image');
     } catch (e) {
       console.error('exportPNG fallito:', e);
-      this._showToast('❌ Esportazione fallita');
+      this._showToast('Esportazione fallita', undefined, 'x-circle');
     } finally {
       document.body.classList.remove('exporting-png');
     }
@@ -4103,6 +4110,7 @@ window.editor = {
    ===================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   if (!window.editor) return;
+  window.UiIcons.hydrate(document);
   window.editor._setupMenuScreen();
   window.editor._setupFreeScreen();
   window.editor._setupRestartToMenu();

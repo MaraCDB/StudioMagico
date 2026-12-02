@@ -125,9 +125,7 @@
     background: var(--surface);
   }
 
-  body[class*="mode-editor-"] .step-bar,
-  body[class*="mode-editor-"] .logo-text,
-  body[class*="mode-editor-"] .logo-icon-right {
+  body[class*="mode-editor-"] .step-bar {
     display: none;
   }
 
@@ -136,16 +134,14 @@
     width: 44px;
     height: 44px;
     margin: 0;
-    padding: 7px;
+    padding: 3px;
     justify-content: center;
-    border-radius: 17px;
-    background: var(--grad-magic);
-    background-clip: content-box;
+    border-radius: var(--ui-radius-md);
   }
 
-  body[class*="mode-editor-"] .logo-icon {
-    font-size: 16px;
-    animation: none;
+  body[class*="mode-editor-"] .logo img {
+    width: 32px;
+    height: 32px;
   }
 
   body[class*="mode-editor-"] .editor-bar {
@@ -572,22 +568,30 @@
     display: none;
   }
 
-  .step {
+  .step,
+  .step:hover,
+  .step.active,
+  .step.active:hover {
     position: relative;
     flex: 1;
     height: 8px;
+    min-height: 0;
+    min-width: 0;
     padding: 0;
     opacity: 1;
-    background: rgba(46, 42, 59, 0.14);
+    background: var(--ui-rim);
+    border: 0;
+    box-shadow: none;
+    transform: none;
   }
 
-  .step.active {
-    background: var(--grad-magic);
-    box-shadow: none;
+  .step.active,
+  .step.active:hover {
+    background: var(--ui-purple);
   }
 
   .step.completed {
-    background: var(--magic-mint);
+    background: var(--ui-mint);
   }
 
   .step-num,

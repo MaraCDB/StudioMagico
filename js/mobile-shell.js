@@ -183,7 +183,7 @@
     closeButton.type = 'button';
     closeButton.className = 'sheet-close';
     closeButton.setAttribute('aria-label', 'Chiudi');
-    closeButton.textContent = '✕';
+    closeButton.innerHTML = root.UiIcons.svg('x');
     closeButton.addEventListener('click', (event) => {
       event.stopPropagation();
       onClose();
@@ -228,7 +228,7 @@
     button.addEventListener('click', () => controller.toggle());
     if (dismissButton) dismissButton.addEventListener('click', () => controller.dismissRotateHint());
     controller.onChange((state) => {
-      button.textContent = state.active ? '⤡' : '⛶';
+      button.innerHTML = root.UiIcons.svg(state.active ? 'corners-in' : 'corners-out');
       button.setAttribute('aria-label', state.active ? 'Esci da schermo intero' : 'Schermo intero');
       if (root.SheetStage) root.SheetStage.refitKeepingZoom();
     });

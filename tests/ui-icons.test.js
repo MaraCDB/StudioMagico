@@ -8,6 +8,7 @@ const REQUIRED = [
   'paint-bucket', 'eraser', 'check-circle', 'x-circle', 'play', 'hourglass', 'paw-print',
   'pizza', 'heart', 'sparkle', 'confetti', 'globe', 'cake', 'tree-evergreen', 'rocket', 'horse',
   'tree', 'car', 'magic-wand', 'file', 'ruler', 'upload-simple', 'palette', 'gradient',
+  'envelope-simple', 'envelope-open', 'flag-banner', 'certificate', 'bookmark-simple',
 ];
 
 describe('UiIcons', () => {
