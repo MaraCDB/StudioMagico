@@ -1040,3 +1040,17 @@ body[class*="mode-editor-"] .editor-bar {
     animation: none;
   }
 }
+
+#zone-text-panel.ui-slip {
+  overflow: visible;
+}
+
+#zone-text-panel .modal-body {
+  padding-top: 14px;
+}
+
+#zone-text-panel textarea.modal-input {
+  resize: vertical;
+  min-height: 84px;
+  font-family: var(--ui-font-text);
+}

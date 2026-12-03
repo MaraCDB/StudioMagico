@@ -672,3 +672,35 @@
   background: #D32F2F;
   transform: scale(1.1);
 }
+
+.empty-zone {
+  position: absolute;
+  z-index: 90;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px;
+  color: var(--ui-ink-soft);
+  font-family: var(--ui-font-title);
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+  background: rgba(255, 253, 248, 0.45);
+  border: 3px dashed var(--ui-purple);
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.empty-zone:hover {
+  background: rgba(255, 253, 248, 0.7);
+}
+
+.empty-zone:focus-visible {
+  outline: 3px solid var(--ui-purple);
+  outline-offset: 3px;
+}

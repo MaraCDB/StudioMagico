@@ -298,6 +298,9 @@ window.editor = {
     if (!Array.isArray(state.badges)) {
       state.badges = [];
     }
+    if (!Array.isArray(state.filledZoneFields)) {
+      state.filledZoneFields = [];
+    }
     state.selectedBadgeId = null;
 
     if (!Array.isArray(state.letterings)) {
@@ -510,7 +513,7 @@ window.editor = {
     if (!canvas) return;
     // rimuove solo i testi del wizard, preservando sticker, testi liberi,
     // tape, SVG template, forme colorabili e #brush-canvas
-    canvas.querySelectorAll('.canvas-text').forEach(el => el.remove());
+    canvas.querySelectorAll('.canvas-text, .empty-zone').forEach(el => el.remove());
 
     // se è presente un SVG template con zone data-text-zone, posiziona
     // i testi dentro le rispettive zone; altrimenti fallback a TEXT_LAYOUTS
@@ -593,6 +596,8 @@ window.editor = {
 
     // svuota i campi testo del wizard così che renderTexts() (chiamato
     // da renderAll) non li ridipinga, e marca lo stato come materializzato
+    const filledFields = Object.keys(state.testi || {}).filter(field => String(state.testi[field]).trim());
+    state.filledZoneFields = [...new Set([...(state.filledZoneFields || []), ...filledFields])];
     state.testi = {};
     state.wizardTextsMaterialized = true;
   },
@@ -666,7 +671,12 @@ window.editor = {
           style: this._textStyleForSvgZone(layoutEntry)
         };
       }).filter(Boolean);
-      if (items.length === 0) return;
+      if (items.length === 0) {
+        if (this._isEmptyKitZone(fields)) {
+          this._appendEmptyZone(canvas, fields, { x: x / vbW, y: y / vbH, width: w / vbW, height: h / vbH });
+        }
+        return;
+      }
 
       // distribuisce verticalmente i campi nella zona
       const slotH = h / items.length;
@@ -692,6 +702,123 @@ window.editor = {
         canvas.appendChild(el);
       });
     });
+  },
+
+  _isEmptyKitZone(fields) {
+    const state = window.APP_STATE;
+    if (!state.template || !state.template.kitId) return false;
+    const filledFields = state.filledZoneFields || [];
+    return !fields.some(field => filledFields.includes(field));
+  },
+
+  _zoneFieldDefinitions(fields) {
+    const definitions = (window.wizard && window.wizard.CAMPI_PER_TIPO[window.APP_STATE.tipo]) || [];
+    return definitions.filter(definition => fields.includes(definition.id));
+  },
+
+  _appendEmptyZone(canvas, fields, box) {
+    const labels = this._zoneFieldDefinitions(fields).map(definition => definition.label);
+    const zone = document.createElement('div');
+    zone.className = 'empty-zone';
+    zone.setAttribute('role', 'button');
+    zone.tabIndex = 0;
+    zone.setAttribute('aria-label', labels.join(', '));
+    zone.style.left = box.x * 100 + '%';
+    zone.style.top = box.y * 100 + '%';
+    zone.style.width = box.width * 100 + '%';
+    zone.style.height = box.height * 100 + '%';
+    labels.forEach(label => {
+      const line = document.createElement('span');
+      line.textContent = label;
+      zone.appendChild(line);
+    });
+    zone.addEventListener('click', () => this._openZonePanel(fields));
+    zone.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      this._openZonePanel(fields);
+    });
+    canvas.appendChild(zone);
+  },
+
+  _openZonePanel(fields) {
+    const panel = document.getElementById('zone-text-panel');
+    const overlay = document.getElementById('zone-text-overlay');
+    const container = document.getElementById('zone-text-fields');
+    if (!panel || !container) return;
+    this._wireZoneTextPanel();
+    container.replaceChildren();
+    this._zoneFieldDefinitions(fields).forEach(definition => {
+      const section = document.createElement('div');
+      section.className = 'modal-section';
+      const label = document.createElement('label');
+      label.className = 'modal-label';
+      label.htmlFor = 'zone-field-' + definition.id;
+      label.textContent = definition.label;
+      const input = document.createElement(definition.type === 'textarea' ? 'textarea' : 'input');
+      if (definition.type === 'textarea') input.rows = 3;
+      else input.type = 'text';
+      input.id = label.htmlFor;
+      input.className = 'modal-input';
+      input.dataset.field = definition.id;
+      input.placeholder = definition.placeholder || '';
+      section.append(label, input);
+      container.appendChild(section);
+    });
+    if (overlay) overlay.hidden = false;
+    panel.hidden = false;
+    document.body.classList.add('modal-open');
+    const firstInput = container.querySelector('.modal-input');
+    if (firstInput) firstInput.focus();
+  },
+
+  _closeZonePanel() {
+    const panel = document.getElementById('zone-text-panel');
+    const overlay = document.getElementById('zone-text-overlay');
+    if (!panel || panel.hidden) return;
+    panel.hidden = true;
+    if (overlay) overlay.hidden = true;
+    document.body.classList.remove('modal-open');
+  },
+
+  _wireZoneTextPanel() {
+    if (this._zonePanelWired) return;
+    const panel = document.getElementById('zone-text-panel');
+    if (!panel) return;
+    this._zonePanelWired = true;
+    document.getElementById('zone-text-cancel').addEventListener('click', () => this._closeZonePanel());
+    document.getElementById('zone-text-overlay').addEventListener('click', () => this._closeZonePanel());
+    document.getElementById('zone-text-done').addEventListener('click', () => {
+      const values = {};
+      panel.querySelectorAll('[data-field]').forEach(input => {
+        values[input.dataset.field] = input.value;
+      });
+      this._applyZoneTexts(values);
+      this._closeZonePanel();
+    });
+    panel.addEventListener('keydown', event => {
+      if (event.key === 'Escape') this._closeZonePanel();
+      else if (event.key === 'Enter' && event.target.tagName === 'INPUT') {
+        event.preventDefault();
+        document.getElementById('zone-text-done').click();
+      }
+    });
+  },
+
+  _applyZoneTexts(values) {
+    const state = window.APP_STATE;
+    const filledEntries = Object.entries(values).filter(([, value]) => String(value).trim());
+    if (filledEntries.length === 0) return false;
+    this.saveSnapshot();
+    if (!state.testi) state.testi = {};
+    filledEntries.forEach(([field, value]) => {
+      state.testi[field] = value;
+    });
+    delete state.wizardTextsMaterialized;
+    this.renderTexts();
+    this._materializeWizardTexts();
+    this.renderAll();
+    return true;
   },
 
   /**
@@ -2864,6 +2991,7 @@ window.editor = {
    * sticker, testi liberi, tape, zone colorate, tratti pennello.
    */
   renderAll() {
+    this._closeZonePanel();
     this._suppressSnapshot = true;
     try {
       const canvas = document.getElementById('card-canvas');
@@ -3105,6 +3233,11 @@ window.editor = {
     const confirmDialog = document.getElementById('confirm-dialog');
     if (confirmDialog) {
       document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach(el => el.remove());
+      return;
+    }
+    const zoneTextPanel = document.getElementById('zone-text-panel');
+    if (zoneTextPanel && !zoneTextPanel.hidden) {
+      this._closeZonePanel();
       return;
     }
     const saveDraftModal = document.getElementById('modal-save-draft');

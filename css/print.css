@@ -3,6 +3,7 @@
    (nasconde elementi di UI sovrapposti al canvas)
    ======================================================= */
 body.printing .remove-btn,
+body.printing .empty-zone,
 body.printing .drag-handle,
 body.printing #panel-sticker,
 body.printing #panel-text,
@@ -32,6 +33,7 @@ body.printing .test-shape-svg {
    la cattura html2canvas (handle, X, bordi selezione…)
    ======================================================= */
 body.exporting-png #card-canvas .remove-btn,
+body.exporting-png #card-canvas .empty-zone,
 body.exporting-png #card-canvas .drag-handle,
 body.exporting-png #card-canvas .tape-point-indicator {
   display: none !important;
@@ -210,6 +212,7 @@ body.printing .shape-el.selected { outline: none; }
 
   /* azzera tutti i decoratori UI durante la stampa */
   .remove-btn,
+  .empty-zone,
   .drag-handle,
   #panel-sticker,
   #panel-text,
