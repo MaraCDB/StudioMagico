@@ -298,6 +298,11 @@ window.editor = {
     if (!Array.isArray(state.badges)) {
       state.badges = [];
     }
+    if (state.kitId && typeof state.age === 'number') {
+      state.badges.forEach(badge => {
+        if (badge.createdAt === badge.editedAt) badge.value = state.age;
+      });
+    }
     if (!Array.isArray(state.filledZoneFields)) {
       state.filledZoneFields = [];
     }
@@ -351,6 +356,10 @@ window.editor = {
       state.coloredZones = JSON.parse(JSON.stringify(snap.coloredZones || {}));
       state.photos       = JSON.parse(JSON.stringify(snap.photos       || []));
       state.shapes       = JSON.parse(JSON.stringify(snap.shapes       || []));
+      state.kitPieces    = JSON.parse(JSON.stringify(snap.kitPieces    || []));
+      state.badges       = JSON.parse(JSON.stringify(snap.badges       || []));
+      state.letterings   = JSON.parse(JSON.stringify(snap.letterings   || []));
+      state.filledZoneFields = JSON.parse(JSON.stringify(snap.filledZoneFields || []));
       state.testi = {};
       state.selectedTextId = null;
       state.tapeInProgress = null;
@@ -598,6 +607,9 @@ window.editor = {
     // da renderAll) non li ridipinga, e marca lo stato come materializzato
     const filledFields = Object.keys(state.testi || {}).filter(field => String(state.testi[field]).trim());
     state.filledZoneFields = [...new Set([...(state.filledZoneFields || []), ...filledFields])];
+    if (state.festaId && !state.festaName) {
+      state.festaName = window.Festas.nameFromTexts(state.testi) || undefined;
+    }
     state.testi = {};
     state.wizardTextsMaterialized = true;
   },
@@ -1497,6 +1509,7 @@ window.editor = {
   },
 
   _createBadgeData(value, placement = { xPct: 50, yPct: 50, widthPct: 16 }) {
+    const createdAt = Date.now();
     return {
       id: 'bd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
       value,
@@ -1505,7 +1518,8 @@ window.editor = {
       widthPct: placement.widthPct,
       rotation: 0,
       z: this._nextStickerLayerZ(),
-      editedAt: Date.now()
+      createdAt,
+      editedAt: createdAt
     };
   },
 
@@ -3264,6 +3278,10 @@ window.editor = {
           label: 'Salva bozza ed esci',
           className: 'confirm-btn-save',
           onSelect: () => {
+            if (window.APP_STATE.festaId) {
+              if (this.saveFestaPiece()) this.exitEditor();
+              return;
+            }
             this._afterDraftSave = () => this.exitEditor();
             this._showSaveDraftModal();
           },
@@ -3524,7 +3542,8 @@ window.editor = {
       '<span class="tool-btn-label">Salva</span>';
     saveDraftBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      this._showSaveDraftModal();
+      if (window.APP_STATE.festaId) this.saveFestaPiece();
+      else this._showSaveDraftModal();
     });
     saveDraftWrap.appendChild(saveDraftBtn);
     toolbar.appendChild(saveDraftWrap);
@@ -4222,6 +4241,13 @@ window.editor = {
         // brushStrokes intenzionalmente escluso (troppo pesante)
       }
     };
+    if (state.kitId) {
+      tpl.kitId = state.kitId;
+      tpl.snapshot.kitPieces = JSON.parse(JSON.stringify(state.kitPieces || []));
+      tpl.snapshot.badges = JSON.parse(JSON.stringify(state.badges || []));
+      tpl.snapshot.letterings = JSON.parse(JSON.stringify(state.letterings || []));
+      tpl.snapshot.filledZoneFields = JSON.parse(JSON.stringify(state.filledZoneFields || []));
+    }
 
     const ok = (typeof window.saveUserTemplate === 'function') &&
                window.saveUserTemplate(tpl);
@@ -4376,7 +4402,9 @@ window.editor = {
       testi: {},
       font: 'Baloo 2',
       freeMode: false,
-      freeSize: null
+      freeSize: null,
+      kitId: tpl.kitId || null,
+      festaId: tpl.kitId ? window.Festas.newFestaId() : null
     };
 
     const screenMyTpl = document.getElementById('screen-my-templates');
@@ -4481,6 +4509,74 @@ window.editor = {
   },
 
   /**
+   * Deep copy of APP_STATE without the history stacks and the transient
+   * keys that start with an underscore.
+   * @returns {object}
+   */
+  _serializableState() {
+    const state = window.APP_STATE;
+    const snap = {};
+    Object.keys(state).forEach(k => {
+      if (k === 'undoStack' || k === 'redoStack') return;
+      if (k.charAt(0) === '_') return;
+      try {
+        snap[k] = JSON.parse(JSON.stringify(state[k]));
+      } catch { /* salta valori non serializzabili */ }
+    });
+    return snap;
+  },
+
+  /**
+   * Saves the current festa piece in place: updates the draft already open
+   * or already stored for this format, otherwise creates it, then refreshes
+   * the festa record. The festa is written only when the draft save succeeds.
+   * @returns {boolean} true when the draft and the festa were saved
+   */
+  saveFestaPiece() {
+    const state = window.APP_STATE;
+    if (!state || !state.tipo || !state.template || !state.festaId) {
+      this._showToast('Nulla da salvare', undefined, 'x-circle');
+      return false;
+    }
+    const kit = window.ThemeKits.getKit(state.kitId);
+    const storedFesta = window.Festas.getFesta(state.festaId);
+    const festa = storedFesta || {
+      id: state.festaId,
+      nome: state.festaName || window.Festas.festaName(state.testi, kit ? kit.label : '')
+    };
+    const drafts = window.getDrafts();
+    const target = drafts.find(draft => draft.id === state._openDraftId)
+      || window.Festas.draftsOf(state.festaId, drafts)[state.tipo];
+    const draft = {
+      id: target ? target.id : 'dft_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+      nome: `${festa.nome} · ${window.wizard.FORMAT_LABELS[state.tipo]}`,
+      updatedAt: Date.now(),
+      state: this._serializableState()
+    };
+    let saved = target ? window.updateDraft(draft) : window.saveDraft(draft);
+    if (saved) {
+      const newestBadge = (state.badges || []).reduce(
+        (latest, badge) => (!latest || badge.editedAt > latest.editedAt ? badge : latest),
+        null
+      );
+      state._openDraftId = draft.id;
+      festa.kitId = state.kitId;
+      festa.background = state.template.background;
+      festa.font = state.font;
+      festa.age = newestBadge ? newestBadge.value : null;
+      festa.updatedAt = draft.updatedAt;
+      saved = window.Festas.upsertFesta(festa);
+    }
+    if (saved) {
+      this._showToast('Bozza salvata!', undefined, 'floppy-disk');
+      this._refreshDraftsMenuButton();
+    } else {
+      this._showToast('Salvataggio fallito', undefined, 'x-circle');
+    }
+    return saved;
+  },
+
+  /**
    * Salva l'intero APP_STATE corrente come bozza in localStorage.
    * Crea sempre una nuova entry (slot multi-bozza).
    * @returns {boolean} true se ok
@@ -4493,22 +4589,12 @@ window.editor = {
       return false;
     }
 
-    // copia profonda escludendo gli stack di cronologia (rumore) e flag interni
-    const snap = {};
-    Object.keys(state).forEach(k => {
-      if (k === 'undoStack' || k === 'redoStack') return;
-      if (k.charAt(0) === '_') return;
-      try {
-        snap[k] = JSON.parse(JSON.stringify(state[k]));
-      } catch { /* salta valori non serializzabili */ }
-    });
-
     const draft = {
       id: 'dft_' + Date.now().toString(36) + '_' +
            Math.random().toString(36).slice(2, 6),
       nome: String(nome).trim(),
       updatedAt: Date.now(),
-      state: snap
+      state: this._serializableState()
     };
 
     const ok = (typeof window.saveDraft === 'function') && window.saveDraft(draft);
@@ -4630,6 +4716,7 @@ window.editor = {
           'Annulla',
           () => {
             if (window.deleteDraft && window.deleteDraft(draft.id)) {
+              window.Festas.pruneEmpty(window.getDrafts());
               this._showToast('Bozza eliminata', undefined, 'trash');
               this._renderDraftsGrid();
               this._refreshDraftsMenuButton();
@@ -4661,6 +4748,7 @@ window.editor = {
     // flag: dice a init() di non ricaricare lo snapshot del template
     // (la bozza contiene già le modifiche dell'utente)
     window.APP_STATE._restoredFromDraft = true;
+    window.APP_STATE._openDraftId = draft.id;
 
     const screenDrafts = document.getElementById('screen-drafts');
     const editorEl     = document.getElementById('editor');

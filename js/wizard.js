@@ -147,6 +147,8 @@ function renderStep1() {
       window.APP_STATE.kitId = null;
       window.APP_STATE.festaId = null;
       window.APP_STATE.age = null;
+      delete window.APP_STATE._openDraftId;
+      delete window.APP_STATE.festaName;
     }
     btnNext.disabled = false;
   }
@@ -375,15 +377,18 @@ function renderStep2() {
     card.classList.add('selected');
     const state = window.APP_STATE;
     const kit = window.ThemeKits.getKit(card.dataset.kitId);
-    if (state.kitId !== (kit ? kit.id : null)) {
+    const kitChanged = state.kitId !== (kit ? kit.id : null);
+    if (kitChanged) {
       state.kitPieces = [];
       state.badges = [];
+      delete state._openDraftId;
+      delete state.festaName;
     }
     if (kit) {
       state.template = window.ThemeKits.buildKitTemplate(kit.id, tipo);
       state.kitId = kit.id;
       state.font = kit.font;
-      state.festaId = 'fst_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      if (kitChanged || !state.festaId) state.festaId = window.Festas.newFestaId();
     } else {
       state.template = allTemplates[parseInt(card.dataset.index, 10)];
       state.kitId = null;

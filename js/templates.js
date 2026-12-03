@@ -1976,6 +1976,26 @@ window.saveDraft = function (draft) {
   }
 };
 
+/**
+ * Replaces the stored draft that has the same id.
+ * @param {{id: string}} draft
+ * @returns {boolean} false when the id is missing or storage throws
+ */
+window.updateDraft = function (draft) {
+  if (!draft || !draft.id) return false;
+  const list = window.getDrafts();
+  const index = list.findIndex(d => d.id === draft.id);
+  if (index === -1) return false;
+  list[index] = draft;
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    console.warn('[templates] updateDraft fallito:', e);
+    return false;
+  }
+};
+
 window.deleteDraft = function (id) {
   if (!id) return false;
   const list = window.getDrafts();
