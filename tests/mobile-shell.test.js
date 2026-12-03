@@ -3,6 +3,7 @@ const { loadApp, createAppWindow, bootApp, evaluateMediaQuery } = require('./hel
 const menuOrder = [
   'action-btn-print',
   'action-btn-save-draft',
+  'action-btn-coordinate',
   'action-btn-save-tpl',
   'action-btn-export',
 ];
@@ -79,7 +80,7 @@ describe('mobile shell', () => {
     window.MobileShell.relocateActionButtons('desktop');
     expect(document.querySelectorAll('#toolbar .action-btn-wrap')).toHaveLength(0);
     expect([...document.getElementById('editor-bar-actions').children].map(classOf)).toEqual(['action-btn-undo', 'action-btn-redo']);
-    expect([...document.getElementById('more-menu-items').children]).toHaveLength(7);
+    expect([...document.getElementById('more-menu-items').children]).toHaveLength(8);
     expect(document.getElementById('btn-restart').parentNode).toBe(document.getElementById('more-menu-items'));
   });
 
@@ -88,14 +89,14 @@ describe('mobile shell', () => {
     window.MobileShell.relocateActionButtons('desktop');
     window.MobileShell.relocateActionButtons('mobile');
     window.MobileShell.relocateActionButtons('mobile-landscape');
-    expect(document.querySelectorAll('.action-btn-wrap')).toHaveLength(7);
+    expect(document.querySelectorAll('.action-btn-wrap')).toHaveLength(8);
     expect(document.querySelectorAll('#btn-restart')).toHaveLength(1);
   });
 
   test('re-initializing the editor does not duplicate action buttons', () => {
     const { window, document } = openEditor();
     window.editor.init();
-    expect(document.querySelectorAll('.action-btn-wrap')).toHaveLength(7);
+    expect(document.querySelectorAll('.action-btn-wrap')).toHaveLength(8);
     expect(document.querySelectorAll('.action-btn-undo')).toHaveLength(1);
   });
 
@@ -109,7 +110,7 @@ describe('mobile shell', () => {
     expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
     app.resize(390, 844);
     expect(document.getElementById('editor-bar-actions').children).toHaveLength(2);
-    expect(document.getElementById('more-menu-items').children).toHaveLength(7);
+    expect(document.getElementById('more-menu-items').children).toHaveLength(8);
   });
 
   test('undo from header still works', () => {

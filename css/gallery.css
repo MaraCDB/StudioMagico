@@ -289,6 +289,152 @@
   color: var(--ui-paper);
 }
 
+.festa-sets {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 12px;
+}
+
+.festa-sets:not(:empty) {
+  margin-bottom: 36px;
+}
+
+.festa-set.ui-slip {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 20px;
+  transition: box-shadow 0.3s ease;
+}
+
+.festa-set.ui-slip.is-highlighted {
+  box-shadow: var(--ui-shadow-focus), var(--ui-shadow-lift);
+}
+
+.festa-set-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.festa-name,
+.festa-name-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--ui-touch-target);
+  padding: 4px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  font-family: var(--ui-font-title);
+  font-weight: 600;
+  font-size: 1.3rem;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--ui-ink);
+  word-break: break-word;
+}
+
+.festa-name {
+  cursor: pointer;
+}
+
+.festa-name:hover,
+.festa-name:focus-visible {
+  border-color: var(--ui-rim);
+  outline: none;
+}
+
+.festa-name-input {
+  border-color: var(--ui-purple);
+  background: var(--ui-paper);
+  box-shadow: var(--ui-shadow-focus);
+}
+
+.festa-delete.ui-sticker {
+  flex: none;
+}
+
+.festa-delete.ui-sticker:hover {
+  --ui-icon-accent: var(--ui-paper);
+  background: var(--ui-red);
+  border-color: var(--ui-red);
+}
+
+.festa-delete.ui-sticker:hover .ui-icon-line {
+  color: var(--ui-paper);
+}
+
+.festa-set-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.festa-piece,
+.festa-slot-add {
+  flex: none;
+  height: 120px;
+  max-width: 100%;
+  aspect-ratio: var(--festa-ratio);
+  border-radius: var(--ui-radius-sm);
+  font-family: var(--ui-font-title);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.festa-piece {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 6px 8px;
+  border: 2px solid var(--ui-rim);
+  background: var(--festa-hero) center bottom / auto 62% no-repeat, var(--festa-bg);
+  box-shadow: var(--ui-shadow-rest);
+  transition:
+    transform 0.2s var(--ui-ease-bounce),
+    box-shadow 0.2s ease;
+}
+
+.festa-piece:hover,
+.festa-piece:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: var(--ui-shadow-lift);
+  outline: none;
+}
+
+.festa-piece-label {
+  padding: 2px 8px;
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-paper);
+  font-size: 0.8rem;
+  color: var(--ui-ink);
+}
+
+.festa-slot-add {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 2px dashed var(--ui-ink-soft);
+  background: transparent;
+  font-size: 0.95rem;
+  color: var(--ui-ink-soft);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.festa-slot-add:hover,
+.festa-slot-add:focus-visible {
+  background: var(--ui-paper);
+  color: var(--ui-purple);
+  border-color: var(--ui-purple);
+  outline: none;
+}
+
 #screen-free {
   max-width: 1000px;
   margin: 48px auto 64px;
@@ -492,6 +638,11 @@
 }
 
 @media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px) {
+  .festa-piece,
+  .festa-slot-add {
+    height: 96px;
+  }
+
   .colora-grid {
     grid-template-columns: repeat(var(--card-columns), minmax(0, 1fr));
     gap: 24px 14px;
@@ -676,6 +827,7 @@
 @media (prefers-reduced-motion: reduce) {
   .colora-card.ui-slip,
   .my-tpl-card.ui-slip,
+  .festa-piece,
   .free-size-preview,
   .free-container,
   #free-size-section {
@@ -686,6 +838,8 @@
   .colora-card.ui-slip:hover,
   .colora-card.ui-slip:focus-visible,
   .my-tpl-card.ui-slip:hover,
+  .festa-piece:hover,
+  .festa-piece:focus-visible,
   #screen-free .bg-mode-tab:hover,
   #screen-free .bg-dir-btn:hover {
     transform: none;

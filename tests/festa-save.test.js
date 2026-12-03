@@ -261,15 +261,17 @@ describe('festa draft restore', () => {
 });
 
 describe('drafts screen', () => {
-  test('deleting the only draft of a festa leaves zero festas', () => {
+  test('deleting a loose draft prunes the festas left without drafts and keeps the others', () => {
     const { window, document } = startFestaEditor();
     clickSave(document);
-    expect(window.Festas.getFestas()).toHaveLength(1);
+    window.Festas.upsertFesta({ id: 'fst_empty', nome: 'Vuota', updatedAt: 1 });
+    window.saveDraft({ id: 'loose-1', nome: 'Vecchia', updatedAt: 1, state: { tipo: 'biglietto', template: {} } });
+    expect(window.Festas.getFestas()).toHaveLength(2);
     window.editor._showDrafts();
     click(window, document.querySelector('#drafts-grid .my-tpl-delete'));
     click(window, document.querySelector('#confirm-dialog .confirm-btn-yes'));
-    expect(window.getDrafts()).toHaveLength(0);
-    expect(window.Festas.getFestas()).toHaveLength(0);
+    expect(window.getDrafts()).toHaveLength(1);
+    expect(window.Festas.getFestas().map(festa => festa.id)).toEqual([window.APP_STATE.festaId]);
   });
 });
 

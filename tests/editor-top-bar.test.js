@@ -5,6 +5,7 @@ const { readCss } = require('./helpers/read-css');
 const trayOrder = [
   'action-btn-print',
   'action-btn-save-draft',
+  'action-btn-coordinate',
   'action-btn-save-tpl',
   'action-btn-export',
   'more-menu-separator',
@@ -63,7 +64,7 @@ describe.each([
   test('labels have no emoji and match the spec', () => {
     const { document } = openEditor(size);
     const labels = [...document.querySelectorAll('#more-menu-items .tool-btn-label')].map((node) => node.textContent);
-    expect(labels).toEqual(['Stampa', 'Salva', 'Modello', 'Immagine', 'Ricomincia', 'Cancella tutto']);
+    expect(labels).toEqual(['Stampa', 'Salva', 'Fai il coordinato', 'Modello', 'Immagine', 'Ricomincia', 'Cancella tutto']);
     expect(document.getElementById('btn-more').textContent.trim()).toBe('Finito!');
     expect(findEmoji(document.getElementById('editor-bar').textContent)).toEqual([]);
     expect(findEmoji(document.getElementById('more-menu').textContent)).toEqual([]);

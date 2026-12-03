@@ -3548,6 +3548,23 @@ window.editor = {
     saveDraftWrap.appendChild(saveDraftBtn);
     toolbar.appendChild(saveDraftWrap);
 
+    const coordinateWrap = document.createElement('div');
+    coordinateWrap.className = 'action-btn-wrap';
+    coordinateWrap.hidden = !(window.APP_STATE && window.APP_STATE.festaId);
+    const coordinateBtn = document.createElement('button');
+    coordinateBtn.type = 'button';
+    coordinateBtn.className = 'action-btn action-btn-coordinate ui-sticker';
+    coordinateBtn.title = 'Fai il coordinato';
+    coordinateBtn.innerHTML =
+      window.UiIcons.svg('sparkle') +
+      '<span class="tool-btn-label">Fai il coordinato</span>';
+    coordinateBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.coordinate();
+    });
+    coordinateWrap.appendChild(coordinateBtn);
+    toolbar.appendChild(coordinateWrap);
+
     // SALVA COME TEMPLATE — nascosto in modalità Colora: i template utente
     // sono mostrati nello Step 2 del wizard, che è saltato per il tipo 'colora',
     // quindi un template di tipo colora non sarebbe mai selezionabile.
@@ -4655,11 +4672,16 @@ window.editor = {
     if (!grid) return;
     grid.innerHTML = '';
 
-    const list = (typeof window.getDrafts === 'function') ? window.getDrafts() : [];
+    const allDrafts = (typeof window.getDrafts === 'function') ? window.getDrafts() : [];
+    const festas = window.Festas.getFestas();
+    const festaIds = new Set(festas.map(festa => festa.id));
+    const list = allDrafts.filter(draft => !(draft && draft.state && festaIds.has(draft.state.festaId)));
     // ordina dalla più recente alla più vecchia
     list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
-    if (emptyEl) emptyEl.hidden = list.length > 0;
+    this._renderFestaSets(festas, allDrafts);
+
+    if (emptyEl) emptyEl.hidden = allDrafts.length > 0 || festas.length > 0;
     if (list.length === 0) return;
 
     list.forEach(draft => {
@@ -4727,6 +4749,148 @@ window.editor = {
 
       grid.appendChild(card);
     });
+  },
+
+  _renderFestaSets(festas, drafts) {
+    const container = document.getElementById('drafts-festas');
+    if (!container) return;
+    container.innerHTML = '';
+    [...festas]
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .forEach(festa => container.appendChild(this._buildFestaSet(festa, drafts)));
+  },
+
+  _buildFestaSet(festa, drafts) {
+    const set = document.createElement('div');
+    set.className = 'festa-set ui-slip';
+    set.dataset.festaId = festa.id;
+
+    const header = document.createElement('div');
+    header.className = 'festa-set-header';
+    const nameButton = document.createElement('button');
+    nameButton.type = 'button';
+    nameButton.className = 'festa-name';
+    nameButton.title = 'Cambia nome';
+    nameButton.textContent = festa.nome;
+    nameButton.addEventListener('click', () => this._startFestaRename(festa, nameButton));
+    const deleteButton = document.createElement('button');
+    deleteButton.type = 'button';
+    deleteButton.className = 'festa-delete ui-sticker ui-sticker-icon-only';
+    deleteButton.title = 'Elimina';
+    deleteButton.setAttribute('aria-label', 'Elimina');
+    deleteButton.innerHTML = window.UiIcons.svg('trash');
+    deleteButton.addEventListener('click', () => {
+      this._showConfirmDialog(
+        'Cancellare tutta la festa e i suoi pezzi?',
+        'Sì, elimina',
+        'Annulla',
+        () => {
+          window.Festas.deleteFesta(festa.id);
+          this._showToast('Festa eliminata', undefined, 'trash');
+          this._renderDraftsGrid();
+          this._refreshDraftsMenuButton();
+        }
+      );
+    });
+    header.append(nameButton, deleteButton);
+
+    const body = document.createElement('div');
+    body.className = 'festa-set-body';
+    const madePieces = window.Festas.draftsOf(festa.id, drafts);
+    const kit = window.ThemeKits.getKit(festa.kitId);
+    const heroImage = kit ? `url("${window.ThemeKits.pieceSrc(kit.id, 'hero')}")` : 'none';
+    window.wizard.FORMATS.forEach(({ id: tipo }) => {
+      const { width, height } = window.MiniSheet.aspectRatio(tipo);
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.dataset.tipo = tipo;
+      slot.style.setProperty('--festa-ratio', `${width} / ${height}`);
+      const label = window.wizard.FORMAT_LABELS[tipo];
+      if (madePieces[tipo]) {
+        slot.className = 'festa-piece';
+        slot.style.setProperty('--festa-bg', festa.background || '#FFF8F0');
+        slot.style.setProperty('--festa-hero', heroImage);
+        slot.innerHTML = `<span class="festa-piece-label">${this._escapeHtml(label)}</span>`;
+        slot.addEventListener('click', () => this._useDraft(madePieces[tipo]));
+      } else {
+        slot.className = 'festa-slot-add';
+        slot.textContent = `+ ${label}`;
+        slot.addEventListener('click', () => this.openFestaFormat(festa.id, tipo));
+      }
+      body.appendChild(slot);
+    });
+
+    set.append(header, body);
+    return set;
+  },
+
+  _startFestaRename(festa, nameButton) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'festa-name-input';
+    input.value = festa.nome;
+    input.setAttribute('aria-label', 'Nome della festa');
+    let finished = false;
+    const finish = (shouldSave) => {
+      if (finished) return;
+      finished = true;
+      const newName = input.value.trim();
+      if (shouldSave && newName && newName !== festa.nome) {
+        window.Festas.upsertFesta({ ...festa, nome: newName });
+      }
+      this._renderDraftsGrid();
+    };
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') finish(true);
+      else if (event.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+    nameButton.replaceWith(input);
+    input.focus();
+    input.select();
+  },
+
+  /**
+   * Opens a fresh editor for one more format of an existing festa, with the festa kit,
+   * background, font and age. Does nothing when the festa or its kit is missing.
+   * @param {string} festaId
+   * @param {string} tipo format id
+   */
+  openFestaFormat(festaId, tipo) {
+    const festa = window.Festas.getFesta(festaId);
+    const template = festa && window.ThemeKits.buildKitTemplate(festa.kitId, tipo);
+    if (!template) return;
+    template.background = festa.background || template.background;
+    window.APP_STATE = {
+      tipo,
+      template,
+      testi: {},
+      font: festa.font,
+      kitId: festa.kitId,
+      festaId: festa.id,
+      age: festa.age,
+      kitPieces: []
+    };
+    const screenDrafts = document.getElementById('screen-drafts');
+    const editorEl = document.getElementById('editor');
+    if (screenDrafts) screenDrafts.hidden = true;
+    if (editorEl) editorEl.hidden = false;
+    this.init();
+  },
+
+  /**
+   * Saves the current festa piece and goes back to the drafts screen,
+   * where the festa set is scrolled into view and briefly highlighted.
+   */
+  coordinate() {
+    const festaId = window.APP_STATE && window.APP_STATE.festaId;
+    if (!this.saveFestaPiece()) return;
+    this._showDrafts();
+    const set = document.querySelector(`.festa-set[data-festa-id="${festaId}"]`);
+    if (!set) return;
+    set.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    set.classList.add('is-highlighted');
+    setTimeout(() => set.classList.remove('is-highlighted'), 1800);
   },
 
   /** Ripristina lo stato della bozza in APP_STATE e apre l'editor. */

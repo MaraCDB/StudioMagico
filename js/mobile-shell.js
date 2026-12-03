@@ -3,6 +3,7 @@
   const menuActionClasses = [
     'action-btn-print',
     'action-btn-save-draft',
+    'action-btn-coordinate',
     'action-btn-save-tpl',
     'action-btn-export',
   ];
