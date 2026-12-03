@@ -414,7 +414,8 @@
 }
 
 .photo-el.selected,
-.kitpiece-el.selected {
+.kitpiece-el.selected,
+.badge-el.selected {
   outline: 2px dashed rgba(199, 125, 255, 0.9);
   outline-offset: 4px;
 }
@@ -423,7 +424,10 @@
 .photo-el.selected .photo-delete-btn,
 .kitpiece-el.selected .photo-handle,
 .kitpiece-el.selected .photo-rotate-handle,
-.kitpiece-el.selected .photo-delete-btn {
+.kitpiece-el.selected .photo-delete-btn,
+.badge-el.selected .photo-handle,
+.badge-el.selected .photo-rotate-handle,
+.badge-el.selected .photo-delete-btn {
   display: block;
 }
 
@@ -498,6 +502,33 @@
   touch-action: none;
 }
 .kitpiece-el:active { cursor: grabbing; }
+
+.badge-el {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  z-index: var(--sticker-z, 41);
+}
+.badge-el:active { cursor: grabbing; }
+
+.badge-el svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.25));
+}
+
+.badge-input {
+  position: absolute;
+  z-index: 200;
+  width: 72px;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  text-align: center;
+}
 
 .kitpiece-el img {
   display: block;

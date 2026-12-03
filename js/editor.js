@@ -196,8 +196,12 @@ const TEXT_LAYOUTS = {
 
 const EDITABLE_COLLECTIONS = {
   photos: { selectedKey: 'selectedPhotoId', selector: '.photo-el', snapshotBeforeChange: false },
-  kitPieces: { selectedKey: 'selectedKitPieceId', selector: '.kitpiece-el', snapshotBeforeChange: true }
+  kitPieces: { selectedKey: 'selectedKitPieceId', selector: '.kitpiece-el', snapshotBeforeChange: true },
+  badges: { selectedKey: 'selectedBadgeId', selector: '.badge-el', snapshotBeforeChange: true }
 };
+
+const BADGE_FALLBACK_COLOR = '#5BC0EB';
+const TAP_SLOP_PX = 5;
 
 window.editor = {
   // catalogo forme esposto per il pannello tools.shape (legge da qui per
@@ -262,7 +266,15 @@ window.editor = {
     state.selectedKitPieceId = null;
     if (state.kitId && !state._restoredFromDraft && state.kitPieces.length === 0) {
       state.kitPieces = window.ThemeKits.buildRecipePieces(state.kitId, state.tipo, () => this._newKitPieceId());
+      const recipe = window.ThemeKits.RECIPES[state.tipo];
+      state.badges = typeof state.age === 'number' && recipe
+        ? [this._createBadgeData(state.age, recipe.badge)]
+        : [];
     }
+    if (!Array.isArray(state.badges)) {
+      state.badges = [];
+    }
+    state.selectedBadgeId = null;
 
     // assicura che lo stato delle forme esista
     if (!Array.isArray(state.shapes)) {
@@ -399,6 +411,8 @@ window.editor = {
     this.renderPhotos();
 
     this.renderKitPieces();
+
+    this.renderBadges();
 
     // 7-ter. renderizza le forme geometriche inserite dall'utente
     this.renderShapes();
@@ -740,10 +754,17 @@ window.editor = {
     }
     const id = 'sk_' + Date.now().toString(36) + '_' +
                Math.random().toString(36).slice(2, 7);
-    const highestZ = Math.max(40, ...window.APP_STATE.stickers.map(sticker => sticker.z || 0));
-    const data = { id, emoji, x: 45, y: 45, z: highestZ + 1 };
+    const data = { id, emoji, x: 45, y: 45, z: this._nextStickerLayerZ() };
     window.APP_STATE.stickers.push(data);
     this._createStickerEl(data);
+  },
+
+  _nextStickerLayerZ() {
+    const state = window.APP_STATE;
+    const layerElements = [state.stickers, state.badges, state.letterings]
+      .filter(Array.isArray)
+      .flat();
+    return Math.max(40, ...layerElements.map(element => element.z || 0)) + 1;
   },
 
   /**
@@ -999,12 +1020,13 @@ window.editor = {
    * Seleziona la foto all'inizio del gesto (non sulle maniglie).
    * @private
    */
-  _attachPhotoMoveDrag(el, data, collectionKey = 'photos') {
+  _attachPhotoMoveDrag(el, data, collectionKey = 'photos', onTap = null) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     let canvasWidth = 0, canvasHeight = 0;
     let startX = 0, startY = 0;
     let moved = false;
+    let farthestTravel = 0;
     const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(el, {
@@ -1024,8 +1046,11 @@ window.editor = {
         startX = data.xPct;
         startY = data.yPct;
         moved = false;
+        farthestTravel = 0;
       },
       onMove: (event, { dx, dy }) => {
+        farthestTravel = Math.max(farthestTravel, Math.hypot(dx, dy));
+        if (onTap && !moved && farthestTravel < TAP_SLOP_PX) return;
         if (!moved && snapshotBeforeChange) this.saveSnapshot();
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
@@ -1036,6 +1061,7 @@ window.editor = {
       },
       onEnd: () => {
         if (moved && !snapshotBeforeChange) this.saveSnapshot();
+        if (onTap && !moved) onTap();
       },
       onCancel: () => {
         data.xPct = startX;
@@ -1279,6 +1305,150 @@ window.editor = {
     }
     if (window.APP_STATE.selectedKitPieceId === id) {
       window.APP_STATE.selectedKitPieceId = null;
+    }
+  },
+
+  /**
+   * Adds an age badge on top of the sticker layer and selects it.
+   * @param {number} value age shown on the badge
+   * @param {{xPct: number, yPct: number, widthPct: number}} [placement] centre and width in canvas percent
+   * @returns {object} the created badge
+   */
+  addAgeBadge(value, placement) {
+    const state = window.APP_STATE;
+    if (!Array.isArray(state.badges)) state.badges = [];
+    this.saveSnapshot();
+    const data = this._createBadgeData(value, placement);
+    state.badges.push(data);
+    this._createBadgeEl(data);
+    this._selectPhoto(data.id, 'badges');
+    return data;
+  },
+
+  /**
+   * Redraws every .badge-el from APP_STATE.badges, in z order.
+   */
+  renderBadges() {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.badge-el').forEach(el => el.remove());
+    const list = Array.isArray(window.APP_STATE.badges) ? window.APP_STATE.badges : [];
+    [...list]
+      .sort((a, b) => (a.z || 0) - (b.z || 0))
+      .forEach(data => this._createBadgeEl(data));
+  },
+
+  _createBadgeData(value, placement = { xPct: 50, yPct: 50, widthPct: 16 }) {
+    return {
+      id: 'bd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+      value,
+      xPct: placement.xPct,
+      yPct: placement.yPct,
+      widthPct: placement.widthPct,
+      rotation: 0,
+      z: this._nextStickerLayerZ(),
+      editedAt: Date.now()
+    };
+  },
+
+  _createBadgeEl(data) {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return null;
+
+    const state = window.APP_STATE;
+    const kit = state.kitId ? window.ThemeKits.getKit(state.kitId) : null;
+    const el = document.createElement('div');
+    el.className = 'badge-el';
+    el.dataset.id = data.id;
+    this._applyPhotoStyle(el, data);
+    el.style.setProperty('--sticker-z', data.z);
+
+    el.innerHTML =
+      '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
+        '<circle cx="50" cy="50" r="44" stroke="#fff" stroke-width="6"></circle>' +
+        '<text x="50" y="56" text-anchor="middle" font-size="46" font-weight="700" fill="#fff"></text>' +
+        '<text x="50" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">anni!</text>' +
+      '</svg>';
+    el.querySelector('circle').setAttribute('fill', kit ? kit.accent : BADGE_FALLBACK_COLOR);
+    el.querySelectorAll('text').forEach(text => {
+      text.style.fontFamily = `'${state.font || 'Baloo 2'}', 'Baloo 2', sans-serif`;
+    });
+    el.querySelector('text').textContent = data.value;
+
+    this._appendPhotoControls(el, data, () => this._removeBadge(data.id), 'badges');
+    this._attachPhotoMoveDrag(el, data, 'badges', () => this._openBadgeEditor(data.id));
+
+    canvas.appendChild(el);
+    return el;
+  },
+
+  _openBadgeEditor(id) {
+    const canvas = document.getElementById('card-canvas');
+    const data = (window.APP_STATE.badges || []).find(badge => badge.id === id);
+    if (!canvas || !data || canvas.querySelector('.badge-input')) return;
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.max = '99';
+    input.className = 'badge-input';
+    input.value = data.value;
+    input.style.left = data.xPct + '%';
+    input.style.top = data.yPct + '%';
+
+    let finished = false;
+    const finish = (shouldCommit) => {
+      if (finished) return;
+      finished = true;
+      const typedValue = input.value;
+      input.remove();
+      if (shouldCommit) this._setBadgeValue(id, window.ThemeKits.parseAge(typedValue));
+    };
+    input.addEventListener('pointerdown', (event) => event.stopPropagation());
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') finish(true);
+      else if (event.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+
+    canvas.appendChild(input);
+    input.focus();
+    input.select();
+  },
+
+  _setBadgeValue(id, value) {
+    if (value === null) return;
+    const data = (window.APP_STATE.badges || []).find(badge => badge.id === id);
+    if (!data) return;
+    this.saveSnapshot();
+    data.value = value;
+    data.editedAt = Date.now();
+    const canvas = document.getElementById('card-canvas');
+    const text = canvas && canvas.querySelector(`.badge-el[data-id="${id}"] text`);
+    if (text) text.textContent = value;
+  },
+
+  _deselectAllBadges() {
+    window.APP_STATE.selectedBadgeId = null;
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.badge-el.selected').forEach(el => {
+      el.classList.remove('selected');
+    });
+  },
+
+  _removeBadge(id) {
+    this.saveSnapshot();
+    const canvas = document.getElementById('card-canvas');
+    if (canvas) {
+      const el = canvas.querySelector(`.badge-el[data-id="${id}"]`);
+      if (el) el.remove();
+    }
+    if (Array.isArray(window.APP_STATE.badges)) {
+      window.APP_STATE.badges = window.APP_STATE.badges.filter(badge => badge.id !== id);
+    }
+    if (window.APP_STATE.selectedBadgeId === id) {
+      window.APP_STATE.selectedBadgeId = null;
     }
   },
 
@@ -1904,6 +2074,7 @@ window.editor = {
         this.deselectAllTextElements();
         this._deselectAllPhotos();
         this._deselectAllKitPieces();
+        this._deselectAllBadges();
         this._deselectAllShapes();
       }
     });
@@ -2515,6 +2686,7 @@ window.editor = {
       this.renderTextElements();
       this.renderTapes();
       this.renderKitPieces();
+      this.renderBadges();
 
       // ripristina i fill originali delle .colorable PRIMA di
       // applicare i colori salvati nello stato (così l'undo torna pulito)
