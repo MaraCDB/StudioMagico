@@ -220,7 +220,26 @@ body[class*="mode-editor-"] .editor-bar {
   }
 
   body[class*="mode-editor-"] .editor-bar {
-    gap: 6px;
+    gap: 4px;
+  }
+
+  #editor-bar-actions {
+    gap: 4px;
+  }
+
+  .editor-mode-chip {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+  }
+
+  #btn-more {
+    padding-inline: 12px;
+  }
+}
+
+@media screen and (max-width: 430px) {
+  #btn-more .ui-icon {
+    display: none;
   }
 }
 

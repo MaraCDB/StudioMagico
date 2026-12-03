@@ -393,6 +393,26 @@ describe('mobile shell', () => {
       expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
     });
 
+    test('Escape and backdrop tap return focus to the Finito! button', () => {
+      const { window, document } = openEditor();
+      const trigger = document.getElementById('btn-more');
+      window.MobileShell.openMoreMenu();
+      keydown(window, 'Escape');
+      expect(document.activeElement).toBe(trigger);
+      trigger.blur();
+      window.MobileShell.openMoreMenu();
+      document.getElementById('more-menu').click();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    test('choosing an item does not steal focus back to the Finito! button', () => {
+      const { window, document } = openEditor();
+      window.editor._showSaveDraftModal = jest.fn();
+      window.MobileShell.openMoreMenu();
+      document.querySelector('#more-menu-items .action-btn-save-draft').click();
+      expect(document.activeElement).not.toBe(document.getElementById('btn-more'));
+    });
+
     test('clicking inside the menu panel outside a button keeps it open', () => {
       const { window, document } = openEditor();
       window.MobileShell.openMoreMenu();

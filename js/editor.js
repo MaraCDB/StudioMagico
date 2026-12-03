@@ -3,7 +3,7 @@
    ======================================================= */
 
 /**
- * Catalogo delle forme inseribili dal tool 💠 Forme.
+ * Catalogo delle forme inseribili dal tool Forme.
  * Ogni voce: viewBox (sempre 100x100 per uniformità del rendering) e d= di un
  * path che racchiude la forma. All'inserimento il path riceve class="colorable"
  * + fill="white" + stroke="#2A2438" così il secchiello può colorarlo via il
@@ -1145,7 +1145,7 @@ window.editor = {
 
   /**
    * Aggiunge una forma al canvas e allo stato. Chiamata da tools.js
-   * quando l'utente clicca una forma nel pannello 💠.
+   * quando l'utente clicca una forma nel pannello Forme.
    * @param {string} shapeKey id della forma in SHAPES (es: 'cerchio')
    */
   addShape(shapeKey) {
@@ -2749,8 +2749,8 @@ window.editor = {
      ===================================================== */
 
   /**
-   * Aggiunge i bottoni ↩️ 🗑️ 🖨️ in coda alla toolbar.
-   * Idempotente: rimuove versioni precedenti prima.
+   * Builds the editor action buttons (undo, redo, clear, print, save draft, save template, export)
+   * and appends them to the toolbar. Idempotent: removes previous instances first.
    * @private
    */
   _setupActionButtons() {

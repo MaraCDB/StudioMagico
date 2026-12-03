@@ -113,7 +113,9 @@
     }
     if (menu) {
       menu.addEventListener('click', (event) => {
-        if (event.target === menu) closeMoreMenu();
+        if (event.target !== menu) return;
+        closeMoreMenu();
+        if (trigger) trigger.focus();
       });
     }
     if (menuItems) {
@@ -122,7 +124,9 @@
       }, true);
     }
     doc.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isMoreMenuOpen()) closeMoreMenu();
+      if (event.key !== 'Escape' || !isMoreMenuOpen()) return;
+      closeMoreMenu();
+      if (trigger) trigger.focus();
     });
   }
 

@@ -40,17 +40,6 @@
 }
 
 .zoom-button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ui-radius-md);
-  background: white;
-  color: var(--ui-ink);
-  font-size: 22px;
-  line-height: 1;
-  box-shadow: var(--ui-shadow-rest);
-  cursor: pointer;
   touch-action: manipulation;
 }
 

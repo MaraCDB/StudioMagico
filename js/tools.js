@@ -98,9 +98,8 @@ window.tools.sticker = {
   _docClickHandler: null,
 
   /**
-   * Aggiunge il bottone 😺 alla toolbar e costruisce il
-   * pannello sticker (nascosto di default). Idempotente:
-   * eventuali istanze precedenti vengono rimosse.
+   * Adds the sticker button to the toolbar and builds the hidden sticker panel.
+   * Idempotent: previous instances are removed.
    */
   init() {
     this.destroy();
@@ -263,8 +262,7 @@ window.tools.text = {
   _docClickHandler: null,
 
   /**
-   * Aggiunge il bottone ✍️ alla toolbar e costruisce il
-   * pannello testo (nascosto di default). Idempotente.
+   * Adds the text button to the toolbar and builds the hidden text panel. Idempotent.
    */
   init() {
     this.destroy();
@@ -518,8 +516,7 @@ window.tools.tape = {
   _canvasClickHandler: null,
 
   /**
-   * Aggiunge il bottone 📦 alla toolbar e costruisce il
-   * pannello tape (nascosto di default). Idempotente.
+   * Adds the tape button to the toolbar and builds the hidden tape panel. Idempotent.
    */
   init() {
     this.destroy();
@@ -748,7 +745,7 @@ window.tools.tape = {
 
   /**
    * Seleziona un tape esistente, evidenziandolo e mostrando
-   * il popup con le 8 anteprime tipo e il bottone 🗑️.
+   * il popup con le 8 anteprime tipo e il bottone elimina.
    */
   _selectTape(id, clientX, clientY) {
     this._closePopup();
@@ -873,9 +870,8 @@ window.tools.color = {
   _drawing: false,
 
   /**
-   * Aggiunge il bottone 🎨 alla toolbar, costruisce il
-   * pannello a due tab (secchiello / pennello) e collega
-   * i listener su #card-canvas e #brush-canvas.
+   * Adds the color button to the toolbar, builds the two-tab panel (bucket / brush)
+   * and wires the listeners on #card-canvas and #brush-canvas.
    */
   init() {
     this.destroy();
@@ -1476,8 +1472,7 @@ window.tools.background = {
   _gradDir: '135deg',
 
   /**
-   * Aggiunge il bottone 🖼️ alla toolbar e costruisce il pannello
-   * sfondo (nascosto di default). Idempotente.
+   * Adds the background button to the toolbar and builds the hidden background panel. Idempotent.
    */
   init() {
     this.destroy();
@@ -1799,7 +1794,7 @@ window.tools.background = {
 };
 
 /* =========================================================
-   TOOL FOTO  📷
+   TOOL FOTO
    Carica una foto dal computer, la comprime e la aggiunge
    al canvas come elemento trascinabile/ridimensionabile/ruotabile.
    ========================================================= */
@@ -1916,7 +1911,7 @@ window.tools.photo = {
 };
 
 /* =========================================================
-   TOOL FORME  💠
+   TOOL FORME
    Pannello con 20 forme geometriche. Click su una forma →
    viene aggiunta al canvas come elemento ridimensionabile/
    ruotabile/eliminabile, contiene un path .colorable col
