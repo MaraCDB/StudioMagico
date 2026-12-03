@@ -197,10 +197,32 @@ const TEXT_LAYOUTS = {
 const EDITABLE_COLLECTIONS = {
   photos: { selectedKey: 'selectedPhotoId', selector: '.photo-el', snapshotBeforeChange: false },
   kitPieces: { selectedKey: 'selectedKitPieceId', selector: '.kitpiece-el', snapshotBeforeChange: true },
-  badges: { selectedKey: 'selectedBadgeId', selector: '.badge-el', snapshotBeforeChange: true }
+  badges: { selectedKey: 'selectedBadgeId', selector: '.badge-el', snapshotBeforeChange: true },
+  letterings: { selectedKey: 'selectedLetteringId', selector: '.lettering-el', snapshotBeforeChange: true }
 };
 
 const BADGE_FALLBACK_COLOR = '#5BC0EB';
+const LETTERING_MAX_LENGTH = 40;
+const LETTERING_DEFAULT_WIDTH_PCT = 40;
+const LETTERING_PALETTE_SIZE = 5;
+const LETTERING_FONT_SIZE = 26;
+const LETTERING_GLYPH_WIDTH_RATIO = 0.55;
+const LETTERING_SHAPES = {
+  ribbon: {
+    viewBox: '0 0 200 60',
+    path: 'M0 6 H200 L184 30 L200 54 H0 L16 30 Z',
+    textX: 100,
+    textY: 39,
+    maxTextWidth: 148
+  },
+  bubble: {
+    viewBox: '0 0 200 100',
+    path: 'M30 4 H170 Q196 4 196 30 V50 Q196 76 170 76 H88 L64 96 L68 76 H30 Q4 76 4 50 V30 Q4 4 30 4 Z',
+    textX: 100,
+    textY: 49,
+    maxTextWidth: 164
+  }
+};
 const TAP_SLOP_PX = 5;
 
 window.editor = {
@@ -275,6 +297,11 @@ window.editor = {
       state.badges = [];
     }
     state.selectedBadgeId = null;
+
+    if (!Array.isArray(state.letterings)) {
+      state.letterings = [];
+    }
+    state.selectedLetteringId = null;
 
     // assicura che lo stato delle forme esista
     if (!Array.isArray(state.shapes)) {
@@ -413,6 +440,8 @@ window.editor = {
     this.renderKitPieces();
 
     this.renderBadges();
+
+    this.renderLetterings();
 
     // 7-ter. renderizza le forme geometriche inserite dall'utente
     this.renderShapes();
@@ -1452,6 +1481,164 @@ window.editor = {
     }
   },
 
+  /**
+   * Adds a lettering sticker on top of the sticker layer and selects it.
+   * @param {string} text phrase shown on the sticker
+   * @param {'ribbon'|'bubble'} style shape of the sticker
+   * @param {number} colorIndex index in the five-colour palette, wrapped
+   * @returns {object} the created lettering
+   */
+  addLettering(text, style, colorIndex) {
+    const state = window.APP_STATE;
+    if (!Array.isArray(state.letterings)) state.letterings = [];
+    this.saveSnapshot();
+    const data = {
+      id: 'lt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
+      text,
+      style,
+      colorIndex,
+      xPct: 50,
+      yPct: 50,
+      widthPct: LETTERING_DEFAULT_WIDTH_PCT,
+      rotation: 0,
+      z: this._nextStickerLayerZ()
+    };
+    state.letterings.push(data);
+    this._createLetteringEl(data);
+    this._selectPhoto(data.id, 'letterings');
+    return data;
+  },
+
+  /**
+   * Redraws every .lettering-el from APP_STATE.letterings, in z order, and closes an open text input.
+   */
+  renderLetterings() {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.lettering-input').forEach(input => input.closeWithoutSaving());
+    canvas.querySelectorAll('.lettering-el').forEach(el => el.remove());
+    const list = Array.isArray(window.APP_STATE.letterings) ? window.APP_STATE.letterings : [];
+    [...list]
+      .sort((a, b) => (a.z || 0) - (b.z || 0))
+      .forEach(data => this._createLetteringEl(data));
+  },
+
+  _createLetteringEl(data) {
+    const canvas = document.getElementById('card-canvas');
+    const shape = LETTERING_SHAPES[data.style];
+    if (!canvas || !shape) return null;
+
+    const state = window.APP_STATE;
+    const palette = window.ThemeKits.getKit(state.kitId || 'birthday').palette;
+    const el = document.createElement('div');
+    el.className = 'lettering-el';
+    el.dataset.id = data.id;
+    el.dataset.style = data.style;
+    this._applyPhotoStyle(el, data);
+    el.style.setProperty('--sticker-z', data.z);
+
+    el.innerHTML =
+      `<svg viewBox="${shape.viewBox}" xmlns="http://www.w3.org/2000/svg">` +
+        `<path class="lettering-shape" d="${shape.path}" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>` +
+        `<text x="${shape.textX}" y="${shape.textY}" text-anchor="middle" font-size="${LETTERING_FONT_SIZE}" font-weight="700" fill="#fff"></text>` +
+      '</svg>';
+    el.querySelector('.lettering-shape').setAttribute('fill', palette[data.colorIndex % LETTERING_PALETTE_SIZE]);
+    el.querySelector('text').style.fontFamily = "'Fredoka', 'Baloo 2', sans-serif";
+    this._writeLetteringText(el.querySelector('text'), data.text, shape);
+
+    this._appendPhotoControls(el, data, () => this._removeLettering(data.id), 'letterings');
+    this._attachPhotoMoveDrag(el, data, 'letterings', () => this._openLetteringEditor(data.id));
+
+    canvas.appendChild(el);
+    return el;
+  },
+
+  _writeLetteringText(textNode, text, shape) {
+    textNode.textContent = text;
+    const estimatedWidth = text.length * LETTERING_FONT_SIZE * LETTERING_GLYPH_WIDTH_RATIO;
+    if (estimatedWidth > shape.maxTextWidth) {
+      textNode.setAttribute('textLength', shape.maxTextWidth);
+      textNode.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    } else {
+      textNode.removeAttribute('textLength');
+      textNode.removeAttribute('lengthAdjust');
+    }
+  },
+
+  _openLetteringEditor(id) {
+    const canvas = document.getElementById('card-canvas');
+    const data = (window.APP_STATE.letterings || []).find(lettering => lettering.id === id);
+    if (!canvas || !data || canvas.querySelector('.lettering-input')) return;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = LETTERING_MAX_LENGTH;
+    input.className = 'lettering-input';
+    input.value = data.text;
+    input.style.left = data.xPct + '%';
+    input.style.top = data.yPct + '%';
+
+    let finished = false;
+    const finish = (shouldCommit) => {
+      if (finished) return;
+      finished = true;
+      const typedText = input.value;
+      input.remove();
+      if (shouldCommit) this._setLetteringText(id, typedText);
+    };
+    input.closeWithoutSaving = () => finish(false);
+    input.addEventListener('pointerdown', (event) => event.stopPropagation());
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') finish(true);
+      else if (event.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+
+    canvas.appendChild(input);
+    input.focus();
+    input.select();
+  },
+
+  /**
+   * Replaces the text of a lettering. Empty or unchanged text is ignored and takes no undo snapshot.
+   * @param {string} id lettering id
+   * @param {string} text new phrase, trimmed and cut to 40 characters
+   */
+  _setLetteringText(id, text) {
+    const data = (window.APP_STATE.letterings || []).find(lettering => lettering.id === id);
+    const nextText = String(text).trim().slice(0, LETTERING_MAX_LENGTH);
+    if (!data || !nextText || nextText === data.text) return;
+    this.saveSnapshot();
+    data.text = nextText;
+    const canvas = document.getElementById('card-canvas');
+    const textNode = canvas && canvas.querySelector(`.lettering-el[data-id="${id}"] text`);
+    if (textNode) this._writeLetteringText(textNode, nextText, LETTERING_SHAPES[data.style]);
+  },
+
+  _deselectAllLetterings() {
+    window.APP_STATE.selectedLetteringId = null;
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.lettering-el.selected').forEach(el => {
+      el.classList.remove('selected');
+    });
+  },
+
+  _removeLettering(id) {
+    this.saveSnapshot();
+    const canvas = document.getElementById('card-canvas');
+    if (canvas) {
+      const el = canvas.querySelector(`.lettering-el[data-id="${id}"]`);
+      if (el) el.remove();
+    }
+    if (Array.isArray(window.APP_STATE.letterings)) {
+      window.APP_STATE.letterings = window.APP_STATE.letterings.filter(lettering => lettering.id !== id);
+    }
+    if (window.APP_STATE.selectedLetteringId === id) {
+      window.APP_STATE.selectedLetteringId = null;
+    }
+  },
+
   /* =====================================================
      FORME — geometriche, inseribili dal pannello, drag +
      resize + rotate + delete + coloring tramite secchiello
@@ -2075,6 +2262,7 @@ window.editor = {
         this._deselectAllPhotos();
         this._deselectAllKitPieces();
         this._deselectAllBadges();
+        this._deselectAllLetterings();
         this._deselectAllShapes();
       }
     });
@@ -2687,6 +2875,7 @@ window.editor = {
       this.renderTapes();
       this.renderKitPieces();
       this.renderBadges();
+      this.renderLetterings();
 
       // ripristina i fill originali delle .colorable PRIMA di
       // applicare i colori salvati nello stato (così l'undo torna pulito)

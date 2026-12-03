@@ -69,6 +69,7 @@ body.exporting-png #card-canvas .shape-delete-btn {
 body.exporting-png #card-canvas .photo-el.selected,
 body.exporting-png #card-canvas .kitpiece-el.selected,
 body.exporting-png #card-canvas .badge-el.selected,
+body.exporting-png #card-canvas .lettering-el.selected,
 body.exporting-png #card-canvas .shape-el.selected {
   outline: none !important;
 }
@@ -79,7 +80,8 @@ body.printing .photo-rotate-handle,
 body.printing .photo-delete-btn { display: none !important; }
 body.printing .photo-el.selected,
 body.printing .kitpiece-el.selected,
-body.printing .badge-el.selected { outline: none; }
+body.printing .badge-el.selected,
+body.printing .lettering-el.selected { outline: none; }
 body.printing .photo-el img { box-shadow: none; }
 
 /* In stampa: nascondi maniglie e selezione */
@@ -257,6 +259,7 @@ body.printing .shape-el.selected { outline: none; }
   .photo-el.selected,
   .kitpiece-el.selected,
   .badge-el.selected,
+  .lettering-el.selected,
   .shape-el.selected {
     outline: none !important;
   }
