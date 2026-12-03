@@ -140,6 +140,7 @@ function renderStep1() {
     if (!stillValid) {
       window.APP_STATE.template = null;
       window.APP_STATE.testi = {};
+      if (window.APP_STATE.kitId) window.APP_STATE.kitPieces = [];
       window.APP_STATE.kitId = null;
       window.APP_STATE.festaId = null;
       window.APP_STATE.age = null;
@@ -371,6 +372,7 @@ function renderStep2() {
     card.classList.add('selected');
     const state = window.APP_STATE;
     const kit = window.ThemeKits.getKit(card.dataset.kitId);
+    if (state.kitId !== (kit ? kit.id : null)) state.kitPieces = [];
     if (kit) {
       state.template = window.ThemeKits.buildKitTemplate(kit.id, tipo);
       state.kitId = kit.id;

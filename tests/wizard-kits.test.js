@@ -195,3 +195,66 @@ describe('editor start from the wizard', () => {
     expect(document.querySelectorAll('#card-canvas .kitpiece-el')).toHaveLength(0);
   });
 });
+
+describe('kit pieces when the kit changes', () => {
+  function startEditorWithKit(app, kitSelector) {
+    const { document, window } = app;
+    click(window, document.querySelector(kitSelector));
+    window.wizard.goToStep(3);
+    document.getElementById('btn-start-editor').click();
+  }
+
+  function returnToStep2(app) {
+    app.window.editor.exitEditor();
+    app.window.wizard.goToStep(2);
+  }
+
+  function pieceCount(window, tipo) {
+    return window.ThemeKits.RECIPES[tipo].pieces.filter((entry) => entry.piece !== 'ground').length;
+  }
+
+  test('another kit card gives only the new recipe pieces', () => {
+    const app = openStep2({ readyKits: ['birthday'] });
+    const { document, window } = app;
+    startEditorWithKit(app, '#step2 [data-kit-id="test"]');
+    const firstIds = window.APP_STATE.kitPieces.map((entry) => entry.id);
+    returnToStep2(app);
+    startEditorWithKit(app, '#step2 [data-kit-id="birthday"]');
+    const pieces = window.APP_STATE.kitPieces;
+    expect(pieces).toHaveLength(pieceCount(window, 'invito'));
+    expect(pieces.every((entry) => entry.kitId === 'birthday')).toBe(true);
+    expect(pieces.some((entry) => firstIds.includes(entry.id))).toBe(false);
+    expect(document.querySelectorAll('#card-canvas .kitpiece-el')).toHaveLength(pieces.length);
+  });
+
+  test('a normal card after a kit leaves no kit pieces', () => {
+    const app = openStep2();
+    const { document, window } = app;
+    startEditorWithKit(app, '#step2 [data-kit-id="test"]');
+    returnToStep2(app);
+    startEditorWithKit(app, '#step2 .template-card:not([data-kit-id])');
+    expect(window.APP_STATE.kitPieces).toHaveLength(0);
+    expect(document.querySelectorAll('#card-canvas .kitpiece-el')).toHaveLength(0);
+  });
+
+  test('changing the format after a kit leaves no kit pieces', () => {
+    const app = openStep2();
+    const { document, window } = app;
+    startEditorWithKit(app, '#step2 [data-kit-id="test"]');
+    app.window.editor.exitEditor();
+    window.wizard.goToStep(1);
+    click(window, document.querySelector('#step1 [data-tipo="biglietto"]'));
+    expect(window.APP_STATE.kitPieces).toHaveLength(0);
+  });
+
+  test('selecting the same kit again keeps the pieces', () => {
+    const app = openStep2();
+    const { document, window } = app;
+    startEditorWithKit(app, '#step2 [data-kit-id="test"]');
+    const before = window.APP_STATE.kitPieces.map((entry) => entry.id);
+    returnToStep2(app);
+    startEditorWithKit(app, '#step2 [data-kit-id="test"]');
+    expect(window.APP_STATE.kitPieces.map((entry) => entry.id)).toEqual(before);
+    expect(document.querySelectorAll('#card-canvas .kitpiece-el')).toHaveLength(before.length);
+  });
+});
