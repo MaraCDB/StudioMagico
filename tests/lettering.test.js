@@ -92,6 +92,33 @@ describe('lettering stickers', () => {
     expect(text.style.fontFamily).toContain('Fredoka');
   });
 
+  test.each([
+    ['unicorn', 3],
+    ['animals', 2],
+    ['animals', 3]
+  ])('%s colour %i is light, so the text turns dark on both shapes', (kitId, colorIndex) => {
+    const { window, canvas } = app;
+    window.APP_STATE.kitId = kitId;
+    window.editor.addLettering('Ciao', 'ribbon', colorIndex);
+    window.editor.addLettering('Ciao', 'bubble', colorIndex);
+    const shapes = [...canvas.querySelectorAll('.lettering-el')];
+    expect(shapes).toHaveLength(2);
+    shapes.forEach(element => {
+      expect(element.querySelector('text').getAttribute('fill')).toBe('#2b2a3a');
+      expect(element.querySelector('.lettering-shape').getAttribute('stroke')).toBe('#fff');
+    });
+  });
+
+  test.each([
+    ['birthday', 0],
+    ['christmas', 0]
+  ])('%s colour %i is dark enough to keep white text', (kitId, colorIndex) => {
+    const { window, canvas } = app;
+    window.APP_STATE.kitId = kitId;
+    window.editor.addLettering('Ciao', 'ribbon', colorIndex);
+    expect(canvas.querySelector('.lettering-el text').getAttribute('fill')).toBe('#fff');
+  });
+
   test('a short phrase keeps its natural width and a long phrase is squeezed to the shape', () => {
     const { window, canvas } = app;
     window.editor.addLettering('Ciao', 'ribbon', 0);

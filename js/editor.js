@@ -207,6 +207,8 @@ const LETTERING_DEFAULT_WIDTH_PCT = 40;
 const LETTERING_PALETTE_SIZE = 5;
 const LETTERING_FONT_SIZE = 26;
 const LETTERING_GLYPH_WIDTH_RATIO = 0.55;
+const LETTERING_DARK_TEXT_COLOR = '#2b2a3a';
+const LETTERING_LIGHT_FILL_LUMINANCE = 0.5;
 const LETTERING_SHAPES = {
   ribbon: {
     viewBox: '0 0 200 60',
@@ -1542,7 +1544,11 @@ window.editor = {
         `<path class="lettering-shape" d="${shape.path}" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>` +
         `<text x="${shape.textX}" y="${shape.textY}" text-anchor="middle" font-size="${LETTERING_FONT_SIZE}" font-weight="700" fill="#fff"></text>` +
       '</svg>';
-    el.querySelector('.lettering-shape').setAttribute('fill', palette[data.colorIndex % LETTERING_PALETTE_SIZE]);
+    const fillColor = palette[data.colorIndex % LETTERING_PALETTE_SIZE];
+    el.querySelector('.lettering-shape').setAttribute('fill', fillColor);
+    if (this._relativeLuminance(fillColor) > LETTERING_LIGHT_FILL_LUMINANCE) {
+      el.querySelector('text').setAttribute('fill', LETTERING_DARK_TEXT_COLOR);
+    }
     el.querySelector('text').style.fontFamily = "'Fredoka', 'Baloo 2', sans-serif";
     this._writeLetteringText(el.querySelector('text'), data.text, shape);
 
@@ -1551,6 +1557,13 @@ window.editor = {
 
     canvas.appendChild(el);
     return el;
+  },
+
+  _relativeLuminance(hexColor) {
+    const [red, green, blue] = [1, 3, 5]
+      .map(offset => parseInt(hexColor.slice(offset, offset + 2), 16) / 255)
+      .map(channel => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   },
 
   _writeLetteringText(textNode, text, shape) {
