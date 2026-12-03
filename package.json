@@ -2,8 +2,10 @@
   "name": "studio-magico",
   "private": true,
   "scripts": {
-    "lint": "eslint js tests",
-    "test": "jest"
+    "lint": "eslint js tests scripts",
+    "test": "jest",
+    "kit:build": "node scripts/kit-build.js",
+    "kit:test-art": "node scripts/make-test-kit.js"
   },
   "jest": {
     "testEnvironment": "jsdom"
@@ -13,6 +15,7 @@
     "eslint": "^9.39.5",
     "globals": "^17.14.0",
     "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.7.0"
+    "jest-environment-jsdom": "^29.7.0",
+    "sharp": "^0.35.6"
   }
 }
