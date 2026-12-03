@@ -92,6 +92,8 @@ const STICKER_CATEGORIES = [
   }
 ];
 
+const KIT_PANEL_PIECES = ['hero', 'sidekick', 'garland', 'tall', 'corner', 'scatter-1', 'scatter-2', 'scatter-3'];
+
 window.tools.sticker = {
   buttonEl: null,
   panelEl: null,
@@ -178,17 +180,36 @@ window.tools.sticker = {
   },
 
   _buildPanelHTML() {
-    const tabs = STICKER_CATEGORIES.map((cat, i) => `
+    const kits = this._orderedKits();
+    const activeKitId = kits.length && kits[0].id === window.APP_STATE.kitId ? kits[0].id : null;
+
+    const kitTabs = kits.map(kit => `
       <button type="button"
-              class="sticker-tab ${i === 0 ? 'active' : ''}"
+              class="sticker-tab sticker-tab-kit${kit.id === activeKitId ? ' active' : ''}"
+              data-kit="${kit.id}"
+              data-cat="kit-${kit.id}"
+              title="${kit.label}">
+        <img src="${window.ThemeKits.pieceSrc(kit.id, 'hero')}" alt="">
+      </button>
+    `).join('');
+
+    const emojiTabs = STICKER_CATEGORIES.map((cat, i) => `
+      <button type="button"
+              class="sticker-tab ${i === 0 && !activeKitId ? 'active' : ''}"
               data-cat="${cat.id}"
               title="${cat.label}">
         ${window.UiIcons.svg(cat.icon)}
       </button>
     `).join('');
 
-    const grids = STICKER_CATEGORIES.map((cat, i) => `
-      <div class="sticker-grid" data-cat="${cat.id}"${i === 0 ? '' : ' hidden'}>
+    const kitGrids = kits.map(kit => `
+      <div class="sticker-grid sticker-grid-kit" data-cat="kit-${kit.id}"${kit.id === activeKitId ? '' : ' hidden'}>
+        ${this._buildKitItemsHTML(kit)}
+      </div>
+    `).join('');
+
+    const emojiGrids = STICKER_CATEGORIES.map((cat, i) => `
+      <div class="sticker-grid" data-cat="${cat.id}"${i === 0 && !activeKitId ? '' : ' hidden'}>
         ${cat.stickers.map(s =>
           `<button type="button" class="sticker-item" data-emoji="${s}">${s}</button>`
         ).join('')}
@@ -196,9 +217,40 @@ window.tools.sticker = {
     `).join('');
 
     return `
-      <div class="sticker-tabs">${tabs}</div>
-      <div class="sticker-grids">${grids}</div>
+      <div class="sticker-tabs">${kitTabs}${emojiTabs}</div>
+      <div class="sticker-grids">${kitGrids}${emojiGrids}</div>
     `;
+  },
+
+  _orderedKits() {
+    const currentKitId = window.APP_STATE.kitId;
+    return window.ThemeKits.availableKits()
+      .sort((a, b) => (b.id === currentKitId) - (a.id === currentKitId));
+  },
+
+  _buildKitItemsHTML(kit) {
+    const pieces = KIT_PANEL_PIECES.map(piece => `
+      <button type="button" class="sticker-item sticker-item-piece" data-kit-piece="${piece}" title="${piece}">
+        <img src="${window.ThemeKits.pieceSrc(kit.id, piece)}" alt="">
+      </button>
+    `).join('');
+
+    const letterings = window.ThemeKits.letteringPresets(kit.id).map((text, i) => `
+      <button type="button" class="sticker-item sticker-item-lettering" data-lettering="${text}" data-lettering-index="${i}" title="${text}">
+        <span class="sticker-ribbon">${text}</span>
+      </button>
+    `).join('');
+
+    const badge = `
+      <button type="button" class="sticker-item sticker-item-badge" data-badge title="Medaglia" style="--ui-kit-accent: ${kit.accent}">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44"></circle>
+          <text x="50" y="68" text-anchor="middle" font-size="56" font-weight="700">5</text>
+        </svg>
+      </button>
+    `;
+
+    return pieces + letterings + badge;
   },
 
   _bindPanelEvents() {
@@ -218,15 +270,25 @@ window.tools.sticker = {
       });
     });
 
-    // click su sticker → editor.addSticker
     panel.querySelectorAll('.sticker-item').forEach(item => {
-      item.addEventListener('click', () => {
-        const emoji = item.dataset.emoji || item.textContent.trim();
-        if (window.editor && typeof window.editor.addSticker === 'function') {
-          window.editor.addSticker(emoji);
-        }
-      });
+      item.addEventListener('click', () => this._handleItemClick(item));
     });
+  },
+
+  _handleItemClick(item) {
+    const editor = window.editor;
+    if (!editor) return;
+    if (item.dataset.kitPiece) {
+      const kitId = item.closest('.sticker-grid-kit').dataset.cat.slice('kit-'.length);
+      editor.addKitPiece(kitId, item.dataset.kitPiece);
+    } else if (item.dataset.lettering) {
+      const index = Number(item.dataset.letteringIndex);
+      editor.addLettering(item.dataset.lettering, index % 2 ? 'bubble' : 'ribbon', index);
+    } else if (item.hasAttribute('data-badge')) {
+      editor.addAgeBadge(window.APP_STATE.age || 5);
+    } else if (typeof editor.addSticker === 'function') {
+      editor.addSticker(item.dataset.emoji || item.textContent.trim());
+    }
   }
 };
 

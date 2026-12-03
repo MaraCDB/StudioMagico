@@ -244,6 +244,11 @@
     height: 48px;
   }
 
+  body[class*="mode-editor-"] #toolbar .sticker-item-lettering {
+    width: auto;
+    min-width: 96px;
+  }
+
   body[class*="mode-editor-"] #toolbar .color-swatch-big,
   body[class*="mode-editor-"] #toolbar .color-swatch {
     width: 40px;

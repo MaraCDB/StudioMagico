@@ -513,6 +513,59 @@ body[class*="mode-editor-"] .editor-bar {
   transform: scale(0.95);
 }
 
+.sticker-tab-kit img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.sticker-item-piece {
+  padding: 4px;
+}
+
+.sticker-item-piece img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.sticker-item-lettering {
+  grid-column: span 2;
+  aspect-ratio: auto;
+  min-height: var(--ui-touch-target);
+  padding: 4px;
+}
+
+.sticker-ribbon {
+  max-width: 100%;
+  padding: 3px 8px;
+  overflow: hidden;
+  font-family: var(--ui-font-title);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  color: var(--ui-paper);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--ui-purple);
+  border-radius: var(--ui-radius-pill);
+}
+
+.sticker-item-badge svg {
+  width: 80%;
+  height: 80%;
+}
+
+.sticker-item-badge circle {
+  fill: var(--ui-kit-accent, var(--ui-purple));
+  stroke: var(--ui-paper);
+  stroke-width: 6;
+}
+
+.sticker-item-badge text {
+  fill: var(--ui-paper);
+  font-family: var(--ui-font-title);
+}
+
 .font-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
