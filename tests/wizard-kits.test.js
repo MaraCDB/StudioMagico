@@ -56,6 +56,15 @@ describe('kit cards in wizard step 2', () => {
     expect(card.querySelector('.mini-sheet').getAttribute('style')).toContain('linear-gradient');
   });
 
+  test('kit card thumbnail on formats without a hero piece falls back to tall', () => {
+    const { document } = openStep2({ tipo: 'segnalibro' });
+    const card = document.querySelector('#step2 [data-kit-id="test"]');
+    expect(card).not.toBeNull();
+    const hero = card.querySelector('.mini-sheet img.kit-card-hero');
+    expect(hero).not.toBeNull();
+    expect(hero.getAttribute('src')).toBe('assets/themes/test/tall.webp');
+  });
+
   test('selecting the kit card sets the kit state', () => {
     const { document, window } = openStep2();
     click(window, document.querySelector('#step2 [data-kit-id="test"]'));

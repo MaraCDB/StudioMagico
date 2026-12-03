@@ -189,17 +189,19 @@ function renderCardParts(template) {
 }
 
 /**
- * Thumbnail and label markup of a kit card: the kit background with its hero piece at the recipe position.
+ * Thumbnail and label markup of a kit card: the kit background with its hero (or tall) piece at the recipe position.
  * @param {Object} kit
  * @param {string} tipo format id
  * @returns {string}
  */
 function renderKitCardParts(kit, tipo) {
   const kitTemplate = window.ThemeKits.buildKitTemplate(kit.id, tipo);
-  const heroPlacement = window.ThemeKits.RECIPES[tipo].pieces.find(entry => entry.piece === 'hero');
+  const heroPlacement = window.ThemeKits.RECIPES[tipo].pieces.find(entry => entry.piece === 'hero')
+    || window.ThemeKits.RECIPES[tipo].pieces.find(entry => entry.piece === 'tall');
+  const pieceName = heroPlacement.piece;
   const heroStyle = `position: absolute; left: ${heroPlacement.xPct}%; top: ${heroPlacement.yPct}%; `
     + `width: ${heroPlacement.widthPct}%; transform: translate(-50%, -50%)`;
-  const hero = `<img class="kit-card-hero" alt="" src="${window.ThemeKits.pieceSrc(kit.id, 'hero')}" style="${heroStyle}">`;
+  const hero = `<img class="kit-card-hero" alt="" src="${window.ThemeKits.pieceSrc(kit.id, pieceName)}" style="${heroStyle}">`;
   const miniSheet = MiniSheet.render({
     format: tipo,
     background: kitTemplate.background,
