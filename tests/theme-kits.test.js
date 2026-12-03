@@ -123,6 +123,28 @@ describe('ThemeKits recipes', () => {
     });
   });
 
+  test.each(tipos)('%s placements and badge stay inside the sheet percentages', (tipo) => {
+    const recipe = loadThemeKits([]).RECIPES[tipo];
+    [...recipe.pieces, recipe.badge].forEach((item) => {
+      expect(item.xPct).toBeGreaterThanOrEqual(0);
+      expect(item.xPct).toBeLessThanOrEqual(100);
+      expect(item.yPct).toBeGreaterThanOrEqual(0);
+      expect(item.yPct).toBeLessThanOrEqual(100);
+      expect(item.widthPct).toBeGreaterThan(0);
+      expect(item.widthPct).toBeLessThanOrEqual(100);
+    });
+  });
+
+  test.each(['invito', 'biglietto'])('%s keeps the scene on the left and the texts on the right', (tipo) => {
+    const recipe = loadThemeKits([]).RECIPES[tipo];
+    const hero = recipe.pieces.find((placement) => placement.piece === 'hero');
+    expect(hero.xPct).toBeLessThan(50);
+    expect(hero.yPct).toBeGreaterThan(50);
+    recipe.zones.forEach((zone) => {
+      expect(zone.x).toBeGreaterThanOrEqual(recipe.viewBox[0] / 2);
+    });
+  });
+
   test('segnalibro has a tall placement and no hero', () => {
     const pieces = loadThemeKits([]).RECIPES.segnalibro.pieces.map((placement) => placement.piece);
     expect(pieces).toContain('tall');
