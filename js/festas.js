@@ -11,7 +11,8 @@
       const raw = root.localStorage.getItem(FESTAS_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((festa) => festa && typeof festa === 'object' && typeof festa.id === 'string');
     } catch {
       return [];
     }

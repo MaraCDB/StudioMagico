@@ -477,7 +477,7 @@ function renderStep3() {
                 <label for="field-age">Quanti anni compie?</label>
                 <input type="number" id="field-age" class="wizard-input" data-field="age"
                        min="1" max="99" inputmode="numeric" placeholder="Es: 5"
-                       value="${window.APP_STATE.age ?? ''}">
+                       value="${escapeHtml(String(window.APP_STATE.age ?? ''))}">
               </div>` : ''}
 
           <div class="field">

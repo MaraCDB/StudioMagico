@@ -1646,7 +1646,7 @@ window.editor = {
 
   _createLetteringEl(data) {
     const canvas = document.getElementById('card-canvas');
-    const shape = LETTERING_SHAPES[data.style];
+    const shape = Object.hasOwn(LETTERING_SHAPES, data.style) ? LETTERING_SHAPES[data.style] : null;
     if (!canvas || !shape) return null;
 
     const state = window.APP_STATE;
@@ -1663,7 +1663,8 @@ window.editor = {
         `<path class="lettering-shape" d="${shape.path}" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>` +
         `<text x="${shape.textX}" y="${shape.textY}" text-anchor="middle" font-size="${LETTERING_FONT_SIZE}" font-weight="700" fill="#fff"></text>` +
       '</svg>';
-    const fillColor = palette[data.colorIndex % LETTERING_PALETTE_SIZE];
+    const colorIndex = Number.isInteger(data.colorIndex) && data.colorIndex >= 0 ? data.colorIndex % LETTERING_PALETTE_SIZE : 0;
+    const fillColor = palette[colorIndex];
     el.querySelector('.lettering-shape').setAttribute('fill', fillColor);
     if (this._relativeLuminance(fillColor) > LETTERING_LIGHT_FILL_LUMINANCE) {
       el.querySelector('text').setAttribute('fill', LETTERING_DARK_TEXT_COLOR);
@@ -4859,7 +4860,7 @@ window.editor = {
       font: festa.font,
       kitId: festa.kitId,
       festaId: festa.id,
-      age: festa.age,
+      age: Number.isInteger(festa.age) ? festa.age : null,
       kitPieces: []
     };
     const screenDrafts = document.getElementById('screen-drafts');
@@ -4904,6 +4905,7 @@ window.editor = {
     // (la bozza contiene già le modifiche dell'utente)
     window.APP_STATE._restoredFromDraft = true;
     window.APP_STATE._openDraftId = draft.id;
+    if (!Number.isInteger(window.APP_STATE.age)) window.APP_STATE.age = null;
 
     const screenDrafts = document.getElementById('screen-drafts');
     const editorEl     = document.getElementById('editor');
