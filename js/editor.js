@@ -1133,11 +1133,6 @@ window.editor = {
     return el;
   },
 
-  /**
-   * Aggiunge a un elemento mobile le 4 maniglie resize, la maniglia
-   * rotazione e il bottone elimina, con i relativi listener.
-   * @private
-   */
   _appendPhotoControls(el, data, onRemove, collectionKey = 'photos') {
     // 4 maniglie agli angoli (resize uniforme da centro)
     ['tl', 'tr', 'bl', 'br'].forEach(pos => {
@@ -1365,15 +1360,11 @@ window.editor = {
     }
   },
 
-  /* =====================================================
-     PEZZI KIT — immagini del tema, drag + resize + rotate
-     ===================================================== */
-
   /**
-   * Aggiunge un pezzo del kit al centro del canvas, sopra agli altri pezzi.
-   * @param {string} kitId id del kit
-   * @param {string} piece nome del pezzo (es. 'hero')
-   * @returns {object} il pezzo creato
+   * Adds a kit piece at the centre of the canvas, above the other pieces, and selects it.
+   * @param {string} kitId id of the theme kit
+   * @param {string} piece piece name, for example 'hero'
+   * @returns {object} the created kit piece
    */
   addKitPiece(kitId, piece) {
     const state = window.APP_STATE;
@@ -1402,7 +1393,7 @@ window.editor = {
   },
 
   /**
-   * Ricrea i .kitpiece-el dal DOM in base a APP_STATE.kitPieces, in ordine di z.
+   * Redraws every .kitpiece-el from APP_STATE.kitPieces, in z order.
    */
   renderKitPieces() {
     const canvas = document.getElementById('card-canvas');
@@ -1415,11 +1406,6 @@ window.editor = {
       .forEach(data => this._createKitPieceEl(data));
   },
 
-  /**
-   * Costruisce il div .kitpiece-el con img + maniglie e lo inserisce dopo
-   * l'ultimo pezzo (o dopo l'SVG del template), sotto a testi e foto.
-   * @private
-   */
   _createKitPieceEl(data) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return null;
@@ -1446,10 +1432,6 @@ window.editor = {
     return el;
   },
 
-  /**
-   * Deseleziona tutti i pezzi del kit.
-   * @private
-   */
   _deselectAllKitPieces() {
     window.APP_STATE.selectedKitPieceId = null;
     const canvas = document.getElementById('card-canvas');
@@ -1459,10 +1441,6 @@ window.editor = {
     });
   },
 
-  /**
-   * Rimuove un pezzo del kit dallo stato e dal DOM.
-   * @private
-   */
   _removeKitPiece(id) {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
@@ -1672,7 +1650,7 @@ window.editor = {
     if (!canvas || !shape) return null;
 
     const state = window.APP_STATE;
-    const palette = window.ThemeKits.getKit(state.kitId || 'birthday').palette;
+    const palette = (window.ThemeKits.getKit(state.kitId) || window.ThemeKits.getKit('birthday')).palette;
     const el = document.createElement('div');
     el.className = 'lettering-el';
     el.dataset.id = data.id;
@@ -1753,11 +1731,6 @@ window.editor = {
     input.select();
   },
 
-  /**
-   * Replaces the text of a lettering. Empty or unchanged text is ignored and takes no undo snapshot.
-   * @param {string} id lettering id
-   * @param {string} text new phrase, trimmed and cut to 40 characters
-   */
   _setLetteringText(id, text) {
     const data = (window.APP_STATE.letterings || []).find(lettering => lettering.id === id);
     const nextText = String(text).trim().slice(0, LETTERING_MAX_LENGTH);
@@ -4258,13 +4231,11 @@ window.editor = {
         // brushStrokes intenzionalmente escluso (troppo pesante)
       }
     };
-    if (state.kitId) {
-      tpl.kitId = state.kitId;
-      tpl.snapshot.kitPieces = JSON.parse(JSON.stringify(state.kitPieces || []));
-      tpl.snapshot.badges = JSON.parse(JSON.stringify(state.badges || []));
-      tpl.snapshot.letterings = JSON.parse(JSON.stringify(state.letterings || []));
-      tpl.snapshot.filledZoneFields = JSON.parse(JSON.stringify(state.filledZoneFields || []));
-    }
+    tpl.snapshot.kitPieces = JSON.parse(JSON.stringify(state.kitPieces || []));
+    tpl.snapshot.badges = JSON.parse(JSON.stringify(state.badges || []));
+    tpl.snapshot.letterings = JSON.parse(JSON.stringify(state.letterings || []));
+    tpl.snapshot.filledZoneFields = JSON.parse(JSON.stringify(state.filledZoneFields || []));
+    if (state.kitId) tpl.kitId = state.kitId;
 
     const ok = (typeof window.saveUserTemplate === 'function') &&
                window.saveUserTemplate(tpl);
@@ -4525,11 +4496,6 @@ window.editor = {
     document.body.classList.remove('modal-open');
   },
 
-  /**
-   * Deep copy of APP_STATE without the history stacks and the transient
-   * keys that start with an underscore.
-   * @returns {object}
-   */
   _serializableState() {
     const state = window.APP_STATE;
     const snap = {};
@@ -4538,7 +4504,7 @@ window.editor = {
       if (k.charAt(0) === '_') return;
       try {
         snap[k] = JSON.parse(JSON.stringify(state[k]));
-      } catch { /* salta valori non serializzabili */ }
+      } catch {}
     });
     return snap;
   },
@@ -4801,17 +4767,42 @@ window.editor = {
     const heroImage = kit ? `url("${window.ThemeKits.pieceSrc(kit.id, 'hero')}")` : 'none';
     window.wizard.FORMATS.forEach(({ id: tipo }) => {
       const { width, height } = window.MiniSheet.aspectRatio(tipo);
-      const slot = document.createElement('button');
-      slot.type = 'button';
+      const label = window.wizard.FORMAT_LABELS[tipo];
+      const isMade = Boolean(madePieces[tipo]);
+      const slot = document.createElement(isMade ? 'div' : 'button');
+      if (!isMade) slot.type = 'button';
       slot.dataset.tipo = tipo;
       slot.style.setProperty('--festa-ratio', `${width} / ${height}`);
-      const label = window.wizard.FORMAT_LABELS[tipo];
-      if (madePieces[tipo]) {
+      if (isMade) {
         slot.className = 'festa-piece';
+        slot.setAttribute('role', 'button');
+        slot.tabIndex = 0;
         slot.style.setProperty('--festa-bg', festa.background || '#FFF8F0');
         slot.style.setProperty('--festa-hero', heroImage);
-        slot.innerHTML = `<span class="festa-piece-label">${this._escapeHtml(label)}</span>`;
-        slot.addEventListener('click', () => this._useDraft(madePieces[tipo]));
+        slot.innerHTML = `<span class="festa-piece-label">${this._escapeHtml(label)}</span>` +
+          `<button type="button" class="festa-piece-delete" aria-label="Cancella pezzo">${window.UiIcons.svg('trash')}</button>`;
+        const openPiece = () => this._useDraft(madePieces[tipo]);
+        slot.addEventListener('click', openPiece);
+        slot.addEventListener('keydown', (event) => {
+          if (event.target !== slot || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          openPiece();
+        });
+        slot.querySelector('.festa-piece-delete').addEventListener('click', (event) => {
+          event.stopPropagation();
+          this._showConfirmDialog(
+            'Cancellare questo pezzo della festa?',
+            'Sì, elimina',
+            'Annulla',
+            () => {
+              if (window.deleteDraft && window.deleteDraft(madePieces[tipo].id)) {
+                window.Festas.pruneEmpty(window.getDrafts());
+                this._renderDraftsGrid();
+                this._refreshDraftsMenuButton();
+              }
+            }
+          );
+        });
       } else {
         slot.className = 'festa-slot-add';
         slot.textContent = `+ ${label}`;

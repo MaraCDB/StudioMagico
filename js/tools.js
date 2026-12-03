@@ -93,6 +93,17 @@ const STICKER_CATEGORIES = [
 ];
 
 const KIT_PANEL_PIECES = ['hero', 'sidekick', 'garland', 'tall', 'corner', 'scatter-1', 'scatter-2', 'scatter-3'];
+const KIT_PIECE_LABELS = {
+  hero: 'Protagonista',
+  sidekick: 'Amico',
+  garland: 'Festone',
+  tall: 'Pezzo alto',
+  corner: 'Angolo',
+  'scatter-1': 'Decorazione 1',
+  'scatter-2': 'Decorazione 2',
+  'scatter-3': 'Decorazione 3',
+  ground: 'Prato'
+};
 
 window.tools.sticker = {
   buttonEl: null,
@@ -230,7 +241,7 @@ window.tools.sticker = {
 
   _buildKitItemsHTML(kit) {
     const pieces = KIT_PANEL_PIECES.map(piece => `
-      <button type="button" class="sticker-item sticker-item-piece" data-kit-piece="${piece}" title="${piece}">
+      <button type="button" class="sticker-item sticker-item-piece" data-kit-piece="${piece}" title="${KIT_PIECE_LABELS[piece]}" aria-label="${KIT_PIECE_LABELS[piece]}">
         <img src="${window.ThemeKits.pieceSrc(kit.id, piece)}" alt="">
       </button>
     `).join('');

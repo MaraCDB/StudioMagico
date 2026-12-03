@@ -393,8 +393,8 @@ function renderStep2() {
       if (kitChanged || !state.festaId) state.festaId = window.Festas.newFestaId();
     } else {
       state.template = allTemplates[parseInt(card.dataset.index, 10)];
-      state.kitId = null;
-      state.festaId = null;
+      state.kitId = state.template.kitId || null;
+      state.festaId = state.kitId ? window.Festas.newFestaId() : null;
       state.age = null;
     }
     btnNext.disabled = false;

@@ -406,6 +406,40 @@
   outline: none;
 }
 
+.festa-piece-delete {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--ui-rim);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+
+.festa-piece-delete .ui-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.festa-piece-delete:hover,
+.festa-piece-delete:focus-visible {
+  background: var(--ui-red);
+  border-color: var(--ui-red);
+  color: var(--ui-paper);
+  outline: none;
+}
+
+.festa-piece-delete:hover .ui-icon-line,
+.festa-piece-delete:focus-visible .ui-icon-line {
+  color: var(--ui-paper);
+}
+
 .festa-piece-label {
   padding: 2px 8px;
   border-radius: var(--ui-radius-pill);

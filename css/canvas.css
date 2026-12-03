@@ -498,7 +498,6 @@
   transform: scale(1.1);
 }
 
-/* ===== PEZZI KIT — immagini del tema sul canvas ===== */
 .kitpiece-el {
   cursor: grab;
   user-select: none;
