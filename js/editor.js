@@ -194,6 +194,11 @@ const TEXT_LAYOUTS = {
   ]
 };
 
+const EDITABLE_COLLECTIONS = {
+  photos: { selectedKey: 'selectedPhotoId', selector: '.photo-el', snapshotBeforeChange: false },
+  kitPieces: { selectedKey: 'selectedKitPieceId', selector: '.kitpiece-el', snapshotBeforeChange: true }
+};
+
 window.editor = {
   // catalogo forme esposto per il pannello tools.shape (legge da qui per
   // costruire i preview del pannello)
@@ -250,6 +255,11 @@ window.editor = {
       state.photos = [];
     }
     state.selectedPhotoId = null;
+
+    if (!Array.isArray(state.kitPieces)) {
+      state.kitPieces = [];
+    }
+    state.selectedKitPieceId = null;
 
     // assicura che lo stato delle forme esista
     if (!Array.isArray(state.shapes)) {
@@ -384,6 +394,8 @@ window.editor = {
 
     // 7-bis. renderizza le foto caricate dall'utente
     this.renderPhotos();
+
+    this.renderKitPieces();
 
     // 7-ter. renderizza le forme geometriche inserite dall'utente
     this.renderShapes();
@@ -919,12 +931,26 @@ window.editor = {
     img.alt = '';
     el.appendChild(img);
 
+    this._appendPhotoControls(el, data, () => this._removePhoto(data.id));
+
+    this._attachPhotoMoveDrag(el, data);
+
+    canvas.appendChild(el);
+    return el;
+  },
+
+  /**
+   * Aggiunge a un elemento mobile le 4 maniglie resize, la maniglia
+   * rotazione e il bottone elimina, con i relativi listener.
+   * @private
+   */
+  _appendPhotoControls(el, data, onRemove, collectionKey = 'photos') {
     // 4 maniglie agli angoli (resize uniforme da centro)
     ['tl', 'tr', 'bl', 'br'].forEach(pos => {
       const h = document.createElement('div');
       h.className = 'photo-handle photo-handle-' + pos;
       el.appendChild(h);
-      this._attachPhotoResize(el, h, data);
+      this._attachPhotoResize(el, h, data, collectionKey);
     });
 
     // maniglia rotazione (sopra la foto)
@@ -932,7 +958,7 @@ window.editor = {
     rotH.className = 'photo-rotate-handle';
     rotH.innerHTML = '⟳';
     el.appendChild(rotH);
-    this._attachPhotoRotate(el, rotH, data);
+    this._attachPhotoRotate(el, rotH, data, collectionKey);
 
     // bottone elimina (in alto a destra)
     const delBtn = document.createElement('div');
@@ -941,14 +967,9 @@ window.editor = {
     delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      this._removePhoto(data.id);
+      onRemove();
     });
     el.appendChild(delBtn);
-
-    this._attachPhotoMoveDrag(el, data);
-
-    canvas.appendChild(el);
-    return el;
   },
 
   /**
@@ -975,12 +996,13 @@ window.editor = {
    * Seleziona la foto all'inizio del gesto (non sulle maniglie).
    * @private
    */
-  _attachPhotoMoveDrag(el, data) {
+  _attachPhotoMoveDrag(el, data, collectionKey = 'photos') {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     let canvasWidth = 0, canvasHeight = 0;
     let startX = 0, startY = 0;
     let moved = false;
+    const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(el, {
       onStart: (event) => {
@@ -992,7 +1014,7 @@ window.editor = {
         }
         event.stopPropagation();
         this._blurActiveTextContent();
-        this._selectPhoto(data.id);
+        this._selectPhoto(data.id, collectionKey);
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
         canvasHeight = rect.height;
@@ -1001,6 +1023,7 @@ window.editor = {
         moved = false;
       },
       onMove: (event, { dx, dy }) => {
+        if (!moved && snapshotBeforeChange) this.saveSnapshot();
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
         data.xPct = Math.max(0, Math.min(100, startX + dxPct));
@@ -1009,7 +1032,7 @@ window.editor = {
         moved = true;
       },
       onEnd: () => {
-        if (moved) this.saveSnapshot();
+        if (moved && !snapshotBeforeChange) this.saveSnapshot();
       },
       onCancel: () => {
         data.xPct = startX;
@@ -1025,11 +1048,12 @@ window.editor = {
    * è il rapporto tra distanza corrente e iniziale dal centro.
    * @private
    */
-  _attachPhotoResize(el, handle, data) {
+  _attachPhotoResize(el, handle, data, collectionKey = 'photos') {
     let centerX = 0, centerY = 0;
     let startDistance = 1;
     let startWidthPct = 0;
     let moved = false;
+    const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(handle, {
       onStart: (event) => {
@@ -1042,13 +1066,14 @@ window.editor = {
         moved = false;
       },
       onMove: (event) => {
+        if (!moved && snapshotBeforeChange) this.saveSnapshot();
         const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
         data.widthPct = Math.max(5, Math.min(95, startWidthPct * (distance / startDistance)));
         this._applyPhotoStyle(el, data);
         moved = true;
       },
       onEnd: () => {
-        if (moved) this.saveSnapshot();
+        if (moved && !snapshotBeforeChange) this.saveSnapshot();
       },
       onCancel: () => {
         data.widthPct = startWidthPct;
@@ -1061,11 +1086,12 @@ window.editor = {
    * Aggancia il drag della maniglia di rotazione.
    * @private
    */
-  _attachPhotoRotate(el, handle, data) {
+  _attachPhotoRotate(el, handle, data, collectionKey = 'photos') {
     let centerX = 0, centerY = 0;
     let startAngle = 0;
     let startRotation = 0;
     let moved = false;
+    const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(handle, {
       onStart: (event) => {
@@ -1078,13 +1104,14 @@ window.editor = {
         moved = false;
       },
       onMove: (event) => {
+        if (!moved && snapshotBeforeChange) this.saveSnapshot();
         const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
         data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
         this._applyPhotoStyle(el, data);
         moved = true;
       },
       onEnd: () => {
-        if (moved) this.saveSnapshot();
+        if (moved && !snapshotBeforeChange) this.saveSnapshot();
       },
       onCancel: () => {
         data.rotation = startRotation;
@@ -1097,11 +1124,12 @@ window.editor = {
    * Mostra le maniglie sulla foto selezionata e nasconde sulle altre.
    * @private
    */
-  _selectPhoto(id) {
-    window.APP_STATE.selectedPhotoId = id;
+  _selectPhoto(id, collectionKey = 'photos') {
+    const { selectedKey, selector } = EDITABLE_COLLECTIONS[collectionKey];
+    window.APP_STATE[selectedKey] = id;
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
-    canvas.querySelectorAll('.photo-el').forEach(el => {
+    canvas.querySelectorAll(selector).forEach(el => {
       el.classList.toggle('selected', el.dataset.id === id);
     });
   },
@@ -1135,6 +1163,115 @@ window.editor = {
     }
     if (window.APP_STATE.selectedPhotoId === id) {
       window.APP_STATE.selectedPhotoId = null;
+    }
+  },
+
+  /* =====================================================
+     PEZZI KIT — immagini del tema, drag + resize + rotate
+     ===================================================== */
+
+  /**
+   * Aggiunge un pezzo del kit al centro del canvas, sopra agli altri pezzi.
+   * @param {string} kitId id del kit
+   * @param {string} piece nome del pezzo (es. 'hero')
+   * @returns {object} il pezzo creato
+   */
+  addKitPiece(kitId, piece) {
+    const state = window.APP_STATE;
+    if (!Array.isArray(state.kitPieces)) state.kitPieces = [];
+    this.saveSnapshot();
+    const topZ = state.kitPieces.reduce((max, existing) => Math.max(max, existing.z || 0), 0);
+    const data = {
+      id: 'kp_' + Date.now().toString(36) + '_' +
+          Math.random().toString(36).slice(2, 7),
+      kitId,
+      piece,
+      xPct: 50,
+      yPct: 50,
+      widthPct: 30,
+      rotation: 0,
+      z: topZ + 1
+    };
+    state.kitPieces.push(data);
+    this._createKitPieceEl(data);
+    this._selectPhoto(data.id, 'kitPieces');
+    return data;
+  },
+
+  /**
+   * Ricrea i .kitpiece-el dal DOM in base a APP_STATE.kitPieces, in ordine di z.
+   */
+  renderKitPieces() {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.kitpiece-el').forEach(el => el.remove());
+    const list = Array.isArray(window.APP_STATE.kitPieces)
+      ? window.APP_STATE.kitPieces : [];
+    [...list]
+      .sort((a, b) => (a.z || 0) - (b.z || 0))
+      .forEach(data => this._createKitPieceEl(data));
+  },
+
+  /**
+   * Costruisce il div .kitpiece-el con img + maniglie e lo inserisce dopo
+   * l'ultimo pezzo (o dopo l'SVG del template), sotto a testi e foto.
+   * @private
+   */
+  _createKitPieceEl(data) {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return null;
+
+    const el = document.createElement('div');
+    el.className = 'kitpiece-el';
+    el.dataset.id = data.id;
+    this._applyPhotoStyle(el, data);
+
+    const img = document.createElement('img');
+    img.draggable = false;
+    img.src = window.ThemeKits.pieceSrc(data.kitId, data.piece);
+    img.alt = '';
+    img.addEventListener('error', () => el.classList.add('is-broken'));
+    el.appendChild(img);
+
+    this._appendPhotoControls(el, data, () => this._removeKitPiece(data.id), 'kitPieces');
+    this._attachPhotoMoveDrag(el, data, 'kitPieces');
+
+    const pieces = canvas.querySelectorAll('.kitpiece-el');
+    const anchor = pieces.length ? pieces[pieces.length - 1] : canvas.querySelector('svg.template-svg');
+    if (anchor) anchor.after(el);
+    else canvas.prepend(el);
+    return el;
+  },
+
+  /**
+   * Deseleziona tutti i pezzi del kit.
+   * @private
+   */
+  _deselectAllKitPieces() {
+    window.APP_STATE.selectedKitPieceId = null;
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.kitpiece-el.selected').forEach(el => {
+      el.classList.remove('selected');
+    });
+  },
+
+  /**
+   * Rimuove un pezzo del kit dallo stato e dal DOM.
+   * @private
+   */
+  _removeKitPiece(id) {
+    this.saveSnapshot();
+    const canvas = document.getElementById('card-canvas');
+    if (canvas) {
+      const el = canvas.querySelector(`.kitpiece-el[data-id="${id}"]`);
+      if (el) el.remove();
+    }
+    if (Array.isArray(window.APP_STATE.kitPieces)) {
+      window.APP_STATE.kitPieces = window.APP_STATE.kitPieces.filter(p => p.id !== id);
+    }
+    if (window.APP_STATE.selectedKitPieceId === id) {
+      window.APP_STATE.selectedKitPieceId = null;
     }
   },
 
@@ -1759,6 +1896,7 @@ window.editor = {
       } else {
         this.deselectAllTextElements();
         this._deselectAllPhotos();
+        this._deselectAllKitPieces();
         this._deselectAllShapes();
       }
     });
@@ -2369,6 +2507,7 @@ window.editor = {
       this.renderStickers();
       this.renderTextElements();
       this.renderTapes();
+      this.renderKitPieces();
 
       // ripristina i fill originali delle .colorable PRIMA di
       // applicare i colori salvati nello stato (così l'undo torna pulito)

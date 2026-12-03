@@ -413,13 +413,17 @@
   display: none;
 }
 
-.photo-el.selected {
+.photo-el.selected,
+.kitpiece-el.selected {
   outline: 2px dashed rgba(199, 125, 255, 0.9);
   outline-offset: 4px;
 }
 .photo-el.selected .photo-handle,
 .photo-el.selected .photo-rotate-handle,
-.photo-el.selected .photo-delete-btn {
+.photo-el.selected .photo-delete-btn,
+.kitpiece-el.selected .photo-handle,
+.kitpiece-el.selected .photo-rotate-handle,
+.kitpiece-el.selected .photo-delete-btn {
   display: block;
 }
 
@@ -484,6 +488,27 @@
 .photo-delete-btn:hover {
   background: #D32F2F;
   transform: scale(1.1);
+}
+
+/* ===== PEZZI KIT — immagini del tema sul canvas ===== */
+.kitpiece-el {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.kitpiece-el:active { cursor: grabbing; }
+
+.kitpiece-el img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.kitpiece-el.is-broken {
+  aspect-ratio: 1;
 }
 
 /* ===== FORME — elementi geometrici colorabili sul canvas ===== */
