@@ -114,7 +114,6 @@ body.printing .shape-el.selected { outline: none; }
     min-height: 0 !important;
   }
 
-  #btn-restart,
   #toolbar,
   .zoom-controls {
     display: none !important;

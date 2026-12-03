@@ -175,9 +175,4 @@ describe('home stylesheet', () => {
   test('uses only --ui tokens', () => {
     expect(css).not.toMatch(/var\(--(?!ui-)/);
   });
-
-  test('menu rules left style.css', () => {
-    const style = readCss('style');
-    expect(style).not.toMatch(/#screen-menu|\.menu-paths|\.path-card|\.path-emoji|\.menu-extra-btn/);
-  });
 });

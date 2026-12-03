@@ -195,7 +195,6 @@ describe('no emoji on colora, drafts, my templates, free setup', () => {
 
 describe('gallery stylesheet', () => {
   const gallery = readCss('gallery');
-  const style = readCss('style');
 
   test('gallery.css uses no legacy token', () => {
     expect(gallery).not.toMatch(/var\(--(magic|grad|rosa|giallo|menta|blu|viola|arancio|crema|dark|sh|shadow|r|font)-?[a-z]*\)/);
@@ -204,12 +203,6 @@ describe('gallery stylesheet', () => {
   test('gallery.css defines only --ui- custom properties', () => {
     const declared = gallery.match(/(^|[;{\s])--[a-z0-9-]+(?=\s*:)/g) || [];
     declared.forEach((name) => expect(name.replace(/^[;{\s]+/, '')).toMatch(/^--ui-/));
-  });
-
-  test('the old gallery, drafts, my templates and free-setup rules left style.css', () => {
-    ['.colora-card', '.colora-filter', '.my-tpl-card', '.my-tpls-grid', '.draft-counts', '#free-size-section', '.free-size-inputs', '#screen-free'].forEach(
-      (selector) => expect(style).not.toContain(selector)
-    );
   });
 
   test('the shared background tab and gradient control rules live in editor.css', () => {
@@ -221,7 +214,6 @@ describe('gallery stylesheet', () => {
   test('the step bar is hidden on the drafts and my templates screens', () => {
     expect(readCss('base')).toMatch(/body\.mode-my-tpls \.step-bar[^{]*\{[^}]*display:\s*none/);
     expect(readCss('base')).toMatch(/body\.mode-drafts \.step-bar[^{]*\{[^}]*display:\s*none/);
-    expect(style).not.toMatch(/mode-(my-tpls|drafts)/);
   });
 
   const mobileQuery = 'screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px)';

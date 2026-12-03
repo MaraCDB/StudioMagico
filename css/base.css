@@ -29,6 +29,11 @@ button {
   --ui-shadow-rest: 0 3px 0 rgba(92, 64, 32, 0.18), 0 6px 14px rgba(92, 64, 32, 0.16);
   --ui-shadow-lift: 0 6px 0 rgba(92, 64, 32, 0.16), 0 12px 22px rgba(92, 64, 32, 0.2);
   --ui-shadow-press: 0 1px 0 rgba(92, 64, 32, 0.2), 0 2px 5px rgba(92, 64, 32, 0.18);
+  --ui-shadow-photo: 0 4px 14px rgba(0, 0, 0, 0.18);
+  --ui-shadow-tape: 0 1px 2px rgba(92, 64, 32, 0.2);
+  --ui-shadow-focus: 0 0 0 4px rgba(107, 91, 196, 0.18);
+  --ui-shadow-tray: 0 -6px 16px rgba(92, 64, 32, 0.14);
+  --ui-shadow-tray-soft: 0 -6px 16px rgba(46, 42, 59, 0.08);
 
   --ui-font-title: 'Fredoka', 'Baloo 2', system-ui, sans-serif;
   --ui-font-text: 'Nunito', 'Quicksand', system-ui, sans-serif;
@@ -112,6 +117,32 @@ body {
   outline-offset: 3px;
 }
 
+.btn.ui-sticker {
+  white-space: nowrap;
+}
+
+.btn-primary.ui-sticker {
+  background: var(--ui-mint);
+  border-color: var(--ui-mint);
+}
+
+.btn.ui-sticker:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--ui-shadow-lift);
+}
+
+.btn.ui-sticker:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--ui-shadow-press);
+}
+
+.btn.ui-sticker:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
 .ui-sticker-icon-only {
   padding: 8px;
   width: var(--ui-touch-target);
@@ -136,7 +167,7 @@ body {
   height: 22px;
   background: rgba(242, 193, 78, 0.78);
   border-radius: 3px;
-  box-shadow: 0 1px 2px rgba(92, 64, 32, 0.2);
+  box-shadow: var(--ui-shadow-tape);
   transform: translateX(-50%) rotate(-3deg);
 }
 
@@ -431,7 +462,7 @@ body.mode-editor-colora .step-bar {
 
 .modal-input:focus {
   border-color: var(--ui-purple);
-  box-shadow: 0 0 0 4px rgba(107, 91, 196, 0.18);
+  box-shadow: var(--ui-shadow-focus);
 }
 
 .modal-radio-grid {

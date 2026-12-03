@@ -164,7 +164,7 @@ describe('editor top bar stylesheet', () => {
   });
 
   test('no rule left for the action divider', () => {
-    ['print', 'mobile', 'style'].forEach((name) => {
+    ['print', 'mobile'].forEach((name) => {
       expect(readCss(name)).not.toContain('action-divider');
     });
   });

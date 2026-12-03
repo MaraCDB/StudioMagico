@@ -29,7 +29,7 @@
     padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
     border-radius: 0;
     box-shadow: none;
-    border-bottom: 1px solid rgba(46, 42, 59, 0.07);
+    border-bottom: 1px solid var(--ui-rim);
     background: var(--ui-paper);
   }
 
@@ -328,9 +328,9 @@
     align-items: center;
     gap: 10px;
     padding: 28px 22px 22px;
-    border-radius: var(--r-xl);
-    background: white;
-    box-shadow: var(--shadow-lg);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-paper);
+    box-shadow: var(--ui-shadow-lift);
     text-align: center;
   }
 
@@ -342,16 +342,16 @@
 
   .rotate-hint-title {
     margin: 0;
-    font-family: var(--font-display);
+    font-family: var(--ui-font-title);
     font-size: 26px;
-    color: var(--dark);
+    color: var(--ui-ink);
   }
 
   .rotate-hint-text {
     margin: 0 0 8px;
     font-size: 16px;
     line-height: 1.4;
-    color: var(--ink);
+    color: var(--ui-ink-soft);
   }
 
   .rotate-hint-card .btn {

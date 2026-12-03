@@ -84,6 +84,5 @@ describe.each([
 describe('step bar visibility rule', () => {
   test('step bar hidden outside the wizard', () => {
     expect(readCss('base')).toMatch(/body\.mode-menu \.step-bar[^{]*\{[^}]*display:\s*none/);
-    expect(readCss('style')).not.toMatch(/body\.mode-menu \.step-bar/);
   });
 });

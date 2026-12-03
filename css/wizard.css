@@ -494,41 +494,12 @@
   max-width: 960px;
   padding: 12px 24px;
   background: var(--ui-paper);
-  box-shadow: 0 -6px 16px rgba(92, 64, 32, 0.14);
+  box-shadow: var(--ui-shadow-tray);
 }
 
 #wizard .nav-buttons .btn.ui-sticker {
   padding: 10px 24px;
-  font-family: var(--ui-font-title);
-  font-weight: 600;
   font-size: 1.05rem;
-  color: var(--ui-ink);
-  background: var(--ui-sticker);
-  border: 3px solid var(--ui-rim);
-  border-radius: var(--ui-radius-pill);
-  box-shadow: var(--ui-shadow-rest);
-}
-
-#wizard .nav-buttons .btn-primary.ui-sticker {
-  background: var(--ui-mint);
-  border-color: var(--ui-mint);
-}
-
-#wizard .nav-buttons .btn.ui-sticker:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: var(--ui-shadow-lift);
-}
-
-#wizard .nav-buttons .btn.ui-sticker:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: var(--ui-shadow-press);
-}
-
-#wizard .nav-buttons .btn.ui-sticker:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-  transform: none;
 }
 
 #step3 .nav-buttons .btn-primary.ui-sticker {
@@ -668,7 +639,7 @@
   }
 
   #screen-colora .nav-buttons {
-    box-shadow: 0 -6px 16px rgba(46, 42, 59, 0.08);
+    box-shadow: var(--ui-shadow-tray-soft);
   }
 
   :is(#step3, #screen-colora) .nav-buttons .btn {

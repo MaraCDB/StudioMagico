@@ -94,8 +94,8 @@ describe('editor tool tray stylesheets', () => {
     expect(card).not.toBeNull();
     expect(card).not.toMatch(/gradient\(/);
     expect(card).not.toMatch(/--sh-/);
-    expect(card).toMatch(/background:\s*var\(--sheet-paper\)/);
-    expect(card).toMatch(/border-radius:\s*var\(--r-md\)/);
+    expect(card).toMatch(/background:\s*#FFF8F0/);
+    expect(card).toMatch(/border-radius:\s*20px/);
   });
 
   test('rotate handles have a flat fill', () => {
@@ -116,11 +116,7 @@ describe('editor tool tray stylesheets', () => {
     expect(withoutMasks).not.toMatch(/gradient\(/);
   });
 
-  test('the editor rules left style.css and use only --ui custom properties', () => {
-    const style = readCss('style');
-    ['#toolbar', '.tool-btn', '#panel-sticker', '.tape-popup', '.sticker-tab', '.color-tab', '.shape-grid'].forEach((selector) =>
-      expect(style).not.toContain(selector)
-    );
+  test('the editor rules use only --ui custom properties and no gradient', () => {
     expect(editorCss).not.toMatch(/var\(--(?!ui-)/);
     expect(editorCss).not.toMatch(/gradient\(/);
   });

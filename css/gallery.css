@@ -98,40 +98,6 @@
   margin: 32px 0 8px;
 }
 
-:is(#screen-colora, #screen-my-templates, #screen-drafts, #screen-free) .btn.ui-sticker {
-  padding: 8px 18px;
-  font-family: var(--ui-font-title);
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--ui-ink);
-  background: var(--ui-sticker);
-  border: 3px solid var(--ui-rim);
-  border-radius: var(--ui-radius-pill);
-  box-shadow: var(--ui-shadow-rest);
-}
-
-:is(#screen-colora, #screen-my-templates, #screen-drafts, #screen-free) .btn-primary.ui-sticker {
-  background: var(--ui-mint);
-  border-color: var(--ui-mint);
-}
-
-:is(#screen-colora, #screen-my-templates, #screen-drafts, #screen-free) .btn.ui-sticker:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: var(--ui-shadow-lift);
-}
-
-:is(#screen-colora, #screen-my-templates, #screen-drafts, #screen-free) .btn.ui-sticker:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: var(--ui-shadow-press);
-}
-
-:is(#screen-colora, #screen-my-templates, #screen-drafts, #screen-free) .btn.ui-sticker:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-  transform: none;
-}
-
 #screen-my-templates,
 #screen-drafts {
   max-width: 1100px;

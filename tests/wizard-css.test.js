@@ -96,9 +96,11 @@ describe('wizard stylesheet, step 3', () => {
 
   test('the colora footer keeps its original shadow while step 3 uses the wood shadow', () => {
     const mobile = mediaBlock(wizardCss, mobileQuery).body;
-    expect(ruleBodies(mobile, '#screen-colora .nav-buttons')[0]).toContain('0 -6px 16px rgba(46, 42, 59, 0.08)');
+    expect(ruleBodies(mobile, '#screen-colora .nav-buttons')[0]).toContain('box-shadow: var(--ui-shadow-tray-soft)');
+    expect(readCss('base')).toContain('--ui-shadow-tray-soft: 0 -6px 16px rgba(46, 42, 59, 0.08)');
     expect(ruleBodies(mobile, ':is(#step3, #screen-colora) .nav-buttons')[0]).not.toMatch(/box-shadow/);
-    expect(ruleBodies(wizardCss, '#step3 .nav-buttons')[0]).toContain('rgba(92, 64, 32, 0.14)');
+    expect(ruleBodies(wizardCss, '#step3 .nav-buttons')[0]).toContain('box-shadow: var(--ui-shadow-tray)');
+    expect(readCss('base')).toContain('--ui-shadow-tray: 0 -6px 16px rgba(92, 64, 32, 0.14)');
   });
 
   test('wide previews wrap above the fields and the form keeps a usable width', () => {
