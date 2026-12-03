@@ -7,7 +7,10 @@ window.APP_STATE = {
                      // ('colora' e 'libero' sono entry-point dal menu home, non dal wizard)
   template: null,    // oggetto template scelto
   testi: {},         // { campo: 'valore', ... }
-  font: 'Baloo 2'
+  font: 'Baloo 2',
+  kitId: null,
+  festaId: null,
+  age: null
 };
 
 const FORMATS = [
@@ -17,6 +20,8 @@ const FORMATS = [
   { id: 'segnalibro',  nome: 'Segnalibro' },
   { id: 'invito',      nome: 'Invito' }
 ];
+
+const FORMAT_LABELS = Object.fromEntries(FORMATS.map(format => [format.id, format.nome]));
 
 const cardTapTracker = DoubleTap.createTapTracker();
 
@@ -116,13 +121,16 @@ function renderStep1() {
   function selectTipo(card) {
     root.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
     card.classList.add('selected');
+    const previousTipo = window.APP_STATE.tipo;
     window.APP_STATE.tipo = card.dataset.tipo;
     // se cambio tipo, azzero template e testi — riconoscendo
     // anche i template utente (che hanno il loro proprio tipo)
     const tpl = window.APP_STATE.template;
     let stillValid = false;
     if (tpl) {
-      if (tpl.isUserTemplate) {
+      if (tpl.kitId) {
+        stillValid = (previousTipo === window.APP_STATE.tipo);
+      } else if (tpl.isUserTemplate) {
         stillValid = (tpl.tipo === window.APP_STATE.tipo);
       } else {
         const baseList = window.TEMPLATES[window.APP_STATE.tipo] || [];
@@ -132,6 +140,9 @@ function renderStep1() {
     if (!stillValid) {
       window.APP_STATE.template = null;
       window.APP_STATE.testi = {};
+      window.APP_STATE.kitId = null;
+      window.APP_STATE.festaId = null;
+      window.APP_STATE.age = null;
     }
     btnNext.disabled = false;
   }
@@ -171,6 +182,30 @@ function renderCardParts(template) {
   `;
 }
 
+/**
+ * Thumbnail and label markup of a kit card: the kit background with its hero piece at the recipe position.
+ * @param {Object} kit
+ * @param {string} tipo format id
+ * @returns {string}
+ */
+function renderKitCardParts(kit, tipo) {
+  const kitTemplate = window.ThemeKits.buildKitTemplate(kit.id, tipo);
+  const heroPlacement = window.ThemeKits.RECIPES[tipo].pieces.find(entry => entry.piece === 'hero');
+  const heroStyle = `position: absolute; left: ${heroPlacement.xPct}%; top: ${heroPlacement.yPct}%; `
+    + `width: ${heroPlacement.widthPct}%; transform: translate(-50%, -50%)`;
+  const hero = `<img class="kit-card-hero" alt="" src="${window.ThemeKits.pieceSrc(kit.id, 'hero')}" style="${heroStyle}">`;
+  const miniSheet = MiniSheet.render({
+    format: tipo,
+    background: kitTemplate.background,
+  }).replace(/<\/div><\/div>$/, `${hero}</div></div>`);
+  return `
+    <div class="card-thumb">${miniSheet}</div>
+    <span class="card-label">
+      <span class="template-name">${escapeHtml(kit.label)}</span>
+    </span>
+  `;
+}
+
 /* ---------- STEP 2 ---------- */
 function renderStep2() {
   const root = document.getElementById('step2');
@@ -182,14 +217,27 @@ function renderStep2() {
   // array combinato: gli indici delle card data-index puntano qui
   const allTemplates = baseTemplates.concat(userTemplates);
 
-  const baseCardsHtml = baseTemplates.map((t, i) => `
+  const testKit = window.ThemeKits.availableKits().find(kit => kit.id === 'test');
+
+  const baseCardsHtml = baseTemplates.map((t, i) => {
+    const kit = window.ThemeKits.kitForThemeName(t.nome);
+    return `
     <div class="template-card"
-         data-index="${i}"
+         data-index="${i}"${kit ? `
+         data-kit-id="${kit.id}"` : ''}
          role="button"
          tabindex="0">
-      ${renderCardParts(t)}
+      ${kit ? renderKitCardParts(kit, tipo) : renderCardParts(t)}
     </div>
-  `).join('');
+  `;
+  }).join('') + (testKit ? `
+    <div class="template-card"
+         data-kit-id="${testKit.id}"
+         role="button"
+         tabindex="0">
+      ${renderKitCardParts(testKit, tipo)}
+    </div>
+  ` : '');
 
   const userCardsHtml = userTemplates.map((t, idx) => {
     const i = baseTemplates.length + idx;
@@ -321,12 +369,29 @@ function renderStep2() {
   function selectTemplate(card) {
     root.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
     card.classList.add('selected');
-    window.APP_STATE.template = allTemplates[parseInt(card.dataset.index, 10)];
+    const state = window.APP_STATE;
+    const kit = window.ThemeKits.getKit(card.dataset.kitId);
+    if (kit) {
+      state.template = window.ThemeKits.buildKitTemplate(kit.id, tipo);
+      state.kitId = kit.id;
+      state.font = kit.font;
+      state.festaId = 'fst_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    } else {
+      state.template = allTemplates[parseInt(card.dataset.index, 10)];
+      state.kitId = null;
+      state.festaId = null;
+      state.age = null;
+    }
     btnNext.disabled = false;
   }
 
   // ripristina stato (match per id se template utente, per riferimento altrimenti)
-  if (window.APP_STATE.template) {
+  const selectedKitCard = window.APP_STATE.kitId
+    && root.querySelector(`[data-kit-id="${window.APP_STATE.kitId}"]`);
+  if (selectedKitCard) {
+    selectedKitCard.classList.add('selected');
+    btnNext.disabled = false;
+  } else if (window.APP_STATE.template) {
     const cur = window.APP_STATE.template;
     let idx = -1;
     if (cur.isUserTemplate && cur.id) {
@@ -392,6 +457,13 @@ function renderStep3() {
                        value="${val}">
               </div>`;
           }).join('')}
+          ${window.APP_STATE.kitId ? `
+              <div class="field">
+                <label for="field-age">Quanti anni compie?</label>
+                <input type="number" id="field-age" class="wizard-input" data-field="age"
+                       min="1" max="99" inputmode="numeric" placeholder="Es: 5"
+                       value="${window.APP_STATE.age ?? ''}">
+              </div>` : ''}
 
           <div class="field">
             <label>Scegli il font</label>
@@ -419,12 +491,19 @@ function renderStep3() {
 
   // input handler
   const sheetPreview = root.querySelector('.sheet-preview');
-  root.querySelectorAll('.wizard-input[data-field]').forEach(input => {
+  root.querySelectorAll('.wizard-input[data-field]:not([data-field="age"])').forEach(input => {
     input.addEventListener('input', () => {
       window.APP_STATE.testi[input.dataset.field] = input.value;
       if (sheetPreview) MiniSheet.updateTexts(sheetPreview, window.APP_STATE.testi);
     });
   });
+
+  const ageInput = root.querySelector('.wizard-input[data-field="age"]');
+  if (ageInput) {
+    ageInput.addEventListener('input', () => {
+      window.APP_STATE.age = window.ThemeKits.parseAge(ageInput.value);
+    });
+  }
 
   // font picker handler
   root.querySelectorAll('.font-option').forEach(opt => {
@@ -768,7 +847,10 @@ function restartWizard() {
     tipo: null,
     template: null,
     testi: {},
-    font: 'Baloo 2'
+    font: 'Baloo 2',
+    kitId: null,
+    festaId: null,
+    age: null
   };
   // riporta anche la nav del wizard a step 1: lo state è azzerato, quindi
   // se l'utente rientra nel wizard dal menu deve ripartire dal tipo, non
@@ -802,4 +884,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // esponi per uso da altri file
-window.wizard = { goToStep, restartWizard, renderScreenColora, FORMATS };
+window.wizard = { goToStep, restartWizard, renderScreenColora, FORMATS, FORMAT_LABELS, CAMPI_PER_TIPO };

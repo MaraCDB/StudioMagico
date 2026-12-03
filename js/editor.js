@@ -260,6 +260,9 @@ window.editor = {
       state.kitPieces = [];
     }
     state.selectedKitPieceId = null;
+    if (state.kitId && !state._restoredFromDraft && state.kitPieces.length === 0) {
+      state.kitPieces = window.ThemeKits.buildRecipePieces(state.kitId, state.tipo, () => this._newKitPieceId());
+    }
 
     // assicura che lo stato delle forme esista
     if (!Array.isArray(state.shapes)) {
@@ -1182,8 +1185,7 @@ window.editor = {
     this.saveSnapshot();
     const topZ = state.kitPieces.reduce((max, existing) => Math.max(max, existing.z || 0), 0);
     const data = {
-      id: 'kp_' + Date.now().toString(36) + '_' +
-          Math.random().toString(36).slice(2, 7),
+      id: this._newKitPieceId(),
       kitId,
       piece,
       xPct: 50,
@@ -1196,6 +1198,11 @@ window.editor = {
     this._createKitPieceEl(data);
     this._selectPhoto(data.id, 'kitPieces');
     return data;
+  },
+
+  _newKitPieceId() {
+    return 'kp_' + Date.now().toString(36) + '_' +
+           Math.random().toString(36).slice(2, 7);
   },
 
   /**
