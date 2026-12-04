@@ -32,7 +32,7 @@ describe('home screen', () => {
     const { document } = loadApp(size);
     expect(document.querySelector('#screen-menu .menu-title').textContent).toBe('Cosa creiamo oggi?');
     const names = [...document.querySelectorAll('#screen-menu .path-name')].map((node) => node.textContent);
-    expect(names).toEqual(['Magia Wizard', 'Colora', 'Foglio libero']);
+    expect(names).toEqual(['Wizard', 'Colora', 'Crea']);
     expect(document.querySelectorAll('#screen-menu .path-desc')).toHaveLength(0);
     expect(document.querySelectorAll('#screen-menu .path-emoji')).toHaveLength(0);
   });
@@ -128,10 +128,20 @@ describe('home stylesheet', () => {
     expect(css).toMatch(/@keyframes pedina-swing-tap/);
   });
 
-  test('narrow phones centre the pedine row vertically', () => {
-    const start = css.indexOf('@media (max-width: 400px)');
+  test('portrait phones stack the pedine in a centred column', () => {
+    const start = css.indexOf('@media (max-width: 760px) and (orientation: portrait)');
+    expect(start).toBeGreaterThan(-1);
     const block = css.slice(start, css.indexOf('@media', start + 1));
-    expect(block).toMatch(/\.menu-paths\s*\{[^}]*align-items:\s*center/);
+    const paths = /\.menu-paths\s*\{([^}]*)\}/.exec(block)[1];
+    expect(paths).toMatch(/flex-direction:\s*column/);
+    expect(paths).toMatch(/flex-wrap:\s*nowrap/);
+    expect(paths).toMatch(/justify-content:\s*center/);
+    expect(paths).toMatch(/align-items:\s*center/);
+    expect(block).toMatch(/\.pedina img\s*\{[^}]*width:/);
+  });
+
+  test('wide screens keep the pedine on one row', () => {
+    expect(ruleBody(css, '.menu-paths')).not.toMatch(/flex-direction:\s*column/);
   });
 
   test('home fills the viewport with the extras at the bottom', () => {
@@ -139,13 +149,6 @@ describe('home stylesheet', () => {
     expect(ruleBody(css, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/flex:\s*1/);
     expect(ruleBody(css, '.menu-paths')).toMatch(/flex:\s*1/);
     expect(ruleBody(css, '.menu-paths')).toMatch(/align-content:\s*center/);
-  });
-
-  test('pedine stay on one row below 400 px', () => {
-    const start = css.indexOf('@media (max-width: 400px)');
-    expect(start).toBeGreaterThan(-1);
-    const block = css.slice(start, css.indexOf('@media', start + 1));
-    expect(block).toMatch(/\.menu-paths\s*\{[^}]*flex-wrap:\s*nowrap/);
   });
 
   test('phone landscape has a compact home', () => {

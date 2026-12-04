@@ -208,24 +208,17 @@ body.mode-menu #screen-menu:not([hidden]) {
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 760px) and (orientation: portrait) {
   .menu-paths {
+    flex-direction: column;
     flex-wrap: nowrap;
+    justify-content: center;
     align-items: center;
-  }
-
-  .pedina {
-    flex: 0 1 auto;
-    min-width: 0;
+    gap: clamp(4px, 2vh, 16px);
   }
 
   .pedina img {
-    width: 27vw;
-    max-width: 100%;
-  }
-
-  .pedina .path-name {
-    font-size: 0.9rem;
+    width: clamp(90px, 16vh, 130px);
   }
 }
 
