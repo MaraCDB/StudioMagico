@@ -595,8 +595,7 @@ window.editor = {
         size,
         color,
         bold,
-        italic,
-        fromTemplate: true
+        italic
       });
     });
 
@@ -3057,9 +3056,10 @@ window.editor = {
 
   /**
    * Shows the confirm dialog. On confirm it removes only what the child added:
-   * stickers, free texts, tapes, brush strokes, coloured zones and kit pieces
-   * added from the tool. Kit recipe pieces, badges, the texts of the template
-   * zones and everything seeded by a user template stay.
+   * stickers, texts (free texts and texts typed in the template zones, whose
+   * empty-zone placeholders come back), tapes, brush strokes, coloured zones and
+   * kit pieces added from the tool. Kit recipe pieces, badges and everything
+   * seeded by a user template stay.
    * Saves an undo snapshot before clearing.
    */
   clearAll() {
@@ -3077,7 +3077,10 @@ window.editor = {
     const state = window.APP_STATE;
     const templateSnapshot = this._userTemplateSnapshot();
     state.stickers = this._keepTemplateItems('stickers', () => false);
-    state.textElements = this._keepTemplateItems('textElements', text => text.fromTemplate === true);
+    state.textElements = this._keepTemplateItems('textElements', () => false);
+    state.filledZoneFields = templateSnapshot && Array.isArray(templateSnapshot.filledZoneFields)
+      ? [...templateSnapshot.filledZoneFields]
+      : [];
     state.tapes = this._keepTemplateItems('tapes', () => false);
     state.kitPieces = this._keepTemplateItems('kitPieces', piece => piece.childAdded !== true);
     state.brushStrokes = [];

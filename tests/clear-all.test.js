@@ -62,22 +62,43 @@ function confirmClearAll(window, document) {
 }
 
 describe('Clear all', () => {
-  test('keeps the kit recipe pieces, the badge and the template texts', () => {
+  test('keeps the kit recipe pieces and the badge', () => {
     const { window, document } = startKitEditor();
     const state = window.APP_STATE;
     const recipePieceIds = state.kitPieces.map(piece => piece.id);
     const badgeIds = state.badges.map(badge => badge.id);
-    const templateTextIds = state.textElements.map(text => text.id);
     expect(recipePieceIds.length).toBeGreaterThan(0);
     expect(badgeIds).toHaveLength(1);
-    expect(templateTextIds.length).toBeGreaterThan(0);
 
     addChildDecorations(window);
     confirmClearAll(window, document);
 
     expect(window.APP_STATE.kitPieces.map(piece => piece.id)).toEqual(recipePieceIds);
     expect(window.APP_STATE.badges.map(badge => badge.id)).toEqual(badgeIds);
-    expect(window.APP_STATE.textElements.map(text => text.id)).toEqual(templateTextIds);
+  });
+
+  test('removes the texts typed in the template zones and the zones can be filled again', () => {
+    const { window, document } = startKitEditor();
+    const canvas = document.getElementById('card-canvas');
+    const firstField = window.wizard.CAMPI_PER_TIPO.invito[0].id;
+    expect(window.APP_STATE.textElements.map(text => text.testo)).toContain('Marco');
+    expect(window.APP_STATE.filledZoneFields).toContain(firstField);
+    const emptyZonesBefore = canvas.querySelectorAll('.empty-zone').length;
+
+    confirmClearAll(window, document);
+
+    expect(window.APP_STATE.textElements).toEqual([]);
+    expect(window.APP_STATE.filledZoneFields).toEqual([]);
+    expect(canvas.querySelectorAll('.empty-zone').length).toBeGreaterThan(emptyZonesBefore);
+
+    const zone = [...canvas.querySelectorAll('.empty-zone')]
+      .find(element => element.getAttribute('aria-label').includes(window.wizard.CAMPI_PER_TIPO.invito[0].label));
+    click(window, zone);
+    document.querySelector(`#zone-text-panel [data-field="${firstField}"]`).value = 'Luca';
+    click(window, document.getElementById('zone-text-done'));
+
+    expect(window.APP_STATE.textElements.map(text => text.testo)).toEqual(['Luca']);
+    expect(window.APP_STATE.filledZoneFields).toEqual([firstField]);
   });
 
   test('removes what the child added', () => {
@@ -88,7 +109,7 @@ describe('Clear all', () => {
 
     const state = window.APP_STATE;
     expect(state.stickers).toEqual([]);
-    expect(state.textElements.every(text => text.fromTemplate === true)).toBe(true);
+    expect(state.textElements).toEqual([]);
     expect(state.tapes).toEqual([]);
     expect(state.brushStrokes).toEqual([]);
     expect(state.coloredZones).toEqual({});
@@ -114,8 +135,10 @@ describe('Clear all', () => {
       tapes: window.APP_STATE.tapes,
       brushStrokes: window.APP_STATE.brushStrokes,
       coloredZones: window.APP_STATE.coloredZones,
-      kitPieces: window.APP_STATE.kitPieces
+      kitPieces: window.APP_STATE.kitPieces,
+      filledZoneFields: window.APP_STATE.filledZoneFields
     }));
+    expect(before.filledZoneFields.length).toBeGreaterThan(0);
     confirmClearAll(window, document);
     window.editor.undo();
 
@@ -126,6 +149,8 @@ describe('Clear all', () => {
     expect(state.brushStrokes).toEqual(before.brushStrokes);
     expect(state.coloredZones).toEqual(before.coloredZones);
     expect(state.kitPieces).toEqual(before.kitPieces);
+    expect(state.filledZoneFields).toEqual(before.filledZoneFields);
+    expect(state.textElements.map(text => text.testo)).toContain('Marco');
     expect(state.kitPieces.some(piece => piece.id === childPiece.id)).toBe(true);
   });
 
@@ -144,7 +169,8 @@ describe('Clear all', () => {
         textElements: [{ id: 'tx_tpl', x: 5, y: 5, testo: 'Ciao', font: 'Baloo 2', size: 24, color: '#2A2438' }],
         tapes: [{ id: 'tape-tpl', tipo: 0, x1: 5, y1: 5, x2: 30, y2: 5 }],
         coloredZones: { 'zone-tpl': '#5BC0EB' },
-        kitPieces: [{ id: 'kp_tpl', kitId: 'test', piece: 'hero', childAdded: true }]
+        kitPieces: [{ id: 'kp_tpl', kitId: 'test', piece: 'hero', childAdded: true }],
+        filledZoneFields: ['principale']
       }
     };
     window.editor.init();
@@ -157,5 +183,6 @@ describe('Clear all', () => {
     expect(state.tapes.map(tape => tape.id)).toEqual(['tape-tpl']);
     expect(state.coloredZones).toEqual({ 'zone-tpl': '#5BC0EB' });
     expect(state.kitPieces.map(piece => piece.id)).toEqual(['kp_tpl']);
+    expect(state.filledZoneFields).toEqual(['principale']);
   });
 });
