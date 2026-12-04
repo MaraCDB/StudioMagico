@@ -1050,7 +1050,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.sticker-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.sticker-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.stickers)) {
@@ -1350,7 +1350,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.photo-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.photo-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.photos)) {
@@ -1448,7 +1448,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.kitpiece-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.kitpiece-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.kitPieces)) {
@@ -1577,7 +1577,7 @@ window.editor = {
     data.value = value;
     data.editedAt = Date.now();
     const canvas = document.getElementById('card-canvas');
-    const text = canvas && canvas.querySelector(`.badge-el[data-id="${id}"] text`);
+    const text = canvas && canvas.querySelector(`.badge-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"] text`);
     if (text) text.textContent = value;
   },
 
@@ -1594,7 +1594,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.badge-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.badge-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.badges)) {
@@ -1742,7 +1742,7 @@ window.editor = {
     this.saveSnapshot();
     data.text = nextText;
     const canvas = document.getElementById('card-canvas');
-    const textNode = canvas && canvas.querySelector(`.lettering-el[data-id="${id}"] text`);
+    const textNode = canvas && canvas.querySelector(`.lettering-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"] text`);
     if (textNode) this._writeLetteringText(textNode, nextText, LETTERING_SHAPES[data.style]);
   },
 
@@ -1759,7 +1759,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.lettering-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.lettering-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.letterings)) {
@@ -2040,7 +2040,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.shape-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.shape-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.shapes)) {
@@ -2117,7 +2117,7 @@ window.editor = {
     Object.assign(data, partial);
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
-    const el = canvas.querySelector(`.text-el[data-id="${id}"]`);
+    const el = canvas.querySelector(`.text-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
     if (!el) return;
     const content = el.querySelector('.text-content');
     if (content) this._applyTextStyles(content, data);
@@ -2185,7 +2185,7 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     this.selectTextElement(id);
-    const el = canvas.querySelector(`.text-el[data-id="${id}"]`);
+    const el = canvas.querySelector(`.text-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
     if (!el) return;
     el.classList.add('editing');
     const content = el.querySelector('.text-content');
@@ -2355,7 +2355,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.text-el[data-id="${id}"]`);
+      const el = canvas.querySelector(`.text-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.textElements)) {
@@ -2416,7 +2416,7 @@ window.editor = {
     if (!canvas) return null;
 
     // rimuovi eventuale versione precedente di questo tape
-    canvas.querySelectorAll(`.tape-el[data-tape-id="${tapeObj.id}"]`)
+    canvas.querySelectorAll(`.tape-el[data-tape-id="${window.SafeValues.escapeSelectorValue(tapeObj.id)}"]`)
       .forEach(el => el.remove());
 
     const sheetSize = window.SheetStage.layoutSize(canvas);
@@ -2575,7 +2575,7 @@ window.editor = {
     this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
-      const el = canvas.querySelector(`.tape-el[data-tape-id="${id}"]`);
+      const el = canvas.querySelector(`.tape-el[data-tape-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
       if (el) el.remove();
     }
     if (Array.isArray(window.APP_STATE.tapes)) {
@@ -2667,12 +2667,7 @@ window.editor = {
     if (!silent) this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
-    let el = null;
-    try {
-      el = canvas.querySelector('#' + CSS.escape(elementId));
-    } catch {
-      el = canvas.querySelector('#' + elementId);
-    }
+    const el = canvas.querySelector(`[id="${window.SafeValues.escapeSelectorValue(elementId)}"]`);
     if (el) {
       el.setAttribute('fill', color);
     }
@@ -4004,7 +3999,7 @@ window.editor = {
 
     const reposition = (tool) => {
       const panel = document.getElementById('panel-' + tool);
-      const btn = document.querySelector(`#toolbar .tool-btn[data-tool="${tool}"]`);
+      const btn = document.querySelector(`#toolbar .tool-btn[data-tool="${window.SafeValues.escapeSelectorValue(tool)}"]`);
       if (!panel || !btn) return;
       if (window.LayoutMode.isMobile()) {
         // su mobile lascia che sia la CSS responsive a gestire la posizione
@@ -4900,7 +4895,7 @@ window.editor = {
     const festaId = window.APP_STATE && window.APP_STATE.festaId;
     if (!this.saveFestaPiece()) return;
     this._showDrafts();
-    const set = document.querySelector(`.festa-set[data-festa-id="${festaId}"]`);
+    const set = document.querySelector(`.festa-set[data-festa-id="${window.SafeValues.escapeSelectorValue(festaId)}"]`);
     if (!set) return;
     set.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     set.classList.add('is-highlighted');

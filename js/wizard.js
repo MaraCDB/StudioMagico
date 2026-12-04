@@ -155,7 +155,7 @@ function renderStep1() {
 
   // ripristina stato
   if (window.APP_STATE.tipo) {
-    const card = root.querySelector(`[data-tipo="${window.APP_STATE.tipo}"]`);
+    const card = root.querySelector(`[data-tipo="${window.SafeValues.escapeSelectorValue(window.APP_STATE.tipo)}"]`);
     if (card) {
       card.classList.add('selected');
       btnNext.disabled = false;
@@ -402,7 +402,7 @@ function renderStep2() {
 
   // ripristina stato (match per id se template utente, per riferimento altrimenti)
   const selectedKitCard = window.APP_STATE.kitId
-    && root.querySelector(`[data-kit-id="${window.APP_STATE.kitId}"]`);
+    && root.querySelector(`[data-kit-id="${window.SafeValues.escapeSelectorValue(window.APP_STATE.kitId)}"]`);
   if (selectedKitCard) {
     selectedKitCard.classList.add('selected');
     btnNext.disabled = false;
@@ -415,7 +415,7 @@ function renderStep2() {
       idx = allTemplates.findIndex(t => !t.isUserTemplate && t.nome === cur.nome);
     }
     if (idx >= 0) {
-      const card = root.querySelector(`[data-index="${idx}"]`);
+      const card = root.querySelector(`[data-index="${window.SafeValues.escapeSelectorValue(idx)}"]`);
       if (card) {
         card.classList.add('selected');
         btnNext.disabled = false;

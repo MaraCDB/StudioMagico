@@ -15,7 +15,7 @@
   };
 
   function findActionWrap(className) {
-    const button = root.document.querySelector(`.${className}`);
+    const button = root.document.querySelector(`.${window.SafeValues.escapeSelectorValue(className)}`);
     return button ? button.closest('.action-btn-wrap') : null;
   }
 
