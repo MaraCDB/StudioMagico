@@ -64,15 +64,74 @@ describe('sheet stage', () => {
     expect(stageEl.style.height).toBe(`${466.67 + 96}px`);
   });
 
-  test('desktop fit depends on stage width only', () => {
-    const { stageEl, sheetEl } = mountStage({ mobile: false, width: 946, height: 100 });
-    SheetStage.setSheetSize({ width: 500, height: 666.67 });
-    expect(sheetEl.style.transform).toContain('scale(1)');
-    expect(stageEl.style.height).toBe(`${666.67 + 96}px`);
-    SheetStage.setSheetSize({ width: 900, height: 225 });
-    expect(sheetEl.style.transform).toContain('scale(0.944');
-    expect(SheetStage.getFitScale()).toBeCloseTo(850 / 900, 3);
-    expect(stageEl.style.height).toBe(`${225 * (850 / 900) + 96}px`);
+  describe('desktop viewport height', () => {
+    const originalInnerHeight = window.innerHeight;
+    const originalScrollY = window.scrollY;
+
+    function setViewport({ innerHeight, scrollY = 0 }) {
+      window.innerHeight = innerHeight;
+      window.scrollY = scrollY;
+    }
+
+    function mountDesktopStage({ top, width }) {
+      stubMatchMedia(false);
+      const stageEl = document.createElement('div');
+      const sheetEl = document.createElement('div');
+      Object.defineProperty(stageEl, 'clientWidth', { value: width, configurable: true });
+      Object.defineProperty(stageEl, 'clientHeight', { value: 0, configurable: true });
+      stageEl.getBoundingClientRect = () => ({ top, left: 0 });
+      stageEl.appendChild(sheetEl);
+      document.body.appendChild(stageEl);
+      SheetStage.mount({ stageEl, sheetEl });
+      SheetStage.setSheetSize({ width: 500, height: 666.67 });
+      return { stageEl, sheetEl };
+    }
+
+    afterEach(() => {
+      window.innerHeight = originalInnerHeight;
+      window.scrollY = originalScrollY;
+    });
+
+    test('desktop fit uses the width when the viewport is tall', () => {
+      setViewport({ innerHeight: 2000 });
+      const { stageEl, sheetEl } = mountDesktopStage({ top: 0, width: 946 });
+      expect(sheetEl.style.transform).toContain('scale(1)');
+      expect(stageEl.style.height).toBe(`${666.67 + 96}px`);
+      SheetStage.setSheetSize({ width: 900, height: 225 });
+      expect(sheetEl.style.transform).toContain('scale(0.944');
+      expect(SheetStage.getFitScale()).toBeCloseTo(850 / 900, 3);
+      expect(stageEl.style.height).toBe(`${225 * (850 / 900) + 96}px`);
+    });
+
+    test('desktop fit respects the viewport height', () => {
+      setViewport({ innerHeight: 600 });
+      const { stageEl } = mountDesktopStage({ top: 100, width: 1000 });
+      expect(SheetStage.getFitScale()).toBeCloseTo((372 - 96) / 666.67, 3);
+      expect(parseFloat(stageEl.style.height)).toBeCloseTo(666.67 * SheetStage.getFitScale() + 96, 2);
+    });
+
+    test('desktop fit uses the document offset when the page is scrolled', () => {
+      setViewport({ innerHeight: 600, scrollY: 60 });
+      mountDesktopStage({ top: 40, width: 1000 });
+      expect(SheetStage.getFitScale()).toBeCloseTo((372 - 96) / 666.67, 3);
+    });
+
+    test('very short desktop window floors the fit scale', () => {
+      setViewport({ innerHeight: 520 });
+      expect(() => mountDesktopStage({ top: 400, width: 1000 })).not.toThrow();
+      expect(SheetStage.getFitScale()).toBe(
+        ZoomMath.computeFitScale({ width: 1000, height: 0 }, { width: 500, height: 666.67 }, 48),
+      );
+    });
+
+    test('desktop window height change refits', () => {
+      setViewport({ innerHeight: 2000 });
+      mountDesktopStage({ top: 0, width: 1000 });
+      const tallScale = SheetStage.getFitScale();
+      setViewport({ innerHeight: 600 });
+      window.dispatchEvent(new window.Event('resize'));
+      expect(SheetStage.getFitScale()).toBeLessThan(tallScale);
+    });
   });
 
   test('indicator shows percentage of the fit scale', () => {

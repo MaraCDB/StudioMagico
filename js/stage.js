@@ -6,6 +6,7 @@
 
   const mobilePadding = 16;
   const desktopPadding = 48;
+  const desktopDockReserve = 128;
   const freeSheetHeight = 600;
   const maxZoomScale = 4;
   const wheelZoomBase = 1.0015;
@@ -127,9 +128,14 @@
     return { ...layout, scale: layout.widthMm * cssPixelsPerMillimeter / referenceWidth };
   }
 
+  function desktopAvailableHeight() {
+    const documentTop = stageEl.getBoundingClientRect().top + (root.scrollY || 0);
+    return Math.max(0, root.innerHeight - documentTop - desktopDockReserve);
+  }
+
   /**
    * Fits the sheet inside the stage and writes the sheet transform.
-   * On desktop the fit depends on the stage width only and the stage height follows the scaled sheet;
+   * On desktop the fit uses the stage width and the viewport height left below the stage, and the stage height follows the scaled sheet;
    * on mobile the stage is flex and the fit uses both its dimensions.
    * While the sheet is neutralized the refit is postponed until the restore.
    */
@@ -156,7 +162,7 @@
       applyView(ZoomMath.centerView({ width: stageWidth, height: stageHeight }, sheetSize, fitScale));
       return;
     }
-    fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: Infinity }, sheetSize, padding);
+    fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: desktopAvailableHeight() }, sheetSize, padding);
     const scaledStageHeight = sheetSize.height * fitScale + 2 * padding;
     stageEl.style.height = `${scaledStageHeight}px`;
     applyView(ZoomMath.centerView({ width: stageWidth, height: scaledStageHeight }, sheetSize, fitScale));

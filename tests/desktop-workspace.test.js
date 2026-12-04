@@ -51,11 +51,6 @@ describe('desktop workspace', () => {
 
   test('column width lives only in the desktop query', () => {
     expect(css).not.toMatch(/max-width:\s*1400px/);
-    const beforeDesktop = css.slice(0, css.indexOf('@media'));
-    expect(beforeDesktop).not.toMatch(/1280px/);
-    const afterDesktop = css.slice(css.lastIndexOf('@media') + 1);
-    if (afterDesktop.length > 0 && !afterDesktop.includes('@media')) {
-      expect(afterDesktop).not.toMatch(/1280px/);
-    }
+    expect(css.replace(desktopBlock, '')).not.toMatch(/1280px/);
   });
 });
