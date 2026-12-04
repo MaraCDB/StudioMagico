@@ -61,7 +61,7 @@ describe('wizard mobile structure', () => {
     app.window.APP_STATE.tipo = 'biglietto';
     app.window.APP_STATE.template = app.window.TEMPLATES.biglietto[0];
     app.window.wizard.goToStep(step);
-    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
   });
 
   test.each([1, 2, 3])('cta stays outside the scroll area in step %i', (step) => {

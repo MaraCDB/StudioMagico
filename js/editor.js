@@ -510,7 +510,7 @@ window.editor = {
     this._attachKeyboardFocusIntent();
 
     // scroll all'inizio dell'editor
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.LayoutMode.scrollToTop('smooth');
   },
 
   /**

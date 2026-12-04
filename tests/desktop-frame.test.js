@@ -103,6 +103,18 @@ describe('desktop frame', () => {
     expect(frame).not.toMatch(/(^|[;\s])(filter|transform|contain|container-type|will-change|perspective|backdrop-filter)\s*:/);
   });
 
+  test('screens scroll through the layout helper', () => {
+    for (const file of ['js/editor.js', 'js/wizard.js']) {
+      const source = fs.readFileSync(path.join(projectRoot, file), 'utf8');
+      expect(source).not.toMatch(/window\.scrollTo\(/);
+      expect(source).toMatch(/LayoutMode\.scrollToTop\(/);
+    }
+  });
+
+  test('an open modal locks the frame scroll', () => {
+    expect(ruleBody(framedBlock, 'body.modal-open #app-frame')).toMatch(/overflow:\s*hidden/);
+  });
+
   test('compact frame shrinks wall, border and footer', () => {
     const root = ruleBody(compactBlock, ':root');
     expect(root).toMatch(/--frame-border:\s*26px/);

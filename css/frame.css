@@ -42,6 +42,10 @@
     overscroll-behavior: contain;
   }
 
+  body.modal-open #app-frame {
+    overflow: hidden;
+  }
+
   .frame-footer {
     display: flex;
     flex: 0 0 var(--frame-footer-height);

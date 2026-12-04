@@ -108,4 +108,50 @@ describe('layout mode', () => {
     viewport.resize(390, 844);
     expect(listener).not.toHaveBeenCalled();
   });
+
+  describe('scrollToTop', () => {
+    afterEach(() => {
+      window.document.body.innerHTML = '';
+      delete window.scrollTo;
+    });
+
+    function addFrame(frame) {
+      frame.id = 'app-frame';
+      window.document.body.appendChild(frame);
+      return frame;
+    }
+
+    test('scrolls the window and the frame', () => {
+      window.scrollTo = jest.fn();
+      const frame = addFrame(window.document.createElement('div'));
+      frame.scrollTo = jest.fn();
+      LayoutMode.scrollToTop('smooth');
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+      expect(frame.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    });
+
+    test('uses the auto behavior by default', () => {
+      window.scrollTo = jest.fn();
+      const frame = addFrame(window.document.createElement('div'));
+      frame.scrollTo = jest.fn();
+      LayoutMode.scrollToTop();
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+      expect(frame.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    });
+
+    test('without a frame only scrolls the window', () => {
+      window.scrollTo = jest.fn();
+      expect(() => LayoutMode.scrollToTop()).not.toThrow();
+      expect(window.scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    test('resets scrollTop when the frame cannot scrollTo', () => {
+      window.scrollTo = jest.fn();
+      const frame = addFrame(window.document.createElement('div'));
+      frame.scrollTo = undefined;
+      frame.scrollTop = 300;
+      LayoutMode.scrollToTop();
+      expect(frame.scrollTop).toBe(0);
+    });
+  });
 });

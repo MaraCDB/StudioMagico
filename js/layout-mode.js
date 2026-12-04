@@ -41,6 +41,18 @@
   }
 
   /**
+   * Scrolls the window and the app frame back to the top.
+   * @param {'auto' | 'smooth'} [behavior='auto']
+   */
+  function scrollToTop(behavior = 'auto') {
+    root.scrollTo({ top: 0, behavior });
+    const frame = root.document && root.document.getElementById('app-frame');
+    if (!frame) return;
+    if (typeof frame.scrollTo === 'function') frame.scrollTo({ top: 0, behavior });
+    else frame.scrollTop = 0;
+  }
+
+  /**
    * Current layout mode.
    * @returns {'desktop' | 'mobile' | 'mobile-landscape'}
    */
@@ -92,6 +104,7 @@
     isMobileLandscape,
     isFramed,
     isCompactFrame,
+    scrollToTop,
     getMode,
     onChange,
   };
