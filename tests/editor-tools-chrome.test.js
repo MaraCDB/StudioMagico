@@ -116,8 +116,8 @@ describe('editor tool tray stylesheets', () => {
     expect(withoutMasks).not.toMatch(/gradient\(/);
   });
 
-  test('the editor rules use only --ui custom properties and no gradient', () => {
-    expect(editorCss).not.toMatch(/var\(--(?!ui-)/);
+  test('the editor rules use only --ui and --frame custom properties and no gradient', () => {
+    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-)/);
     expect(editorCss).not.toMatch(/gradient\(/);
   });
 

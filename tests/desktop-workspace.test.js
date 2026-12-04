@@ -33,20 +33,17 @@ function ruleBody(source, selector) {
 describe('desktop workspace', () => {
   const css = readCss('editor');
   const desktopBlock = extractMediaBlock(css, 'screen and (min-width: 761px) and (min-height: 501px)');
+  const framed = extractMediaBlock(css, 'screen and (min-width: 1200px) and (min-height: 501px)');
+  const compact = extractMediaBlock(css, 'screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px)');
 
-  test('desktop editor column is at most 1280 px and centred', () => {
-    expect(desktopBlock).toBeTruthy();
-    const editorRule = ruleBody(desktopBlock, '#editor:not([hidden])');
-    expect(editorRule).toMatch(/max-width:\s*1280px/);
-    expect(editorRule).toMatch(/margin:\s*0 auto/);
-  });
+  test('the 1280 px column is gone', () => expect(desktopBlock).not.toMatch(/1280px/));
 
-  test('desktop editor top bar shares the centred column', () => {
+  test('desktop editor top bar keeps its side padding', () => {
     expect(desktopBlock).toBeTruthy();
     const headerRule = ruleBody(desktopBlock, 'body[class*="mode-editor-"] .app-header');
-    expect(headerRule).toMatch(/max-width:\s*1280px/);
-    expect(headerRule).toMatch(/margin:\s*0 auto/);
     expect(headerRule).toMatch(/box-sizing:\s*border-box/);
+    expect(headerRule).toMatch(/padding-right:\s*36px/);
+    expect(headerRule).toMatch(/padding-left:\s*36px/);
   });
 
   test('column width lives only in the desktop query', () => {
@@ -54,10 +51,21 @@ describe('desktop workspace', () => {
     expect(css.replace(desktopBlock, '')).not.toMatch(/1280px/);
   });
 
-  test('Finito tray menu is anchored to the desktop column', () => {
-    expect(desktopBlock).toBeTruthy();
-    const rule = ruleBody(desktopBlock, '.more-menu-items');
-    expect(rule).toMatch(/right:\s*max\(20px,\s*calc\(\(100vw\s*-\s*1280px\)\s*\/\s*2\s*\+\s*36px\)\)/);
+  test('framed editor fills the frame and keeps dock, tray and panels inside it', () => {
+    expect(framed).toBeTruthy();
+    expect(ruleBody(framed, '#editor:not([hidden])')).toMatch(/min-height:\s*0/);
+    expect(ruleBody(framed, '#toolbar')).toMatch(/bottom:\s*calc\(var\(--frame-footer-height\)\s*\+\s*var\(--frame-border\)\s*\+\s*16px\)/);
+    expect(ruleBody(framed, '#toolbar')).toMatch(/max-width:\s*calc\(100vw\s*-\s*2\s*\*\s*\(var\(--frame-wall-side\)\s*\+\s*var\(--frame-border\)\)\s*-\s*32px\)/);
+    expect(ruleBody(framed, '.more-menu-items')).toMatch(/top:\s*calc\(var\(--frame-wall-top\)\s*\+\s*var\(--frame-border\)\s*\+\s*var\(--frame-menu-top\)\)/);
+    expect(ruleBody(framed, '.more-menu-items')).toMatch(/right:\s*calc\(var\(--frame-wall-side\)\s*\+\s*var\(--frame-border\)\s*\+\s*36px\)/);
+    expect(ruleBody(framed, '#panel-sticker')).toMatch(/max-height:\s*calc\([^;]*var\(--frame-footer-height\)/);
+  });
+
+  test('compact frame tightens the editor top padding and top bar', () => {
+    expect(compact).toBeTruthy();
+    expect(ruleBody(compact, '#editor:not([hidden])')).toMatch(/padding-top:\s*8px/);
+    expect(ruleBody(compact, '.app-header')).toMatch(/padding-top:\s*6px/);
+    expect(ruleBody(compact, '.app-header')).toMatch(/padding-bottom:\s*6px/);
   });
 
   test('desktop dock reserve matches editor padding-bottom', () => {

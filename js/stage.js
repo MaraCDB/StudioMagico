@@ -6,6 +6,7 @@
 
   const mobilePadding = 16;
   const desktopPadding = 48;
+  const compactFramePadding = 24;
   const desktopDockReserve = 128;
   const freeSheetHeight = 600;
   const maxZoomScale = 4;
@@ -128,14 +129,23 @@
     return { ...layout, scale: layout.widthMm * cssPixelsPerMillimeter / referenceWidth };
   }
 
+  function desktopStagePadding() {
+    return LayoutMode.isCompactFrame() ? compactFramePadding : desktopPadding;
+  }
+
   function desktopAvailableHeight() {
-    const documentTop = stageEl.getBoundingClientRect().top + (root.scrollY || 0);
-    return Math.max(0, root.innerHeight - documentTop - desktopDockReserve);
+    const stageTop = stageEl.getBoundingClientRect().top;
+    const frameEl = LayoutMode.isFramed() ? root.document.getElementById('app-frame') : null;
+    if (frameEl) {
+      const frameInnerBottom = frameEl.getBoundingClientRect().top + frameEl.clientTop + frameEl.clientHeight;
+      return Math.max(0, frameInnerBottom - (stageTop + frameEl.scrollTop) - desktopDockReserve);
+    }
+    return Math.max(0, root.innerHeight - (stageTop + (root.scrollY || 0)) - desktopDockReserve);
   }
 
   /**
    * Fits the sheet inside the stage and writes the sheet transform.
-   * On desktop the fit uses the stage width and the viewport height left below the stage, and the stage height follows the scaled sheet;
+   * On desktop the fit uses the stage width and the frame or viewport height left below the stage, and the stage height follows the scaled sheet;
    * on mobile the stage is flex and the fit uses both its dimensions.
    * While the sheet is neutralized the refit is postponed until the restore.
    */
@@ -146,7 +156,7 @@
       return;
     }
     const mobile = isMobile();
-    const padding = mobile ? mobilePadding : desktopPadding;
+    const padding = mobile ? mobilePadding : desktopStagePadding();
     if (mobile) stageEl.style.height = '';
     const stageWidth = mobile ? Math.max(0, stageEl.clientWidth - rightInset) : stageEl.clientWidth;
     const stageHeight = mobile ? Math.max(0, stageEl.clientHeight - bottomInset) : sheetSize.height + 2 * padding;
@@ -172,7 +182,7 @@
   function availableStage() {
     const width = stageEl.clientWidth;
     if (isMobile()) return { width: Math.max(0, width - rightInset), height: Math.max(0, stageEl.clientHeight - bottomInset) };
-    return { width, height: sheetSize.height * fitScale + 2 * desktopPadding };
+    return { width, height: sheetSize.height * fitScale + 2 * desktopStagePadding() };
   }
 
   function canZoom() {

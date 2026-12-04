@@ -2,6 +2,7 @@ const SheetStage = require('../js/stage');
 const ZoomMath = require('../js/zoom-math');
 const PointerDrag = require('../js/pointer-drag');
 const { firePointer } = require('./helpers/pointer');
+const { evaluateMediaQuery } = require('./helpers/load-app');
 const { window } = globalThis;
 const { document } = window;
 
@@ -94,6 +95,111 @@ describe('sheet stage', () => {
     afterEach(() => {
       window.innerHeight = originalInnerHeight;
       window.scrollY = originalScrollY;
+    });
+
+    describe('framed desktop fit', () => {
+      const sheet = { width: 500, height: 666.67 };
+      const viewport = { width: 1920, height: 1000 };
+      let originalMatchMedia;
+
+      function installViewport(width, height) {
+        viewport.width = width;
+        viewport.height = height;
+        window.matchMedia = (query) => ({
+          get matches() {
+            return evaluateMediaQuery(query, viewport.width, viewport.height);
+          },
+          media: query,
+        });
+      }
+
+      function mountFrame({ top, clientTop, clientHeight, scrollTop = 0 }) {
+        const frameEl = document.createElement('div');
+        frameEl.id = 'app-frame';
+        frameEl.getBoundingClientRect = () => ({ top, left: 0 });
+        Object.defineProperty(frameEl, 'clientTop', { value: clientTop, configurable: true });
+        Object.defineProperty(frameEl, 'clientHeight', { value: clientHeight, configurable: true });
+        Object.defineProperty(frameEl, 'scrollTop', { value: scrollTop, configurable: true });
+        document.body.appendChild(frameEl);
+        return frameEl;
+      }
+
+      function mountFramedStage({ top, width }) {
+        const stageEl = document.createElement('div');
+        const sheetEl = document.createElement('div');
+        Object.defineProperty(stageEl, 'clientWidth', { value: width, configurable: true });
+        Object.defineProperty(stageEl, 'clientHeight', { value: 0, configurable: true });
+        stageEl.getBoundingClientRect = () => ({ top, left: 0 });
+        stageEl.appendChild(sheetEl);
+        document.getElementById('app-frame').appendChild(stageEl);
+        SheetStage.mount({ stageEl, sheetEl });
+        SheetStage.setSheetSize(sheet);
+        return { stageEl, sheetEl };
+      }
+
+      beforeEach(() => {
+        originalMatchMedia = window.matchMedia;
+      });
+
+      afterEach(() => {
+        window.matchMedia = originalMatchMedia;
+        document.getElementById('app-frame')?.remove();
+      });
+
+      test('framed fit measures the frame inner area, not the window', () => {
+        installViewport(1920, 1000);
+        setViewport({ innerHeight: 5000 });
+        mountFrame({ top: 24, clientTop: 54, clientHeight: 800 });
+        mountFramedStage({ top: 170, width: 1000 });
+        expect(SheetStage.getFitScale()).toBe(
+          ZoomMath.computeFitScale({ width: 1000, height: 24 + 54 + 800 - 170 - 128 }, sheet, 48),
+        );
+      });
+
+      test('framed fit ignores the frame scroll position', () => {
+        installViewport(1920, 1000);
+        setViewport({ innerHeight: 5000 });
+        mountFrame({ top: 24, clientTop: 54, clientHeight: 800, scrollTop: 100 });
+        mountFramedStage({ top: 70, width: 1000 });
+        expect(SheetStage.getFitScale()).toBe(
+          ZoomMath.computeFitScale({ width: 1000, height: 24 + 54 + 800 - 170 - 128 }, sheet, 48),
+        );
+      });
+
+      test('compact frame uses 24 px stage padding', () => {
+        installViewport(1366, 657);
+        setViewport({ innerHeight: 657 });
+        mountFrame({ top: 12, clientTop: 26, clientHeight: 549 });
+        const { stageEl } = mountFramedStage({ top: 104, width: 1000 });
+        const scale = ZoomMath.computeFitScale({ width: 1000, height: 12 + 26 + 549 - 104 - 128 }, sheet, 24);
+        expect(SheetStage.getFitScale()).toBe(scale);
+        expect(stageEl.style.height).toBe(`${666.67 * scale + 48}px`);
+      });
+
+      test('unframed desktop below 1200 px still uses the window height', () => {
+        installViewport(1100, 800);
+        setViewport({ innerHeight: 800 });
+        mountFrame({ top: 24, clientTop: 54, clientHeight: 800 });
+        mountFramedStage({ top: 90, width: 1000 });
+        expect(SheetStage.getFitScale()).toBe(
+          ZoomMath.computeFitScale({ width: 1000, height: 800 - 90 - 128 }, sheet, 48),
+        );
+      });
+
+      test('resize across 1200 px switches to the frame measure', () => {
+        installViewport(1100, 800);
+        setViewport({ innerHeight: 800 });
+        mountFrame({ top: 12, clientTop: 26, clientHeight: 692 });
+        mountFramedStage({ top: 104, width: 1000 });
+        expect(SheetStage.getFitScale()).toBe(
+          ZoomMath.computeFitScale({ width: 1000, height: 800 - 104 - 128 }, sheet, 48),
+        );
+        installViewport(1366, 800);
+        window.dispatchEvent(new window.Event('resize'));
+        expect(SheetStage.getFitScale()).toBe(
+          ZoomMath.computeFitScale({ width: 1000, height: 12 + 26 + 692 - 104 - 128 }, sheet, 24),
+        );
+      });
     });
 
     test('desktop fit uses the width when the viewport is tall', () => {
