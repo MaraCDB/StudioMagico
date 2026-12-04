@@ -16,7 +16,7 @@
   const colorFunctionPattern = /^(?:rgba?|hsla?)\([0-9\s.,%]+\)$/i;
   const namedColorPattern = /^[a-z]+$/i;
   const gradientPattern = /^(?:linear|radial|conic)-gradient\(([A-Za-z0-9 #%.,()+-]*)\)$/i;
-  const innerFunctionPattern = /(?<![A-Za-z-])[A-Za-z-]+\s*\(/g;
+  const innerFunctionPattern = /[A-Za-z-]+\s*\(/g;
   const maxBackgroundLength = 512;
   const allowedInnerFunctionPattern = /^(?:rgba?|hsla?)\($/i;
 
