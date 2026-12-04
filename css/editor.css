@@ -998,6 +998,10 @@ body[class*="mode-editor-"] .editor-bar {
     padding-left: 36px;
   }
 
+  .more-menu-items {
+    right: max(20px, calc((100vw - 1280px) / 2 + 36px));
+  }
+
   #toolbar {
     position: fixed;
     right: 0;

@@ -53,4 +53,19 @@ describe('desktop workspace', () => {
     expect(css).not.toMatch(/max-width:\s*1400px/);
     expect(css.replace(desktopBlock, '')).not.toMatch(/1280px/);
   });
+
+  test('Finito tray menu is anchored to the desktop column', () => {
+    expect(desktopBlock).toBeTruthy();
+    const rule = ruleBody(desktopBlock, '.more-menu-items');
+    expect(rule).toMatch(/right:\s*max\(20px,\s*calc\(\(100vw\s*-\s*1280px\)\s*\/\s*2\s*\+\s*36px\)\)/);
+  });
+
+  test('desktop dock reserve matches editor padding-bottom', () => {
+    const fs = require('fs');
+    const stageSource = fs.readFileSync('js/stage.js', 'utf8');
+    expect(stageSource).toMatch(/desktopDockReserve\s*=\s*128/);
+
+    const editorRule = ruleBody(desktopBlock, '#editor:not([hidden])');
+    expect(editorRule).toMatch(/padding-bottom:\s*128px/);
+  });
 });

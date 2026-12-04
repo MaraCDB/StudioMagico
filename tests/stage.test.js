@@ -23,9 +23,12 @@ function mountStage({ mobile = true, width = 390, height = 600 } = {}) {
 }
 
 describe('sheet stage', () => {
+  const originalInnerHeight = window.innerHeight;
+
   afterEach(() => {
     document.body.innerHTML = '';
     delete window.ResizeObserver;
+    window.innerHeight = originalInnerHeight;
   });
 
   test('reference sizes', () => {
@@ -59,6 +62,7 @@ describe('sheet stage', () => {
   });
 
   test('desktop stage height follows the scaled sheet', () => {
+    window.innerHeight = 2000;
     const { stageEl, sheetEl } = mountStage({ mobile: false, width: 1000 });
     expect(sheetEl.style.transform).toContain('scale(1)');
     expect(stageEl.style.height).toBe(`${466.67 + 96}px`);
