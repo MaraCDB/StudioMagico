@@ -137,7 +137,13 @@ describe('home stylesheet', () => {
     expect(paths).toMatch(/flex-wrap:\s*nowrap/);
     expect(paths).toMatch(/justify-content:\s*center/);
     expect(paths).toMatch(/align-items:\s*center/);
+    expect(paths).toMatch(/gap:\s*0;/);
     expect(block).toMatch(/\.pedina img\s*\{[^}]*width:/);
+    expect(block).toMatch(/\.pedina \.path-name\s*\{[^}]*font-size:\s*1\.4rem/);
+  });
+
+  test('pedina names are uppercase', () => {
+    expect(ruleBody(css, '.pedina .path-name')).toMatch(/text-transform:\s*uppercase/);
   });
 
   test('wide screens keep the pedine on one row', () => {
