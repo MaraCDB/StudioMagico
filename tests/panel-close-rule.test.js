@@ -26,8 +26,8 @@ describe('panel close rule on mobile', () => {
   });
 
   const staysOpen = [
-    ['color (bucket)', 'color', null],
-    ['color (brush)', 'color', 'brush'],
+    ['color (bucket)', 'color', 'bucket'],
+    ['color (brush)', 'color', null],
     ['text', 'text', null],
     ['tape', 'tape', null],
   ];

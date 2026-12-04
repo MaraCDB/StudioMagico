@@ -936,7 +936,7 @@ window.tools.color = {
   buttonEl: null,
   panelEl: null,
   active: false,
-  activeTab: 'bucket',
+  activeTab: 'brush',
   _docClickHandler: null,
   _bucketClickHandler: null,
   _currentStroke: null,
@@ -1035,7 +1035,7 @@ window.tools.color = {
     if (this.panelEl)  this.panelEl.hidden = !active;
 
     if (active) {
-      this._showTab(tab || this.activeTab || 'bucket');
+      this._showTab(tab || this.activeTab || 'brush');
       window.tools.closeAllExcept('color');
     } else {
       this._applyTabState(); // rimuove le classi sul canvas
@@ -1090,22 +1090,22 @@ window.tools.color = {
 
     return `
       <div class="color-tabs">
-        <button type="button" class="color-tab active" data-tab="bucket" title="Secchiello">
-          ${window.UiIcons.svg('paint-bucket')} <span>Secchiello</span>
-        </button>
-        <button type="button" class="color-tab" data-tab="brush" title="Pennello">
+        <button type="button" class="color-tab active" data-tab="brush" title="Pennello">
           ${window.UiIcons.svg('paint-brush')} <span>Pennello</span>
+        </button>
+        <button type="button" class="color-tab" data-tab="bucket" title="Secchiello">
+          ${window.UiIcons.svg('paint-bucket')} <span>Secchiello</span>
         </button>
       </div>
 
-      <div class="color-tab-content" data-tab="bucket">
+      <div class="color-tab-content" data-tab="bucket" hidden>
         ${paletteSection('palette-bucket')}
         <div class="bucket-hint">
           Clicca una zona <b>colorabile</b> del biglietto
         </div>
       </div>
 
-      <div class="color-tab-content" data-tab="brush" hidden>
+      <div class="color-tab-content" data-tab="brush">
         ${paletteSection('palette-brush')}
         <div class="panel-section">
           <div class="panel-section-title">
