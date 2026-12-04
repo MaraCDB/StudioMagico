@@ -10,6 +10,30 @@ function ruleBody(source, selector) {
   return match ? match[1] : '';
 }
 
+function extractMediaBlock(css, mediaQueryLiteral) {
+  const escaped = mediaQueryLiteral.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`@media\\s+${escaped}\\s*\\{`);
+  const match = regex.exec(css);
+  if (!match) return '';
+
+  const startPos = match.index + match[0].length;
+  let braceCount = 1;
+  let endPos = startPos;
+
+  for (let i = startPos; i < css.length; i++) {
+    if (css[i] === '{') braceCount++;
+    else if (css[i] === '}') {
+      braceCount--;
+      if (braceCount === 0) {
+        endPos = i;
+        break;
+      }
+    }
+  }
+
+  return css.slice(startPos, endPos);
+}
+
 describe('home screen', () => {
   test('three pedine images', () => {
     const { document } = loadApp(size);
@@ -183,5 +207,20 @@ describe('home stylesheet', () => {
 
   test('uses only --ui tokens', () => {
     expect(css).not.toMatch(/var\(--(?!ui-)/);
+  });
+
+  test('framed home centres the title and scales the pedine to the frame', () => {
+    const framed = extractMediaBlock(css, 'screen and (min-width: 1200px) and (min-height: 501px)');
+    expect(framed).toBeTruthy();
+    expect(ruleBody(framed, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/container-type:\s*size/);
+    expect(ruleBody(framed, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/max-width:\s*none/);
+    expect(ruleBody(framed, '.menu-container')).toMatch(/justify-content:\s*center/);
+    expect(ruleBody(framed, '.menu-container')).toMatch(/gap:\s*8cqh/);
+    expect(ruleBody(framed, '.menu-title')).toMatch(/font-size:\s*min\(7cqh,\s*4\.5cqw\)/);
+    expect(ruleBody(framed, '.menu-paths')).toMatch(/align-items:\s*flex-end/);
+    expect(ruleBody(framed, '.menu-paths')).toMatch(/flex:\s*0 0 auto/);
+    expect(ruleBody(framed, '.menu-paths')).toMatch(/gap:\s*5cqw/);
+    expect(ruleBody(framed, '.pedina img')).toMatch(/width:\s*min\(15cqw,\s*30cqh\)/);
+    expect(ruleBody(framed, '.path-name')).toMatch(/font-size:\s*min\(3\.4cqh,\s*2\.2cqw\)/);
   });
 });

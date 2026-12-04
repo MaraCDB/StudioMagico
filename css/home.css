@@ -278,3 +278,35 @@ body.mode-menu #screen-menu:not([hidden]) {
     transform: translateY(-6px);
   }
 }
+
+@media screen and (min-width: 1200px) and (min-height: 501px) {
+  body.mode-menu #screen-menu:not([hidden]) {
+    container-type: size;
+    max-width: none;
+    margin: 0;
+  }
+
+  .menu-container {
+    justify-content: center;
+    gap: 8cqh;
+  }
+
+  .menu-title {
+    margin: 0;
+    font-size: min(7cqh, 4.5cqw);
+  }
+
+  .menu-paths {
+    flex: 0 0 auto;
+    align-items: flex-end;
+    gap: 5cqw;
+  }
+
+  .pedina img {
+    width: min(15cqw, 30cqh);
+  }
+
+  .pedina .path-name {
+    font-size: min(3.4cqh, 2.2cqw);
+  }
+}
