@@ -16,7 +16,8 @@
   const colorFunctionPattern = /^(?:rgba?|hsla?)\([0-9\s.,%]+\)$/i;
   const namedColorPattern = /^[a-z]+$/i;
   const gradientPattern = /^(?:linear|radial|conic)-gradient\(([A-Za-z0-9 #%.,()+-]*)\)$/i;
-  const innerFunctionPattern = /[A-Za-z-]+\s*\(/g;
+  const innerFunctionPattern = /(?<![A-Za-z-])[A-Za-z-]+\s*\(/g;
+  const maxBackgroundLength = 512;
   const allowedInnerFunctionPattern = /^(?:rgba?|hsla?)\($/i;
 
   function hasBalancedParentheses(text) {
@@ -47,6 +48,7 @@
   function sanitizeBackground(value, fallback = defaultBackground) {
     if (typeof value !== 'string') return fallback;
     const candidate = value.trim();
+    if (candidate.length > maxBackgroundLength) return fallback;
     const allowed = hexColorPattern.test(candidate)
       || colorFunctionPattern.test(candidate)
       || namedColorPattern.test(candidate)

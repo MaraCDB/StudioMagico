@@ -151,6 +151,21 @@ describe('sanitizeBackground', () => {
     expect(sanitizeBackground('red;x', '')).toBe('');
     expect(sanitizeBackground(undefined, null)).toBeNull();
   });
+
+  test.each([
+    ['a bare run of letters', 'a'.repeat(100000)],
+    ['a gradient wrapping a run of letters', `linear-gradient(${'a'.repeat(100000)})`]
+  ])('rejects %s quickly', (name, value) => {
+    const start = process.hrtime.bigint();
+    const result = sanitizeBackground(value);
+    const elapsedMilliseconds = Number(process.hrtime.bigint() - start) / 1e6;
+    expect(result).toBe('#FFF8F0');
+    expect(elapsedMilliseconds).toBeLessThan(50);
+  });
+
+  test('rejects a value longer than 512 characters', () => {
+    expect(sanitizeBackground(`linear-gradient(${'#FFF, '.repeat(100)}#FFF)`)).toBe('#FFF8F0');
+  });
 });
 
 describe('backgrounds the app produces', () => {
