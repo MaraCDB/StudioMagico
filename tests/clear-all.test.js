@@ -1,0 +1,161 @@
+const { loadApp } = require('./helpers/load-app');
+
+const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
+const textRect = { left: 350, top: 120, right: 650, bottom: 150, width: 300, height: 30 };
+
+function click(window, element) {
+  element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+}
+
+function typeInto(window, selector, value) {
+  const input = window.document.querySelector(selector);
+  input.value = value;
+  input.dispatchEvent(new window.Event('input', { bubbles: true }));
+}
+
+function stubLayout(window) {
+  window.HTMLCanvasElement.prototype.getContext = () => null;
+  Object.defineProperty(window.SVGSVGElement.prototype, 'viewBox', {
+    configurable: true,
+    get() {
+      const [x, y, width, height] = this.getAttribute('viewBox').split(/\s+/).map(Number);
+      return { baseVal: { x, y, width, height } };
+    }
+  });
+  window.Element.prototype.getBoundingClientRect = function getBoundingClientRect() {
+    return this.id === 'card-canvas' ? canvasRect : textRect;
+  };
+}
+
+function startKitEditor() {
+  const app = loadApp();
+  const { window, document } = app;
+  window.THEME_KITS_READY = [];
+  window.history.pushState({}, '', '/?kit=test');
+  window.scrollTo = () => {};
+  stubLayout(window);
+  window.APP_STATE.tipo = 'invito';
+  window.APP_STATE.template = null;
+  window.wizard.goToStep(2);
+  click(window, document.querySelector('#step2 [data-kit-id="test"]'));
+  window.wizard.goToStep(3);
+  typeInto(window, `.wizard-input[data-field="${window.wizard.CAMPI_PER_TIPO.invito[0].id}"]`, 'Marco');
+  typeInto(window, '[data-field="age"]', '5');
+  click(window, document.getElementById('btn-start-editor'));
+  return app;
+}
+
+function addChildDecorations(window) {
+  window.editor.addSticker('🎈');
+  window.editor.addTextElement(10, 10);
+  window.APP_STATE.tapes.push({ id: 'tape-child', tipo: 0, x1: 10, y1: 10, x2: 60, y2: 10 });
+  window.APP_STATE.brushStrokes.push({ type: 'fill', x: 0.5, y: 0.5, color: '#FF6B9D' });
+  window.APP_STATE.coloredZones = { 'zone-1': '#FF6B9D' };
+  return window.editor.addKitPiece('test', 'hero');
+}
+
+function confirmClearAll(window, document) {
+  window.editor.clearAll();
+  expect(document.querySelector('#confirm-dialog .confirm-message').textContent)
+    .toBe('Vuoi cancellare tutte le decorazioni?');
+  click(window, document.querySelector('#confirm-dialog .confirm-btn-yes'));
+}
+
+describe('Clear all', () => {
+  test('keeps the kit recipe pieces, the badge and the template texts', () => {
+    const { window, document } = startKitEditor();
+    const state = window.APP_STATE;
+    const recipePieceIds = state.kitPieces.map(piece => piece.id);
+    const badgeIds = state.badges.map(badge => badge.id);
+    const templateTextIds = state.textElements.map(text => text.id);
+    expect(recipePieceIds.length).toBeGreaterThan(0);
+    expect(badgeIds).toHaveLength(1);
+    expect(templateTextIds.length).toBeGreaterThan(0);
+
+    addChildDecorations(window);
+    confirmClearAll(window, document);
+
+    expect(window.APP_STATE.kitPieces.map(piece => piece.id)).toEqual(recipePieceIds);
+    expect(window.APP_STATE.badges.map(badge => badge.id)).toEqual(badgeIds);
+    expect(window.APP_STATE.textElements.map(text => text.id)).toEqual(templateTextIds);
+  });
+
+  test('removes what the child added', () => {
+    const { window, document } = startKitEditor();
+    const childPiece = addChildDecorations(window);
+    window.APP_STATE.selectedKitPieceId = childPiece.id;
+    confirmClearAll(window, document);
+
+    const state = window.APP_STATE;
+    expect(state.stickers).toEqual([]);
+    expect(state.textElements.every(text => text.fromTemplate === true)).toBe(true);
+    expect(state.tapes).toEqual([]);
+    expect(state.brushStrokes).toEqual([]);
+    expect(state.coloredZones).toEqual({});
+    expect(state.kitPieces.some(piece => piece.id === childPiece.id)).toBe(false);
+    expect(state.selectedKitPieceId).toBeNull();
+    expect(document.querySelector(`.kitpiece-el[data-id="${childPiece.id}"]`)).toBeNull();
+  });
+
+  test('kit pieces of an old draft without the flag stay', () => {
+    const { window, document } = startKitEditor();
+    const oldDraftPiece = addChildDecorations(window);
+    delete oldDraftPiece.childAdded;
+    confirmClearAll(window, document);
+    expect(window.APP_STATE.kitPieces.some(piece => piece.id === oldDraftPiece.id)).toBe(true);
+  });
+
+  test('undo restores everything Clear all removed', () => {
+    const { window, document } = startKitEditor();
+    const childPiece = addChildDecorations(window);
+    const before = JSON.parse(JSON.stringify({
+      stickers: window.APP_STATE.stickers,
+      textElements: window.APP_STATE.textElements,
+      tapes: window.APP_STATE.tapes,
+      brushStrokes: window.APP_STATE.brushStrokes,
+      coloredZones: window.APP_STATE.coloredZones,
+      kitPieces: window.APP_STATE.kitPieces
+    }));
+    confirmClearAll(window, document);
+    window.editor.undo();
+
+    const state = window.APP_STATE;
+    expect(state.stickers).toEqual(before.stickers);
+    expect(state.textElements).toEqual(before.textElements);
+    expect(state.tapes).toEqual(before.tapes);
+    expect(state.brushStrokes).toEqual(before.brushStrokes);
+    expect(state.coloredZones).toEqual(before.coloredZones);
+    expect(state.kitPieces).toEqual(before.kitPieces);
+    expect(state.kitPieces.some(piece => piece.id === childPiece.id)).toBe(true);
+  });
+
+  test('keeps what a user template seeded and removes what the child added on top', () => {
+    const app = loadApp();
+    const { window, document } = app;
+    window.HTMLCanvasElement.prototype.getContext = () => null;
+    window.scrollTo = () => {};
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = {
+      ...window.TEMPLATES.biglietto[0],
+      isUserTemplate: true,
+      id: 'utpl_1',
+      snapshot: {
+        stickers: [{ id: 'sk_tpl', emoji: '⭐', x: 20, y: 20, z: 41 }],
+        textElements: [{ id: 'tx_tpl', x: 5, y: 5, testo: 'Ciao', font: 'Baloo 2', size: 24, color: '#2A2438' }],
+        tapes: [{ id: 'tape-tpl', tipo: 0, x1: 5, y1: 5, x2: 30, y2: 5 }],
+        coloredZones: { 'zone-tpl': '#5BC0EB' },
+        kitPieces: [{ id: 'kp_tpl', kitId: 'test', piece: 'hero', childAdded: true }]
+      }
+    };
+    window.editor.init();
+    addChildDecorations(window);
+    confirmClearAll(window, document);
+
+    const state = window.APP_STATE;
+    expect(state.stickers.map(sticker => sticker.id)).toEqual(['sk_tpl']);
+    expect(state.textElements.map(text => text.id)).toEqual(['tx_tpl']);
+    expect(state.tapes.map(tape => tape.id)).toEqual(['tape-tpl']);
+    expect(state.coloredZones).toEqual({ 'zone-tpl': '#5BC0EB' });
+    expect(state.kitPieces.map(piece => piece.id)).toEqual(['kp_tpl']);
+  });
+});

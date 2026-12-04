@@ -595,7 +595,8 @@ window.editor = {
         size,
         color,
         bold,
-        italic
+        italic,
+        fromTemplate: true
       });
     });
 
@@ -1362,6 +1363,7 @@ window.editor = {
 
   /**
    * Adds a kit piece at the centre of the canvas, above the other pieces, and selects it.
+   * The piece is marked as added by the child, so Clear all removes it.
    * @param {string} kitId id of the theme kit
    * @param {string} piece piece name, for example 'hero'
    * @returns {object} the created kit piece
@@ -1379,7 +1381,8 @@ window.editor = {
       yPct: 50,
       widthPct: 30,
       rotation: 0,
-      z: topZ + 1
+      z: topZ + 1,
+      childAdded: true
     };
     state.kitPieces.push(data);
     this._createKitPieceEl(data);
@@ -3058,9 +3061,11 @@ window.editor = {
      ===================================================== */
 
   /**
-   * Mostra il dialog di conferma. Se confermato, svuota
-   * sticker, testi liberi, tape, brush strokes e zone colorate.
-   * Salva uno snapshot prima della cancellazione.
+   * Shows the confirm dialog. On confirm it removes only what the child added:
+   * stickers, free texts, tapes, brush strokes, coloured zones and kit pieces
+   * added from the tool. Kit recipe pieces, badges, the texts of the template
+   * zones and everything seeded by a user template stay.
+   * Saves an undo snapshot before clearing.
    */
   clearAll() {
     this._showConfirmDialog(
@@ -3075,17 +3080,34 @@ window.editor = {
   _doClearAll() {
     this.saveSnapshot();
     const state = window.APP_STATE;
-    state.stickers = [];
-    state.textElements = [];
-    state.tapes = [];
+    const templateSnapshot = this._userTemplateSnapshot();
+    state.stickers = this._keepTemplateItems('stickers', () => false);
+    state.textElements = this._keepTemplateItems('textElements', text => text.fromTemplate === true);
+    state.tapes = this._keepTemplateItems('tapes', () => false);
+    state.kitPieces = this._keepTemplateItems('kitPieces', piece => piece.childAdded !== true);
     state.brushStrokes = [];
-    state.coloredZones = {};
+    state.coloredZones = JSON.parse(JSON.stringify((templateSnapshot && templateSnapshot.coloredZones) || {}));
     state.selectedTextId = null;
+    state.selectedKitPieceId = null;
     state.tapeInProgress = null;
     // i nuovi array sono "puliti": ri-patcha il push
     this._patchArrayPush(state.tapes);
     this._patchArrayPush(state.brushStrokes);
     this.renderAll();
+  },
+
+  _userTemplateSnapshot() {
+    const template = window.APP_STATE.template;
+    const snapshot = template && template.isUserTemplate ? template.snapshot : null;
+    return snapshot && typeof snapshot === 'object' ? snapshot : null;
+  },
+
+  _keepTemplateItems(collectionKey, isSeeded) {
+    const snapshot = this._userTemplateSnapshot();
+    const snapshotItems = snapshot && Array.isArray(snapshot[collectionKey]) ? snapshot[collectionKey] : [];
+    const snapshotIds = new Set(snapshotItems.filter(item => item && item.id).map(item => item.id));
+    const items = window.APP_STATE[collectionKey];
+    return (Array.isArray(items) ? items : []).filter(item => isSeeded(item) || snapshotIds.has(item.id));
   },
 
   /**
