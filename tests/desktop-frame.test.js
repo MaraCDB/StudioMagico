@@ -3,8 +3,9 @@ const path = require('path');
 const { createAppWindow } = require('./helpers/load-app');
 const { readCss } = require('./helpers/read-css');
 
-const FRAMED = 'screen and (min-width: 1200px) and (min-height: 501px)';
-const COMPACT = `${FRAMED} and (max-height: 820px)`;
+const FRAMED = 'screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine)';
+const COMPACT =
+  'screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px) and (hover: hover) and (pointer: fine)';
 const projectRoot = path.join(__dirname, '..');
 const indexHtml = fs.readFileSync(path.join(projectRoot, 'index.html'), 'utf8');
 
@@ -96,6 +97,24 @@ describe('desktop frame', () => {
     expect(frame).toMatch(/background-clip:\s*padding-box/);
     expect(frame).toMatch(/overflow-y:\s*auto/);
     expect(frame).toMatch(/box-shadow:[^;]*0 8px 18px rgba\(60, 40, 20, 0\.18\)/);
+  });
+
+  test('flex chain from body to the home screen keeps its height', () => {
+    const homeCss = readCss('home');
+    const body = ruleBody(framedBlock, 'body');
+    expect(body).toMatch(/display:\s*flex/);
+    expect(body).toMatch(/flex-direction:\s*column/);
+    expect(body).toMatch(/height:\s*100dvh/);
+    const frame = ruleBody(framedBlock, '#app-frame');
+    expect(frame).toMatch(/display:\s*flex/);
+    expect(frame).toMatch(/flex-direction:\s*column/);
+    expect(frame).toMatch(/flex:\s*1 1 auto/);
+    expect(frame).toMatch(/min-height:\s*0/);
+    const main = ruleBody(homeCss, 'body.mode-menu main');
+    expect(main).toMatch(/flex:\s*1(?![\w ])/);
+    expect(main).toMatch(/display:\s*flex/);
+    expect(main).toMatch(/flex-direction:\s*column/);
+    expect(ruleBody(homeCss, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/flex:\s*1(?![\w ])/);
   });
 
   test('frame never becomes the containing block of fixed children', () => {

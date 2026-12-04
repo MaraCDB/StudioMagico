@@ -279,7 +279,7 @@ body.mode-menu #screen-menu:not([hidden]) {
   }
 }
 
-@media screen and (min-width: 1200px) and (min-height: 501px) {
+@media screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine) {
   body.mode-menu #screen-menu:not([hidden]) {
     container-type: size;
     max-width: none;

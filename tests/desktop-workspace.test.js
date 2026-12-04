@@ -33,8 +33,14 @@ function ruleBody(source, selector) {
 describe('desktop workspace', () => {
   const css = readCss('editor');
   const desktopBlock = extractMediaBlock(css, 'screen and (min-width: 761px) and (min-height: 501px)');
-  const framed = extractMediaBlock(css, 'screen and (min-width: 1200px) and (min-height: 501px)');
-  const compact = extractMediaBlock(css, 'screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px)');
+  const framed = extractMediaBlock(
+    css,
+    'screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine)',
+  );
+  const compact = extractMediaBlock(
+    css,
+    'screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px) and (hover: hover) and (pointer: fine)',
+  );
 
   test('the 1280 px column is gone', () => expect(desktopBlock).not.toMatch(/1280px/));
 

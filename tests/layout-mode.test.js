@@ -31,8 +31,23 @@ describe('layout mode', () => {
   test('exposes the shared queries', () => {
     expect(LayoutMode.MOBILE_QUERY).toBe('(max-width: 760px), (orientation: landscape) and (max-height: 500px)');
     expect(LayoutMode.MOBILE_LANDSCAPE_QUERY).toBe('(orientation: landscape) and (max-height: 500px)');
-    expect(LayoutMode.FRAME_QUERY).toBe('(min-width: 1200px) and (min-height: 501px)');
-    expect(LayoutMode.COMPACT_FRAME_QUERY).toBe('(min-width: 1200px) and (min-height: 501px) and (max-height: 820px)');
+    expect(LayoutMode.FRAME_QUERY).toBe(
+      '(min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine)',
+    );
+    expect(LayoutMode.COMPACT_FRAME_QUERY).toBe(
+      '(min-width: 1200px) and (min-height: 501px) and (max-height: 820px) and (hover: hover) and (pointer: fine)',
+    );
+  });
+
+  test('a touch tablet at 1366x1024 is not framed', () => {
+    window.matchMedia = (query) => ({
+      matches: !/\((?:hover: hover|pointer: fine)\)/.test(query) && evaluateMediaQuery(query, 1366, 1024),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    });
+    expect(LayoutMode.isFramed()).toBe(false);
+    expect(LayoutMode.isCompactFrame()).toBe(false);
   });
 
   test.each([

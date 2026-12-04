@@ -1,8 +1,9 @@
 (function (root) {
   const MOBILE_QUERY = '(max-width: 760px), (orientation: landscape) and (max-height: 500px)';
   const MOBILE_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 500px)';
-  const FRAME_QUERY = '(min-width: 1200px) and (min-height: 501px)';
-  const COMPACT_FRAME_QUERY = `${FRAME_QUERY} and (max-height: 820px)`;
+  const FRAME_QUERY = '(min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine)';
+  const COMPACT_FRAME_QUERY =
+    '(min-width: 1200px) and (min-height: 501px) and (max-height: 820px) and (hover: hover) and (pointer: fine)';
 
   function matches(query) {
     return typeof root.matchMedia === 'function' && root.matchMedia(query).matches;

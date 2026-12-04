@@ -210,7 +210,10 @@ describe('home stylesheet', () => {
   });
 
   test('framed home centres the title and scales the pedine to the frame', () => {
-    const framed = extractMediaBlock(css, 'screen and (min-width: 1200px) and (min-height: 501px)');
+    const framed = extractMediaBlock(
+      css,
+      'screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine)',
+    );
     expect(framed).toBeTruthy();
     expect(ruleBody(framed, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/container-type:\s*size/);
     expect(ruleBody(framed, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/max-width:\s*none/);
@@ -221,6 +224,6 @@ describe('home stylesheet', () => {
     expect(ruleBody(framed, '.menu-paths')).toMatch(/flex:\s*0 0 auto/);
     expect(ruleBody(framed, '.menu-paths')).toMatch(/gap:\s*5cqw/);
     expect(ruleBody(framed, '.pedina img')).toMatch(/width:\s*min\(15cqw,\s*30cqh\)/);
-    expect(ruleBody(framed, '.path-name')).toMatch(/font-size:\s*min\(3\.4cqh,\s*2\.2cqw\)/);
+    expect(ruleBody(framed, '.pedina .path-name')).toMatch(/font-size:\s*min\(3\.4cqh,\s*2\.2cqw\)/);
   });
 });

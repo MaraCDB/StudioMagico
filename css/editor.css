@@ -1035,7 +1035,7 @@ body[class*="mode-editor-"] .editor-bar {
   }
 }
 
-@media screen and (min-width: 1200px) and (min-height: 501px) {
+@media screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine) {
   #editor:not([hidden]) {
     min-height: 0;
   }
@@ -1060,7 +1060,7 @@ body[class*="mode-editor-"] .editor-bar {
   }
 }
 
-@media screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px) {
+@media screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px) and (hover: hover) and (pointer: fine) {
   #editor:not([hidden]) {
     padding-top: 8px;
   }
