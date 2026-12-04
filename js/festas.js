@@ -2,6 +2,10 @@
   const FESTAS_KEY = 'studiomagico_festas';
   const NAME_FIELDS = ['festeggiato', 'a_chi', 'premiato', 'nome'];
 
+  function safeValues() {
+    return typeof module !== 'undefined' && module.exports ? require('./safe-values.js') : root.SafeValues;
+  }
+
   /**
    * Reads every stored festa.
    * @returns {object[]}
@@ -12,7 +16,11 @@
       if (!raw) return [];
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return [];
-      return parsed.filter((festa) => festa && typeof festa === 'object' && typeof festa.id === 'string');
+      return parsed
+        .filter((festa) => festa && typeof festa === 'object' && typeof festa.id === 'string')
+        .map((festa) => (festa.background === undefined
+          ? festa
+          : { ...festa, background: safeValues().sanitizeBackground(festa.background, null) }));
     } catch {
       return [];
     }

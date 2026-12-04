@@ -905,7 +905,7 @@ window.editor = {
       }
     } else {
       // fallback al gradiente CSS
-      canvas.style.background = tpl.background || '';
+      canvas.style.background = window.SafeValues.sanitizeBackground(tpl.background, '');
     }
   },
 
@@ -2993,7 +2993,7 @@ window.editor = {
       // (così l'undo/redo del tool Sfondo ripristina il bg sotto agli SVG
       // trasparenti e in modalità free creation)
       const tpl = window.APP_STATE && window.APP_STATE.template;
-      if (tpl) canvas.style.background = tpl.background || '';
+      if (tpl) canvas.style.background = window.SafeValues.sanitizeBackground(tpl.background, '');
 
       // renderTexts rimuove solo .canvas-text, preserva tutto il resto
       this.renderTexts();
@@ -4356,7 +4356,7 @@ window.editor = {
       card.className = 'my-tpl-card ui-slip';
       card.dataset.id = tpl.id;
       card.innerHTML = `
-        <div class="my-tpl-swatch" style="background:${this._escapeAttr(tpl.background || '#FFF8F0')}">
+        <div class="my-tpl-swatch" style="background:${this._escapeAttr(window.SafeValues.sanitizeBackground(tpl.background))}">
           <span class="my-tpl-swatch-icon">${window.UiIcons.svg(tipoInfo.icon)}</span>
         </div>
         <div class="my-tpl-body">
@@ -4674,10 +4674,8 @@ window.editor = {
       const tipoInfo = Object.hasOwn(this._TIPO_LABELS, tipo)
         ? this._TIPO_LABELS[tipo]
         : { label: tipo === 'libero' ? 'Misura libera' : tipo, icon: 'ruler' };
-      const bg = (s.template && s.template.background) || '#FFF8F0';
-      const isGradient = typeof bg === 'string' &&
-        (bg.indexOf('gradient') !== -1);
-      const swatchStyle = isGradient ? `background:${bg}` : `background:${this._escapeAttr(bg)}`;
+      const bg = window.SafeValues.sanitizeBackground(s.template && s.template.background);
+      const swatchStyle = `background:${this._escapeAttr(bg)}`;
       const dateStr = draft.updatedAt
         ? this._formatDraftDate(draft.updatedAt)
         : '';
@@ -4795,7 +4793,7 @@ window.editor = {
         slot.className = 'festa-piece';
         slot.setAttribute('role', 'button');
         slot.tabIndex = 0;
-        slot.style.setProperty('--festa-bg', festa.background || '#FFF8F0');
+        slot.style.setProperty('--festa-bg', window.SafeValues.sanitizeBackground(festa.background));
         slot.style.setProperty('--festa-hero', heroImage);
         slot.innerHTML = `<span class="festa-piece-label">${this._escapeHtml(label)}</span>` +
           `<button type="button" class="festa-piece-delete" aria-label="Cancella pezzo">${window.UiIcons.svg('trash')}</button>`;
@@ -4923,6 +4921,10 @@ window.editor = {
     window.APP_STATE._restoredFromDraft = true;
     window.APP_STATE._openDraftId = draft.id;
     if (!Number.isInteger(window.APP_STATE.age)) window.APP_STATE.age = null;
+    const restoredTemplate = window.APP_STATE.template;
+    if (restoredTemplate && typeof restoredTemplate === 'object' && restoredTemplate.background !== undefined) {
+      restoredTemplate.background = window.SafeValues.sanitizeBackground(restoredTemplate.background, '');
+    }
 
     const screenDrafts = document.getElementById('screen-drafts');
     const editorEl     = document.getElementById('editor');

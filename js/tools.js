@@ -1812,7 +1812,7 @@ window.tools.background = {
       window.editor.saveSnapshot();
     }
 
-    const bg = this._composeBg();
+    const bg = window.SafeValues.sanitizeBackground(this._composeBg());
     state.template = Object.assign({}, state.template, { background: bg });
 
     const canvas = document.getElementById('card-canvas');
@@ -1861,8 +1861,8 @@ window.tools.background = {
     if (!this.panelEl) return;
     const prev = this.panelEl.querySelector('.bg-gradient-preview');
     if (!prev) return;
-    prev.style.background =
-      `linear-gradient(${this._gradDir}, ${this._gradColor1} 0%, ${this._gradColor2} 100%)`;
+    prev.style.background = window.SafeValues.sanitizeBackground(
+      `linear-gradient(${this._gradDir}, ${this._gradColor1} 0%, ${this._gradColor2} 100%)`);
   }
 };
 

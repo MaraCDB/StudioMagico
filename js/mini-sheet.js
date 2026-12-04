@@ -7,6 +7,10 @@
     return isCommonJs ? require('./stage.js') : root.SheetStage;
   }
 
+  function safeValues() {
+    return isCommonJs ? require('./safe-values.js') : root.SafeValues;
+  }
+
   function escapeAttribute(value) {
     return String(value)
       .replace(/&/g, '&amp;')
@@ -96,7 +100,7 @@
    */
   function render({ format, svg, background, texts, fields = [], font }) {
     const { width, height } = aspectRatio(format);
-    const backgroundStyle = background ? `; background: ${background}` : '';
+    const backgroundStyle = background ? `; background: ${safeValues().sanitizeBackground(background)}` : '';
     const fontStyle = font ? `; font-family: ${fontStack(font)}` : '';
     const ratio = `${roundTwoDecimals(width)} / ${roundTwoDecimals(height)}`;
     const style = `aspect-ratio: ${ratio}; --ui-mini-sheet-ratio: ${ratio}${backgroundStyle}${fontStyle}`;

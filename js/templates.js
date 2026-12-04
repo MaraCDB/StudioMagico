@@ -1909,7 +1909,10 @@ window.getUserTemplates = function () {
     const raw = localStorage.getItem(USER_TEMPLATES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(tpl => (tpl && typeof tpl === 'object' && tpl.background !== undefined
+      ? { ...tpl, background: window.SafeValues.sanitizeBackground(tpl.background, '') }
+      : tpl));
   } catch {
     return [];
   }
