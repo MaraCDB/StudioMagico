@@ -31,6 +31,30 @@ describe('layout mode', () => {
   test('exposes the shared queries', () => {
     expect(LayoutMode.MOBILE_QUERY).toBe('(max-width: 760px), (orientation: landscape) and (max-height: 500px)');
     expect(LayoutMode.MOBILE_LANDSCAPE_QUERY).toBe('(orientation: landscape) and (max-height: 500px)');
+    expect(LayoutMode.FRAME_QUERY).toBe('(min-width: 1200px) and (min-height: 501px)');
+    expect(LayoutMode.COMPACT_FRAME_QUERY).toBe('(min-width: 1200px) and (min-height: 501px) and (max-height: 820px)');
+  });
+
+  test.each([
+    [1366, 657, true],
+    [2550, 1321, true],
+    [1199, 800, false],
+    [1300, 500, false],
+    [390, 844, false],
+  ])('isFramed at %ix%i is %s', (width, height, expected) => {
+    installViewport(width, height);
+    expect(LayoutMode.isFramed()).toBe(expected);
+  });
+
+  test.each([
+    [1366, 657, true],
+    [1366, 820, true],
+    [1366, 821, false],
+    [2550, 1321, false],
+    [1100, 700, false],
+  ])('isCompactFrame at %ix%i is %s', (width, height, expected) => {
+    installViewport(width, height);
+    expect(LayoutMode.isCompactFrame()).toBe(expected);
   });
 
   test('390x844 is mobile', () => {

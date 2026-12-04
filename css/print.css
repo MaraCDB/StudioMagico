@@ -107,7 +107,7 @@ body.printing .shape-el.selected { outline: none; }
     print-color-adjust: exact !important;
   }
 
-  body > *:not(main) { display: none !important; }
+  body > *:not(#app-frame), #app-frame > *:not(main) { display: none !important; }
   main > *:not(#editor) { display: none !important; }
   .rotate-hint { display: none !important; }
 

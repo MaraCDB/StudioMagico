@@ -1,0 +1,97 @@
+#app-frame {
+  display: contents;
+}
+
+.frame-footer {
+  display: none;
+}
+
+@media screen and (min-width: 1200px) and (min-height: 501px) {
+  :root {
+    --frame-wall-top: 24px;
+    --frame-wall-side: 32px;
+    --frame-border: clamp(26px, 2.8vw, 72px);
+    --frame-footer-height: 80px;
+    --frame-menu-top: 72px;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    background: #f6f5f2;
+  }
+
+  #app-frame {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: var(--frame-wall-top) var(--frame-wall-side) 0;
+    border-style: solid;
+    border-width: var(--frame-border);
+    border-image: url("../assets/ui/frame.webp") 100 107 103 110 stretch;
+    background: #d4a46c url("../assets/ui/cork.svg") repeat center / 400px;
+    background-clip: padding-box;
+    box-shadow: 0 8px 18px rgba(60, 40, 20, 0.18), inset 0 3px 8px rgba(60, 30, 5, 0.3);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .frame-footer {
+    display: flex;
+    flex: 0 0 var(--frame-footer-height);
+    box-sizing: border-box;
+    padding-top: 24px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .frame-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 26px;
+    border-radius: var(--ui-radius-pill);
+    background: #6b5bc4;
+    color: #fff;
+    font-family: var(--ui-font-title);
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 0 #4a3e94;
+    text-decoration: none;
+  }
+
+  .frame-back-link:focus-visible {
+    outline: 3px solid var(--ui-purple);
+  }
+
+  .toast {
+    bottom: calc(var(--frame-footer-height) + var(--frame-border) + 32px);
+  }
+}
+
+@media screen and (min-width: 1200px) and (min-height: 501px) and (max-height: 820px) {
+  :root {
+    --frame-wall-top: 12px;
+    --frame-wall-side: 24px;
+    --frame-border: 26px;
+    --frame-footer-height: 44px;
+    --frame-menu-top: 58px;
+  }
+
+  .frame-footer {
+    padding-top: 6px;
+  }
+
+  .frame-back-link {
+    padding: 6px 20px;
+    font-size: 14px;
+  }
+}

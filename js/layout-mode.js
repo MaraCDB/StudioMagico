@@ -1,6 +1,8 @@
 (function (root) {
   const MOBILE_QUERY = '(max-width: 760px), (orientation: landscape) and (max-height: 500px)';
   const MOBILE_LANDSCAPE_QUERY = '(orientation: landscape) and (max-height: 500px)';
+  const FRAME_QUERY = '(min-width: 1200px) and (min-height: 501px)';
+  const COMPACT_FRAME_QUERY = `${FRAME_QUERY} and (max-height: 820px)`;
 
   function matches(query) {
     return typeof root.matchMedia === 'function' && root.matchMedia(query).matches;
@@ -20,6 +22,22 @@
    */
   function isMobileLandscape() {
     return matches(MOBILE_LANDSCAPE_QUERY);
+  }
+
+  /**
+   * Whether the viewport shows the app inside the wooden frame.
+   * @returns {boolean}
+   */
+  function isFramed() {
+    return matches(FRAME_QUERY);
+  }
+
+  /**
+   * Whether the viewport shows the frame in its short-screen variant.
+   * @returns {boolean}
+   */
+  function isCompactFrame() {
+    return matches(COMPACT_FRAME_QUERY);
   }
 
   /**
@@ -68,8 +86,12 @@
   const api = {
     MOBILE_QUERY,
     MOBILE_LANDSCAPE_QUERY,
+    FRAME_QUERY,
+    COMPACT_FRAME_QUERY,
     isMobile,
     isMobileLandscape,
+    isFramed,
+    isCompactFrame,
     getMode,
     onChange,
   };

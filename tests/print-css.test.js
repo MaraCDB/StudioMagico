@@ -21,7 +21,8 @@ function ruleBodies(rules, selector) {
 
 const printStart = css.indexOf('@media print');
 const screenRules = parseRules(css.slice(0, printStart));
-const printRules = parseRules(css.slice(printStart));
+const printBlock = css.slice(printStart);
+const printRules = parseRules(printBlock);
 
 describe('print stylesheet', () => {
   test('card canvas is sized by the sheet and scaled by --print-scale', () => {
@@ -44,5 +45,10 @@ describe('print stylesheet', () => {
   test('crop marks are hidden on screen and visible in print', () => {
     expect(ruleBodies(screenRules, '#print-crop-marks').join('\n')).toMatch(/display:\s*none/);
     expect(ruleBodies(printRules, '#print-crop-marks').join('\n')).toMatch(/display:\s*block/);
+  });
+
+  test('print hides everything except the sheet through the frame wrapper', () => {
+    expect(printBlock).toMatch(/body > \*:not\(#app-frame\),\s*#app-frame > \*:not\(main\)\s*\{\s*display:\s*none !important;?\s*\}/);
+    expect(printBlock).not.toMatch(/body > \*:not\(main\)/);
   });
 });
