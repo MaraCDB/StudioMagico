@@ -56,7 +56,76 @@
     return allowed ? candidate : fallback;
   }
 
-  const api = { escapeSelectorValue, sanitizeBackground };
+  const defaultFontFamily = 'Baloo 2';
+  const allowedFontFamilies = ['Baloo 2', 'Patrick Hand', 'Caveat', 'Schoolbell', 'Fredoka One', 'Bangers',
+    'Permanent Marker', 'Pacifico', 'Princess Sofia', 'Sarina', 'Quicksand'];
+
+  /**
+   * Returns the font family only when it is one of the fonts the app offers.
+   * @param {*} value the font name read from storage or chosen by the user
+   * @param {*} [fallback='Baloo 2'] returned when the value is not allowed
+   * @returns {*} the value when allowed, otherwise the fallback
+   */
+  function sanitizeFontFamily(value, fallback = defaultFontFamily) {
+    return allowedFontFamilies.includes(value) ? value : fallback;
+  }
+
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const elementNodeType = 1;
+  const textNodeType = 3;
+  const allowedSvgTags = new Set(['svg', 'g', 'defs', 'rect', 'circle', 'ellipse', 'line', 'polygon', 'path',
+    'text', 'linearGradient', 'radialGradient', 'stop', 'image']);
+  const allowedSvgAttributes = new Set(['class', 'id', 'viewBox', 'preserveAspectRatio', 'transform', 'opacity',
+    'x', 'y', 'width', 'height', 'r', 'rx', 'ry', 'cx', 'cy', 'x1', 'y1', 'x2', 'y2', 'd', 'points', 'offset',
+    'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-linecap', 'stop-color',
+    'font-family', 'font-size', 'font-weight', 'text-anchor', 'data-text-zone']);
+  const urlReferencePattern = /url\s*\(/i;
+  const localReferencePattern = /^url\(#[A-Za-z0-9_-]+\)$/;
+  const rasterDataUriPattern = /^data:image\/(?:png|jpeg|gif|webp);base64,/i;
+
+  function isSafeSvgAttribute(tagName, name, value) {
+    if (tagName === 'image' && name === 'href') return rasterDataUriPattern.test(value);
+    if (!allowedSvgAttributes.has(name) || value.includes('\\')) return false;
+    return !urlReferencePattern.test(value) || localReferencePattern.test(value.trim());
+  }
+
+  function copySafeSvgNode(sourceNode, targetDocument) {
+    if (sourceNode.nodeType === textNodeType) return targetDocument.createTextNode(sourceNode.nodeValue);
+    const isAllowedElement = sourceNode.nodeType === elementNodeType
+      && sourceNode.namespaceURI === svgNamespace
+      && allowedSvgTags.has(sourceNode.localName);
+    if (!isAllowedElement) return null;
+    const copy = targetDocument.createElementNS(svgNamespace, sourceNode.localName);
+    for (const attribute of sourceNode.attributes) {
+      if (isSafeSvgAttribute(sourceNode.localName, attribute.name, attribute.value)) {
+        copy.setAttribute(attribute.name, attribute.value);
+      }
+    }
+    for (const child of sourceNode.childNodes) {
+      const childCopy = copySafeSvgNode(child, targetDocument);
+      if (childCopy) copy.appendChild(childCopy);
+    }
+    return copy;
+  }
+
+  /**
+   * Rebuilds untrusted svg markup as a detached svg element made only of drawing tags and
+   * attributes: no scripts, event handlers, styles, links or external references. Raster images
+   * are kept only as base64 data URIs. The markup is parsed inside an inert template.
+   * @param {*} markup the svg markup read from storage or a template
+   * @param {Document} targetDocument the document that will own the element
+   * @returns {SVGSVGElement|null} the rebuilt svg, or null when the markup has no svg root
+   */
+  function buildSafeSvg(markup, targetDocument) {
+    if (typeof markup !== 'string' || !markup.trim()) return null;
+    const inertHolder = targetDocument.createElement('template');
+    inertHolder.innerHTML = markup;
+    const sourceRoot = inertHolder.content.firstElementChild;
+    if (!sourceRoot || sourceRoot.localName !== 'svg') return null;
+    return copySafeSvgNode(sourceRoot, targetDocument);
+  }
+
+  const api = { escapeSelectorValue, sanitizeBackground, sanitizeFontFamily, buildSafeSvg };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SafeValues = api;
 })(typeof window !== 'undefined' ? window : globalThis);

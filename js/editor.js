@@ -882,11 +882,12 @@ window.editor = {
     // rimuovi eventuali svg template precedenti (idempotente)
     canvas.querySelectorAll('svg.template-svg').forEach(el => el.remove());
 
-    if (tpl.svg && typeof tpl.svg === 'string' && tpl.svg.trim()) {
+    const safeSvg = window.SafeValues.buildSafeSvg(tpl.svg, document);
+    if (safeSvg) {
       // modalità SVG: niente background CSS, SVG come sfondo
       canvas.style.background = '';
       // l'SVG va inserito come PRIMO figlio così sta dietro a tutto il resto
-      canvas.insertAdjacentHTML('afterbegin', tpl.svg);
+      canvas.prepend(safeSvg);
       const svg = canvas.querySelector('svg.template-svg');
       if (svg) {
         svg.style.position = 'absolute';

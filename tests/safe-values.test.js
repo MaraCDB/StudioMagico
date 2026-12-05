@@ -264,3 +264,180 @@ describe('hostile stored backgrounds', () => {
     expect(markup).not.toContain('position: fixed');
   });
 });
+
+describe('buildSafeSvg', () => {
+  const { document } = global;
+  const { buildSafeSvg } = require('../js/safe-values');
+  const hostileSvg = '<svg xmlns="http://www.w3.org/2000/svg" class="template-svg" viewBox="0 0 10 10" onload="alert(1)">'
+    + '<script>alert(2)</script>'
+    + '<style>rect{fill:url(https://evil.example/x)}</style>'
+    + '<defs><linearGradient id="g1"><stop offset="0" stop-color="#fff"/></linearGradient></defs>'
+    + '<rect class="colorable" x="1" y="1" width="5" height="5" fill="url(#g1)" onclick="alert(3)" style="fill:red"/>'
+    + '<circle cx="5" cy="5" r="2" fill="url(https://evil.example/track)"/>'
+    + '<foreignObject width="10" height="10"><img src="x" onerror="alert(4)"></foreignObject>'
+    + '<a href="javascript:alert(5)"><text x="1" y="9">Ciao</text></a>'
+    + '<use href="https://evil.example/sprite.svg#a"/>'
+    + '<animate attributeName="href" to="javascript:alert(6)"/>'
+    + '<image href="https://evil.example/pixel.png" width="1" height="1"/>'
+    + '<text x="1" y="9" font-family="Caveat">Ciao</text>'
+    + '</svg>';
+
+  function elementSignature(element) {
+    const attributes = [...element.attributes]
+      .map(attribute => `${attribute.name}=${attribute.value}`)
+      .filter(entry => !entry.startsWith('xmlns='))
+      .sort();
+    return [element.localName, ...attributes].join(' ');
+  }
+
+  function parseInTemplate(markup) {
+    const holder = document.createElement('template');
+    holder.innerHTML = markup;
+    return holder.content.firstElementChild;
+  }
+
+  function openEditorWithTemplate(window, template) {
+    window.HTMLCanvasElement.prototype.getContext = () => null;
+    window.scrollTo = () => {};
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = template;
+    window.editor.init();
+    return window.document.getElementById('card-canvas');
+  }
+
+  test('drops scripts, styles, links, foreign content, animations, handlers and external references', () => {
+    const svg = buildSafeSvg(hostileSvg, document);
+    const tags = [...svg.querySelectorAll('*')].map(element => element.localName);
+    expect(tags).toEqual(['defs', 'linearGradient', 'stop', 'rect', 'circle', 'image', 'text']);
+    const allAttributes = [svg, ...svg.querySelectorAll('*')].flatMap(element => [...element.attributes]);
+    expect(allAttributes.filter(attribute => /^on|^style$|href$/i.test(attribute.name))).toEqual([]);
+    expect(allAttributes.filter(attribute => /evil|javascript/i.test(attribute.value))).toEqual([]);
+    expect(svg.querySelector('rect').getAttribute('fill')).toBe('url(#g1)');
+    expect(svg.querySelector('circle').hasAttribute('fill')).toBe(false);
+    expect(svg.querySelector('text').textContent).toBe('Ciao');
+  });
+
+  test('returns a detached svg element of the target document, in the svg namespace', () => {
+    const svg = buildSafeSvg(hostileSvg, document);
+    expect(svg.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(svg.ownerDocument).toBe(document);
+    expect(svg.parentNode).toBeNull();
+    expect(svg.classList.contains('template-svg')).toBe(true);
+    expect(svg.getAttribute('viewBox')).toBe('0 0 10 10');
+  });
+
+  test('drops attribute values that hide a url reference behind a css escape', () => {
+    const svg = buildSafeSvg('<svg viewBox="0 0 1 1"><rect width="1" height="1" fill="u\\72l(https://evil.example/x)"/></svg>', document);
+    expect(svg.querySelector('rect').hasAttribute('fill')).toBe(false);
+  });
+
+  test('keeps a raster image only as a base64 data uri', () => {
+    const dataUri = 'data:image/png;base64,iVBORw0KGgo=';
+    const svg = buildSafeSvg(`<svg viewBox="0 0 1 1"><image href="${dataUri}" width="1" height="1"/></svg>`, document);
+    expect(svg.querySelector('image').getAttribute('href')).toBe(dataUri);
+    const svgImage = buildSafeSvg('<svg><image href="data:image/svg+xml;base64,PHN2Zz4="/></svg>', document);
+    expect(svgImage.querySelector('image').hasAttribute('href')).toBe(false);
+  });
+
+  test.each([null, undefined, 42, '', '   ', '<div><svg></svg></div>', 'plain text', '<script>alert(1)</script>'])(
+    'returns null for %p', (markup) => {
+      expect(buildSafeSvg(markup, document)).toBeNull();
+    });
+
+  test('keeps every element and attribute of the bundled templates and the kit templates', () => {
+    const { window } = loadApp();
+    const markups = Object.values(window.TEMPLATES).flat().map(template => template.svg).filter(Boolean);
+    window.ThemeKits.KITS.forEach(kit => {
+      window.wizard.FORMATS.forEach(({ id: tipo }) => {
+        const kitTemplate = window.ThemeKits.buildKitTemplate(kit.id, tipo);
+        if (kitTemplate && kitTemplate.svg) markups.push(kitTemplate.svg);
+      });
+    });
+    expect(markups.length).toBeGreaterThan(10);
+    markups.forEach(markup => {
+      const original = parseInTemplate(markup);
+      const rebuilt = buildSafeSvg(markup, document);
+      const originalElements = [original, ...original.querySelectorAll('*')].map(elementSignature);
+      const rebuiltElements = [rebuilt, ...rebuilt.querySelectorAll('*')].map(elementSignature);
+      expect(rebuiltElements).toEqual(originalElements);
+      expect(rebuilt.textContent).toBe(original.textContent);
+    });
+  });
+
+  test('the editor opens a hostile stored user template with only the safe drawing', () => {
+    const { window } = loadApp();
+    window.HTMLCanvasElement.prototype.getContext = () => null;
+    window.scrollTo = () => {};
+    window.localStorage.setItem('studiomagico_templates', JSON.stringify([
+      { id: 'tpl_bad', nome: 'Cattivo', tipo: 'biglietto', background: '#FFFFFF', svg: hostileSvg }
+    ]));
+    window.editor._useUserTemplate(window.getUserTemplates()[0]);
+    const canvas = window.document.getElementById('card-canvas');
+    const svg = canvas.querySelector('svg.template-svg');
+    expect(svg).not.toBeNull();
+    expect(canvas.firstElementChild).toBe(svg);
+    expect(svg.querySelector('rect.colorable')).not.toBeNull();
+    expect(canvas.querySelectorAll('script, foreignObject, use, animate, a, style, [onload], [onclick], [onerror]')).toHaveLength(0);
+  });
+
+  test('the editor falls back to the css background when the stored svg has no svg root', () => {
+    const { window } = loadApp();
+    const canvas = openEditorWithTemplate(window, { nome: 'x', background: '#FFEEDD', svg: '<img src=x onerror=alert(1)>' });
+    expect(canvas.querySelector('img, svg.template-svg')).toBeNull();
+    expect(canvas.style.background).not.toBe('');
+  });
+
+  test('the editor still shows a bundled template drawing with its colorable shapes', () => {
+    const { window } = loadApp();
+    const template = window.TEMPLATES.biglietto.find(candidate => candidate.svg && candidate.svg.includes('colorable'))
+      || window.TEMPLATES.biglietto[0];
+    const canvas = openEditorWithTemplate(window, template);
+    const svg = canvas.querySelector('svg.template-svg');
+    expect(svg).not.toBeNull();
+    expect(svg.style.pointerEvents).toBe('none');
+    const original = parseInTemplate(template.svg);
+    expect(svg.querySelectorAll('*')).toHaveLength(original.querySelectorAll('*').length);
+  });
+});
+
+describe('sanitizeFontFamily', () => {
+  const { document } = global;
+  const { sanitizeFontFamily } = require('../js/safe-values');
+  const hostileFont = "x', sans-serif; background: url(https://evil.example/x); font-family: 'y";
+
+  test('keeps a font the app offers', () => {
+    expect(sanitizeFontFamily('Caveat')).toBe('Caveat');
+    expect(sanitizeFontFamily('Princess Sofia')).toBe('Princess Sofia');
+  });
+
+  test.each([hostileFont, 'Comic Sans MS', 'caveat', '', null, undefined, 42, {}])(
+    'replaces %p with the fallback', (value) => {
+      expect(sanitizeFontFamily(value)).toBe('Baloo 2');
+      expect(sanitizeFontFamily(value, null)).toBeNull();
+    });
+
+  test('every font of the wizard picker and of the text tool is allowed', () => {
+    const readSource = file => fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8');
+    const wizardFonts = /const FONTS = \[([^\]]*)\]/.exec(readSource('wizard.js'))[1].match(/'[^']+'/g);
+    const toolFonts = /const TEXT_FONTS = \[([^\]]*)\]/.exec(readSource('tools.js'))[1].match(/name: '[^']+'/g);
+    const fonts = [...wizardFonts, ...toolFonts].map(entry => entry.replace(/^name: /, '').slice(1, -1));
+    expect(fonts.length).toBeGreaterThan(10);
+    expect(fonts.filter(font => sanitizeFontFamily(font, null) !== font)).toEqual([]);
+  });
+
+  test('a hostile font cannot add css properties to the miniature sheet', () => {
+    const MiniSheet = require('../js/mini-sheet');
+    const host = document.createElement('div');
+    host.innerHTML = MiniSheet.render({ format: 'biglietto', texts: {}, font: hostileFont });
+    const sheetStyle = host.querySelector('.mini-sheet').style;
+    expect(sheetStyle.fontFamily).toContain('Baloo 2');
+    expect(sheetStyle.backgroundImage).toBe('');
+    expect(host.innerHTML).not.toContain('evil.example');
+  });
+
+  test('the font stack keeps an allowed font first and replaces any other', () => {
+    const MiniSheet = require('../js/mini-sheet');
+    expect(MiniSheet.fontStack('Caveat')).toBe("'Caveat', 'Baloo 2', sans-serif");
+    expect(MiniSheet.fontStack(hostileFont)).toBe("'Baloo 2', 'Baloo 2', sans-serif");
+  });
+});

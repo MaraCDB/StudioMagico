@@ -68,11 +68,12 @@
 
   /**
    * Font stack of the miniature text, with the default card font as fallback.
+   * A font outside the app allow-list is replaced by the default card font.
    * @param {string} font Font family name.
    * @returns {string}
    */
   function fontStack(font) {
-    return `'${font}', 'Baloo 2', sans-serif`;
+    return `'${safeValues().sanitizeFontFamily(font)}', 'Baloo 2', sans-serif`;
   }
 
   function textLayerMarkup(svg, texts, fields) {
