@@ -1874,6 +1874,10 @@ window.tools.background = {
 window.tools.photo = {
   buttonEl: null,
   fileInputEl: null,
+  jpegMaxSide: 1200,
+  pngMaxSide: 800,
+  pngMinSide: 200,
+  pngMaxChars: 600000,
 
   init() {
     this.destroy();
@@ -1945,8 +1949,7 @@ window.tools.photo = {
   },
 
   /**
-   * Comprime un'immagine: ridimensiona a max 1200px sul lato lungo,
-   * ricomprime come JPEG qualità 0.85. Ritorna {src: dataURL, aspect}.
+   * Comprime un'immagine con _encodeImage. Ritorna {src: dataURL, aspect}.
    * @private
    */
   _compressImage(file) {
@@ -1957,29 +1960,62 @@ window.tools.photo = {
         const img = new Image();
         img.onerror = () => reject(new Error('immagine non valida'));
         img.onload = () => {
-          const MAX_DIM = 1200;
-          let w = img.naturalWidth, h = img.naturalHeight;
-          if (!w || !h) {
+          const width = img.naturalWidth;
+          const height = img.naturalHeight;
+          if (!width || !height) {
             reject(new Error('dimensioni immagine non valide'));
             return;
           }
-          const aspect = w / h;
-          if (Math.max(w, h) > MAX_DIM) {
-            if (w >= h) { h = Math.round(h * MAX_DIM / w); w = MAX_DIM; }
-            else        { w = Math.round(w * MAX_DIM / h); h = MAX_DIM; }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width  = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const src = canvas.toDataURL('image/jpeg', 0.85);
-          resolve({ src, aspect });
+          resolve({ src: this._encodeImage(img, width, height), aspect: width / height });
         };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     });
+  },
+
+  /**
+   * Encodes an image as a data URL. An opaque image becomes a JPEG (quality 0.85,
+   * long side at most jpegMaxSide). An image with transparent pixels becomes a PNG
+   * (long side at most pngMaxSide), shrunk by 25% per step while the data URL is
+   * longer than pngMaxChars and the long side is above pngMinSide.
+   * @param {CanvasImageSource} img decoded source image
+   * @param {number} width natural width of the image
+   * @param {number} height natural height of the image
+   * @returns {string} data URL of the encoded image
+   */
+  _encodeImage(img, width, height) {
+    const longSide = Math.max(width, height);
+    const drawScaled = (maxSide) => {
+      const scale = Math.min(1, maxSide / longSide);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext('2d');
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return { canvas, context };
+    };
+
+    const firstDraw = drawScaled(this.jpegMaxSide);
+    if (!this._hasTransparentPixels(firstDraw.context, firstDraw.canvas)) {
+      return firstDraw.canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    let maxSide = Math.min(this.pngMaxSide, longSide);
+    let src = drawScaled(maxSide).canvas.toDataURL('image/png');
+    while (src.length > this.pngMaxChars && maxSide > this.pngMinSide) {
+      maxSide = Math.max(this.pngMinSide, Math.round(maxSide * 0.75));
+      src = drawScaled(maxSide).canvas.toDataURL('image/png');
+    }
+    return src;
+  },
+
+  _hasTransparentPixels(context, canvas) {
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let alphaIndex = 3; alphaIndex < pixels.length; alphaIndex += 4) {
+      if (pixels[alphaIndex] < 255) return true;
+    }
+    return false;
   }
 };
 
