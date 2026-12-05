@@ -402,7 +402,6 @@
   height: auto;
   pointer-events: none;        /* il click viene gestito dal contenitore */
   -webkit-user-drag: none;
-  box-shadow: var(--ui-shadow-photo);
   border-radius: 6px;
 }
 
