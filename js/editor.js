@@ -1469,7 +1469,7 @@ window.editor = {
     const state = window.APP_STATE;
     if (!Array.isArray(state.badges)) state.badges = [];
     this.saveSnapshot();
-    const data = this._createBadgeData(value, placement);
+    const data = { ...this._createBadgeData(value, placement), childAdded: true };
     state.badges.push(data);
     this._createBadgeEl(data);
     this._selectPhoto(data.id, 'badges');
@@ -3000,9 +3000,11 @@ window.editor = {
       this.renderStickers();
       this.renderTextElements();
       this.renderTapes();
+      this.renderPhotos();
       this.renderKitPieces();
       this.renderBadges();
       this.renderLetterings();
+      this.renderShapes();
 
       // ripristina i fill originali delle .colorable PRIMA di
       // applicare i colori salvati nello stato (così l'undo torna pulito)
@@ -3058,8 +3060,9 @@ window.editor = {
   /**
    * Shows the confirm dialog. On confirm it removes only what the child added:
    * stickers, texts (free texts and texts typed in the template zones, whose
-   * empty-zone placeholders come back), tapes, brush strokes, coloured zones and
-   * kit pieces added from the tool. Kit recipe pieces, badges and everything
+   * empty-zone placeholders come back), tapes, brush strokes, coloured zones,
+   * kit pieces added from the tool, and the badges, photos, shapes and letterings
+   * the child added. Kit recipe pieces, the recipe badge and everything
    * seeded by a user template stay.
    * Saves an undo snapshot before clearing.
    */
@@ -3084,10 +3087,18 @@ window.editor = {
       : [];
     state.tapes = this._keepTemplateItems('tapes', () => false);
     state.kitPieces = this._keepTemplateItems('kitPieces', piece => piece.childAdded !== true);
+    state.badges = this._keepTemplateItems('badges', badge => badge.childAdded !== true);
+    state.photos = this._keepTemplateItems('photos', () => false);
+    state.shapes = this._keepTemplateItems('shapes', () => false);
+    state.letterings = this._keepTemplateItems('letterings', () => false);
     state.brushStrokes = [];
     state.coloredZones = JSON.parse(JSON.stringify((templateSnapshot && templateSnapshot.coloredZones) || {}));
     state.selectedTextId = null;
     state.selectedKitPieceId = null;
+    state.selectedBadgeId = null;
+    state.selectedPhotoId = null;
+    state.selectedShapeId = null;
+    state.selectedLetteringId = null;
     state.tapeInProgress = null;
     // i nuovi array sono "puliti": ri-patcha il push
     this._patchArrayPush(state.tapes);

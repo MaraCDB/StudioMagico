@@ -170,11 +170,19 @@ describe('Clear all', () => {
         tapes: [{ id: 'tape-tpl', tipo: 0, x1: 5, y1: 5, x2: 30, y2: 5 }],
         coloredZones: { 'zone-tpl': '#5BC0EB' },
         kitPieces: [{ id: 'kp_tpl', kitId: 'test', piece: 'hero', childAdded: true }],
+        photos: [{ id: 'ph_tpl', src: 'data:image/png;base64,AAAA', aspect: 1, widthPct: 35, xPct: 30, yPct: 30, rotation: 0 }],
+        shapes: [{ id: 'sh_tpl', shape: 'cerchio', xPct: 70, yPct: 30, widthPct: 20, rotation: 0 }],
+        letterings: [{ id: 'lt_tpl', text: 'Ciao', style: 'ribbon', colorIndex: 0, xPct: 50, yPct: 80, widthPct: 40, rotation: 0, z: 42 }],
+        badges: [{ id: 'bd_tpl', value: 3, xPct: 80, yPct: 20, widthPct: 16, rotation: 0, z: 43, childAdded: true }],
         filledZoneFields: ['principale']
       }
     };
     window.editor.init();
     addChildDecorations(window);
+    window.editor.addAgeBadge(7);
+    window.editor.addPhoto('data:image/png;base64,BBBB', 1);
+    window.editor.addShape('cerchio');
+    window.editor.addLettering('Auguri', 'ribbon', 1);
     confirmClearAll(window, document);
 
     const state = window.APP_STATE;
@@ -183,6 +191,63 @@ describe('Clear all', () => {
     expect(state.tapes.map(tape => tape.id)).toEqual(['tape-tpl']);
     expect(state.coloredZones).toEqual({ 'zone-tpl': '#5BC0EB' });
     expect(state.kitPieces.map(piece => piece.id)).toEqual(['kp_tpl']);
+    expect(state.photos.map(photo => photo.id)).toEqual(['ph_tpl']);
+    expect(state.shapes.map(shape => shape.id)).toEqual(['sh_tpl']);
+    expect(state.letterings.map(lettering => lettering.id)).toEqual(['lt_tpl']);
+    expect(state.badges.map(badge => badge.id)).toEqual(['bd_tpl']);
     expect(state.filledZoneFields).toEqual(['principale']);
+  });
+
+  test('removes the badges, photos, shapes and letterings the child added', () => {
+    const { window, document } = startKitEditor();
+    const recipeBadgeIds = window.APP_STATE.badges.map(badge => badge.id);
+    expect(recipeBadgeIds).toHaveLength(1);
+    const childBadge = window.editor.addAgeBadge(7);
+    expect(childBadge.childAdded).toBe(true);
+    window.editor.addPhoto('data:image/png;base64,AAAA', 1);
+    window.editor.addShape('cerchio');
+    window.editor.addLettering('Auguri', 'ribbon', 0);
+    expect(document.querySelectorAll('.photo-el, .shape-el, .lettering-el').length).toBe(3);
+
+    confirmClearAll(window, document);
+
+    const state = window.APP_STATE;
+    expect(state.badges.map(badge => badge.id)).toEqual(recipeBadgeIds);
+    expect(state.photos).toEqual([]);
+    expect(state.shapes).toEqual([]);
+    expect(state.letterings).toEqual([]);
+    expect(state.selectedBadgeId).toBeNull();
+    expect(state.selectedPhotoId).toBeNull();
+    expect(state.selectedShapeId).toBeNull();
+    expect(state.selectedLetteringId).toBeNull();
+    expect(document.querySelectorAll('.photo-el, .shape-el, .lettering-el')).toHaveLength(0);
+    expect(document.querySelectorAll('.badge-el')).toHaveLength(1);
+  });
+
+  test('does not flag the recipe badge as child-added', () => {
+    const { window } = startKitEditor();
+
+    expect(window.APP_STATE.badges).toHaveLength(1);
+    expect(window.APP_STATE.badges[0].childAdded).toBeUndefined();
+  });
+
+  test('undo after clear all brings back the badges, photos, shapes and letterings', () => {
+    const { window, document } = startKitEditor();
+    window.editor.addAgeBadge(7);
+    window.editor.addPhoto('data:image/png;base64,AAAA', 1);
+    window.editor.addShape('cerchio');
+    window.editor.addLettering('Auguri', 'ribbon', 0);
+    confirmClearAll(window, document);
+    expect(window.APP_STATE.badges).toHaveLength(1);
+
+    window.editor.undo();
+
+    const state = window.APP_STATE;
+    expect(state.badges).toHaveLength(2);
+    expect(state.photos).toHaveLength(1);
+    expect(state.shapes).toHaveLength(1);
+    expect(state.letterings).toHaveLength(1);
+    expect(document.querySelectorAll('.photo-el')).toHaveLength(1);
+    expect(document.querySelectorAll('.shape-el')).toHaveLength(1);
   });
 });
