@@ -15,7 +15,9 @@ const pixelValuePattern = /^(\d+(?:\.\d+)?)px$/i;
 
 function readLocalScriptPaths(html) {
   const scriptSources = [...html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1]);
-  return scriptSources.filter((source) => !/^(https?:)?\/\//.test(source));
+  return scriptSources
+    .filter((source) => !/^(https?:)?\/\//.test(source))
+    .map((source) => source.replace(/[?#].*$/, ''));
 }
 
 function parsePixels(query, value) {

@@ -4,6 +4,7 @@
   "scripts": {
     "lint": "eslint js tests scripts",
     "test": "jest",
+    "stamp": "node scripts/stamp-asset-versions.js",
     "kit:build": "node scripts/kit-build.js",
     "kit:test-art": "node scripts/make-test-kit.js"
   },
