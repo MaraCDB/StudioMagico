@@ -106,6 +106,37 @@ describe('back navigation', () => {
     expect(document.getElementById('editor').hidden).toBe(false);
   });
 
+  test.each(['my-tpls', 'drafts'])('back on %s with a confirm open closes it and stays', (screen) => {
+    const { window, document } = loadApp(mobileViewport);
+    const screenElementIds = { 'my-tpls': 'screen-my-templates', drafts: 'screen-drafts' };
+    const onYes = jest.fn();
+    showScreen(window, screen);
+    window.editor._showConfirmDialog('Eliminare?', 'Sì', 'No', onYes);
+    expect(document.getElementById('confirm-dialog')).not.toBeNull();
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.getElementById('confirm-overlay')).toBeNull();
+    expect(window.BackNavigation.currentScreen()).toBe(screen);
+    expect(document.getElementById(screenElementIds[screen]).hidden).toBe(false);
+    expect(onYes).not.toHaveBeenCalled();
+    pressBack(window);
+    expect(window.BackNavigation.currentScreen()).toBe('menu');
+  });
+
+  test('back with confirm and more menu open closes only the confirm', () => {
+    const { window, document } = loadApp(mobileViewport);
+    window.scrollTo = () => {};
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+    window.editor.init();
+    window.MobileShell.openMoreMenu();
+    window.editor._showConfirmDialog('Eliminare?', 'Sì', 'No', jest.fn());
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.getElementById('confirm-overlay')).toBeNull();
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(true);
+  });
+
   test('editor screens are handled without leaving until a handler is registered', () => {
     const { window } = loadApp(mobileViewport);
     window.editor._setBodyMode('editor-free');

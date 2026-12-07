@@ -3247,14 +3247,9 @@ window.editor = {
 
   /**
    * Handles the browser back button inside the editor: closes the topmost
-   * open layer (confirm dialog, save-draft modal, tool sheet) or asks to leave.
+   * open layer (zone panel, save modals, tool sheet) or asks to leave.
    */
   _handleEditorBack() {
-    const confirmDialog = document.getElementById('confirm-dialog');
-    if (confirmDialog) {
-      document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach(el => el.remove());
-      return;
-    }
     const zoneTextPanel = document.getElementById('zone-text-panel');
     if (zoneTextPanel && !zoneTextPanel.hidden) {
       this._closeZonePanel();

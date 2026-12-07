@@ -37,6 +37,10 @@
    * @returns {'handled' | 'leave'} 'leave' only on the menu and on an unknown screen
    */
   function handleBack() {
+    if (root.document.getElementById('confirm-dialog')) {
+      root.document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach((element) => element.remove());
+      return 'handled';
+    }
     if (root.MobileShell && root.MobileShell.isMoreMenuOpen()) {
       root.MobileShell.closeMoreMenu();
       return 'handled';
