@@ -3829,7 +3829,7 @@ window.editor = {
   /**
    * Sostituisce le body class di modalità con quella richiesta.
    * Le mode-* sono usate dal CSS per nascondere la step-bar quando
-   * non siamo nel flusso wizard.
+   * non siamo nel flusso wizard. Esce anche dallo schermo intero.
    */
   _setBodyMode(mode) {
     document.body.classList.remove(
@@ -3839,6 +3839,7 @@ window.editor = {
     );
     if (mode) document.body.classList.add('mode-' + mode);
     if (window.MobileShell) {
+      window.MobileShell.exitFullscreen();
       const state = window.APP_STATE;
       window.MobileShell.setModeChip(state && state.freeMode ? 'libero' : state && state.tipo);
     }

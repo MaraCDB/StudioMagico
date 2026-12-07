@@ -1,4 +1,5 @@
 (function (root) {
+  let fullscreenController = null;
   const headerActionClasses = ['action-btn-undo', 'action-btn-redo'];
   const menuActionClasses = [
     'action-btn-print',
@@ -225,17 +226,24 @@
     return controller;
   }
 
+  /**
+   * Leaves fullscreen when it is active. Does nothing otherwise.
+   */
+  function exitFullscreen() {
+    if (fullscreenController && fullscreenController.getState().active) fullscreenController.exit();
+  }
+
   function init() {
     wireMoreMenu();
     wireDockWheel();
-    const fullscreen = wireFullscreen();
+    fullscreenController = wireFullscreen();
     relocateActionButtons();
     root.LayoutMode.onChange((mode) => {
       relocateActionButtons();
       closeMoreMenu();
       const fullscreenButton = root.document.getElementById('btn-fullscreen');
       if (fullscreenButton) fullscreenButton.hidden = mode === 'desktop';
-      if (fullscreen && mode === 'desktop') fullscreen.exit();
+      if (mode === 'desktop') exitFullscreen();
       if (root.SheetStage) root.SheetStage.refitKeepingZoom();
       syncSheetInset();
     });
@@ -251,5 +259,6 @@
     setModeChip,
     decorateSheet,
     syncSheetInset,
+    exitFullscreen,
   };
 })(window);

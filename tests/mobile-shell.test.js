@@ -603,3 +603,58 @@ describe('mobile shell', () => {
     ]);
   });
 });
+
+describe('leaving the editor exits fullscreen', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const fullscreenClasses = ['fullscreen-active', 'pseudo-fullscreen', 'rotate-hint-visible'];
+
+  async function enterFullscreen(app) {
+    app.document.getElementById('btn-fullscreen').click();
+    await flush();
+  }
+
+  test.each([
+    ['header logo', ({ document }) => document.getElementById('header-logo').click()],
+    ['editor home button', ({ document }) => document.getElementById('btn-editor-home').click()],
+    ['restart button', ({ document }) => document.getElementById('btn-restart').click()],
+    ['exitEditor', ({ window }) => window.editor.exitEditor()],
+  ])('%s leaves fullscreen', async (name, leave) => {
+    const app = openEditor();
+    await enterFullscreen(app);
+    expect(app.document.body.classList.contains('fullscreen-active')).toBe(true);
+    expect(app.document.body.classList.contains('pseudo-fullscreen')).toBe(true);
+    leave(app);
+    await flush();
+    fullscreenClasses.forEach((className) => {
+      expect(app.document.body.classList.contains(className)).toBe(false);
+    });
+    expect(app.document.getElementById('btn-fullscreen').getAttribute('aria-label')).toBe('Schermo intero');
+  });
+
+  test('native fullscreen is exited when leaving the editor', async () => {
+    const app = openEditor();
+    const { document } = app;
+    document.documentElement.requestFullscreen = jest.fn(() => {
+      Object.defineProperty(document, 'fullscreenElement', { value: document.documentElement, configurable: true });
+      return Promise.resolve();
+    });
+    document.exitFullscreen = jest.fn(() => {
+      Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true });
+      return Promise.resolve();
+    });
+    await enterFullscreen(app);
+    app.window.editor.exitEditor();
+    await flush();
+    expect(document.exitFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  test('showing a screen without fullscreen does not call exit', () => {
+    const { window, document } = loadApp({ width: 1280, height: 800 });
+    document.exitFullscreen = jest.fn(() => Promise.resolve());
+    expect(() => window.editor._showMenu()).not.toThrow();
+    expect(document.exitFullscreen).not.toHaveBeenCalled();
+    fullscreenClasses.forEach((className) => {
+      expect(document.body.classList.contains(className)).toBe(false);
+    });
+  });
+});
