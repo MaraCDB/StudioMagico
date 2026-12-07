@@ -1163,6 +1163,10 @@ window.tools.color = {
     const clearBtn = panel.querySelector('.clear-strokes-btn');
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
+        const hasStrokes = Array.isArray(window.APP_STATE.brushStrokes) && window.APP_STATE.brushStrokes.length > 0;
+        if (hasStrokes && window.editor && typeof window.editor.saveSnapshot === 'function') {
+          window.editor.saveSnapshot();
+        }
         window.APP_STATE.brushStrokes = [];
         if (window.editor && typeof window.editor.redrawBrush === 'function') {
           window.editor.redrawBrush();
@@ -1543,6 +1547,7 @@ window.tools.background = {
   _gradColor1: '#FFB5D8',
   _gradColor2: '#C77DFF',
   _gradDir: '135deg',
+  _liveColorGestureOpen: false,
 
   /**
    * Adds the background button to the toolbar and builds the hidden background panel. Idempotent.
@@ -1737,13 +1742,13 @@ window.tools.background = {
       solidPicker.addEventListener('input', () => {
         this._solidColor = solidPicker.value;
         this._mode = 'solid';
-        this._applyBackground(false);
+        this._applyLiveBackground();
         this._highlightSwatch();
       });
       solidPicker.addEventListener('change', () => {
         this._solidColor = solidPicker.value;
         this._mode = 'solid';
-        this._applyBackground(true);
+        this._commitLiveBackground();
         this._highlightSwatch();
       });
     }
@@ -1754,13 +1759,13 @@ window.tools.background = {
       grad1.addEventListener('input', () => {
         this._gradColor1 = grad1.value;
         this._mode = 'gradient';
-        this._applyBackground(false);
+        this._applyLiveBackground();
         this._updatePreview();
       });
       grad1.addEventListener('change', () => {
         this._gradColor1 = grad1.value;
         this._mode = 'gradient';
-        this._applyBackground(true);
+        this._commitLiveBackground();
       });
     }
     const grad2 = panel.querySelector('.bg-grad-2');
@@ -1768,13 +1773,13 @@ window.tools.background = {
       grad2.addEventListener('input', () => {
         this._gradColor2 = grad2.value;
         this._mode = 'gradient';
-        this._applyBackground(false);
+        this._applyLiveBackground();
         this._updatePreview();
       });
       grad2.addEventListener('change', () => {
         this._gradColor2 = grad2.value;
         this._mode = 'gradient';
-        this._applyBackground(true);
+        this._commitLiveBackground();
       });
     }
 
@@ -1797,6 +1802,23 @@ window.tools.background = {
       return `linear-gradient(${this._gradDir}, ${this._gradColor1} 0%, ${this._gradColor2} 100%)`;
     }
     return this._solidColor;
+  },
+
+  /**
+   * Applies a live colour-picker change, recording one undo step on the
+   * first input of a gesture.
+   */
+  _applyLiveBackground() {
+    this._applyBackground(!this._liveColorGestureOpen);
+    this._liveColorGestureOpen = true;
+  },
+
+  /**
+   * Ends a colour-picker gesture, recording the undo step if no input came first.
+   */
+  _commitLiveBackground() {
+    this._applyBackground(!this._liveColorGestureOpen);
+    this._liveColorGestureOpen = false;
   },
 
   /**

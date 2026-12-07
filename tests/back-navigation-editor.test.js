@@ -1,4 +1,5 @@
 const { loadApp } = require('./helpers/load-app');
+const { firePointer } = require('./helpers/pointer');
 
 const mobileViewport = { width: 390, height: 844 };
 const exitMessage = 'Vuoi uscire? Il lavoro non salvato andrà perso';
@@ -229,6 +230,142 @@ describe('back navigation in the editor', () => {
     click(window, document.getElementById('confirm-overlay'));
     expect(document.getElementById('confirm-dialog')).toBeNull();
     expect(document.body.classList.contains('mode-editor-wizard')).toBe(true);
+  });
+
+  describe('every kind of sheet change makes back ask before leaving', () => {
+    const canvasRect = { left: 0, top: 0, right: 700, bottom: 466, width: 700, height: 466 };
+
+    function openEditorWithCanvas() {
+      const app = openEditor();
+      app.window.document.getElementById('card-canvas').getBoundingClientRect = () => canvasRect;
+      return app;
+    }
+
+    function drag(window, element) {
+      firePointer(element, 'pointerdown', { clientX: 100, clientY: 100 });
+      firePointer(window, 'pointermove', { clientX: 140, clientY: 120 });
+      firePointer(window, 'pointerup', { clientX: 140, clientY: 120 });
+    }
+
+    function expectExitDialog(window, document) {
+      pressBack(window);
+      expect(document.getElementById('confirm-dialog')).not.toBeNull();
+      expect(document.getElementById('editor').hidden).toBe(false);
+    }
+
+    test('dragging a sticker', () => {
+      const { window, document } = openEditorWithCanvas();
+      window.editor.addSticker('A');
+      window.APP_STATE.undoStack = [];
+      drag(window, document.querySelector('.sticker-el'));
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      expectExitDialog(window, document);
+    });
+
+    test('a sticker tap without movement records nothing', () => {
+      const { window, document } = openEditorWithCanvas();
+      window.editor.addSticker('A');
+      window.APP_STATE.undoStack = [];
+      const sticker = document.querySelector('.sticker-el');
+      firePointer(sticker, 'pointerdown', { clientX: 100, clientY: 100 });
+      firePointer(window, 'pointerup', { clientX: 100, clientY: 100 });
+      expect(window.APP_STATE.undoStack).toHaveLength(0);
+    });
+
+    test('dragging a free text element', () => {
+      const { window, document } = openEditorWithCanvas();
+      window.editor.addTextElement(20, 20);
+      window.APP_STATE.undoStack = [];
+      drag(window, document.querySelector('.text-el'));
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      expectExitDialog(window, document);
+    });
+
+    test('dragging a tape', () => {
+      const { window, document } = openEditorWithCanvas();
+      const tape = { id: 'tape-1', tipo: 0, x1: 10, y1: 10, x2: 60, y2: 10 };
+      window.APP_STATE.tapes.push(tape);
+      window.editor.renderTape(tape);
+      window.APP_STATE.undoStack = [];
+      drag(window, document.querySelector('.tape-el rect.tape-strip'));
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      expectExitDialog(window, document);
+    });
+
+    test('typing in a free text element records one step per editing session', () => {
+      const { window, document } = openEditorWithCanvas();
+      window.editor.addTextElement(20, 20);
+      window.APP_STATE.undoStack = [];
+      const content = document.querySelector('.text-el .text-content');
+      ['a', 'ab', 'abc'].forEach((text) => {
+        content.textContent = text;
+        content.dispatchEvent(new window.Event('input', { bubbles: true }));
+      });
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      content.dispatchEvent(new window.Event('blur'));
+      content.dispatchEvent(new window.Event('input', { bubbles: true }));
+      expect(window.APP_STATE.undoStack).toHaveLength(2);
+      expectExitDialog(window, document);
+    });
+
+    test('changing the style of the selected text records one step per selection', () => {
+      const { window, document } = openEditorWithCanvas();
+      window.editor.addTextElement(20, 20);
+      window.APP_STATE.undoStack = [];
+      window.editor.updateSelectedTextElement({ size: 30 });
+      window.editor.updateSelectedTextElement({ color: '#FF0000' });
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      expectExitDialog(window, document);
+    });
+
+    test('clearing brush strokes', () => {
+      const { window, document } = openEditorWithCanvas();
+      window.APP_STATE.brushStrokes.push({ color: '#FF0000', size: 5, points: [{ x: 0.1, y: 0.1 }] });
+      window.APP_STATE.undoStack = [];
+      window.tools.color.panelEl.querySelector('.clear-strokes-btn').click();
+      expect(window.APP_STATE.brushStrokes).toHaveLength(0);
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      expectExitDialog(window, document);
+    });
+
+    test('clearing with no strokes records nothing', () => {
+      const { window } = openEditorWithCanvas();
+      window.APP_STATE.undoStack = [];
+      window.tools.color.panelEl.querySelector('.clear-strokes-btn').click();
+      expect(window.APP_STATE.undoStack).toHaveLength(0);
+    });
+
+    test.each(['.bg-grad-1', '.bg-grad-2', '.bg-solid-picker'])(
+      'colour picker %s records one step per gesture, before the change',
+      (selector) => {
+        const { window, document } = openEditorWithCanvas();
+        const picker = window.tools.background.panelEl.querySelector(selector);
+        const backgroundBefore = window.APP_STATE.template.background;
+        window.APP_STATE.undoStack = [];
+        ['#112233', '#223344', '#334455'].forEach((color) => {
+          picker.value = color;
+          picker.dispatchEvent(new window.Event('input', { bubbles: true }));
+        });
+        expect(window.APP_STATE.undoStack).toHaveLength(1);
+        expect(window.APP_STATE.undoStack[0].template.background).toBe(backgroundBefore);
+        picker.dispatchEvent(new window.Event('change', { bubbles: true }));
+        expect(window.APP_STATE.undoStack).toHaveLength(1);
+        picker.value = '#445566';
+        picker.dispatchEvent(new window.Event('input', { bubbles: true }));
+        expect(window.APP_STATE.undoStack).toHaveLength(2);
+        expectExitDialog(window, document);
+      }
+    );
+
+    test('a colour change event without input still records a step', () => {
+      const { window, document } = openEditorWithCanvas();
+      const picker = window.tools.background.panelEl.querySelector('.bg-grad-1');
+      window.APP_STATE.undoStack = [];
+      picker.value = '#112233';
+      picker.dispatchEvent(new window.Event('change', { bubbles: true }));
+      expect(window.APP_STATE.undoStack).toHaveLength(1);
+      expectExitDialog(window, document);
+    });
   });
 
   test('beforeunload prompts only in the editor', () => {

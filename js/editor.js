@@ -1003,9 +1003,11 @@ window.editor = {
     let startX = 0, startY = 0;
     let canvasWidth = 0, canvasHeight = 0;
     let stickerWidthPct = 0, stickerHeightPct = 0;
+    let snapshotTaken = false;
 
     PointerDrag.attach(el, {
       onStart: () => {
+        snapshotTaken = false;
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
         canvasHeight = rect.height;
@@ -1017,6 +1019,10 @@ window.editor = {
         el.classList.add('dragging');
       },
       onMove: (event, { dx, dy }) => {
+        if (!snapshotTaken) {
+          this.saveSnapshot();
+          snapshotTaken = true;
+        }
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
         const maxX = Math.max(0, 100 - stickerWidthPct);
@@ -2111,6 +2117,10 @@ window.editor = {
     if (!id) return;
     const data = (window.APP_STATE.textElements || []).find(t => t.id === id);
     if (!data) return;
+    if (this._styleSnapshotTextId !== id) {
+      this.saveSnapshot();
+      this._styleSnapshotTextId = id;
+    }
     Object.assign(data, partial);
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2127,6 +2137,7 @@ window.editor = {
   selectTextElement(id) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
+    this._styleSnapshotTextId = null;
     window.APP_STATE.selectedTextId = id;
     canvas.querySelectorAll('.text-el').forEach(el => {
       const isSel = el.dataset.id === id;
@@ -2157,6 +2168,7 @@ window.editor = {
    * editing in corso (salvando il contenuto).
    */
   deselectAllTextElements() {
+    this._styleSnapshotTextId = null;
     window.APP_STATE.selectedTextId = null;
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2252,12 +2264,19 @@ window.editor = {
       else content.blur();
     });
 
+    let typingSnapshotTaken = false;
+
     content.addEventListener('input', () => {
+      if (!typingSnapshotTaken) {
+        this.saveSnapshot();
+        typingSnapshotTaken = true;
+      }
       data.testo = content.textContent;
       updateEmptyState();
     });
 
     content.addEventListener('blur', () => {
+      typingSnapshotTaken = false;
       data.testo = content.textContent;
       el.classList.remove('editing');
       updateEmptyState();
@@ -2307,10 +2326,12 @@ window.editor = {
     let canvasWidth = 0, canvasHeight = 0;
     let elementWidthPct = 0, elementHeightPct = 0;
     let startX = 0, startY = 0;
+    let snapshotTaken = false;
 
     PointerDrag.attach(el, {
       onStart: () => {
         if (el.classList.contains('editing')) return false;
+        snapshotTaken = false;
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
         canvasHeight = rect.height;
@@ -2322,6 +2343,10 @@ window.editor = {
         el.classList.add('dragging');
       },
       onMove: (event, { dx, dy }) => {
+        if (!snapshotTaken) {
+          this.saveSnapshot();
+          snapshotTaken = true;
+        }
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
         const maxX = Math.max(0, 100 - elementWidthPct);
@@ -2490,6 +2515,7 @@ window.editor = {
     if (!canvas) return;
 
     let moved = false;
+    let snapshotTaken = false;
     let canvasWidth = 0, canvasHeight = 0;
     let startX1 = 0, startY1 = 0, startX2 = 0, startY2 = 0;
 
@@ -2510,9 +2536,14 @@ window.editor = {
         startX2 = tapeObj.x2;
         startY2 = tapeObj.y2;
         moved = false;
+        snapshotTaken = false;
         wrapper.classList.add('dragging');
       },
       onMove: (event, { dx, dy }) => {
+        if (!snapshotTaken) {
+          this.saveSnapshot();
+          snapshotTaken = true;
+        }
         if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) moved = true;
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
@@ -2886,6 +2917,7 @@ window.editor = {
     if (!Array.isArray(state.undoStack) || state.undoStack.length === 0) return;
     if (!Array.isArray(state.redoStack)) state.redoStack = [];
 
+    this._styleSnapshotTextId = null;
     // cattura lo stato corrente come futuro snap di redo
     const currentSnap = this._snapshotForHistory(state);
 
@@ -2923,6 +2955,7 @@ window.editor = {
     if (!Array.isArray(state.redoStack) || state.redoStack.length === 0) return;
     if (!Array.isArray(state.undoStack)) state.undoStack = [];
 
+    this._styleSnapshotTextId = null;
     // cattura lo stato corrente per poter tornare indietro
     const currentSnap = this._snapshotForHistory(state);
 
