@@ -289,11 +289,11 @@ body.mode-editor-colora .step-bar {
 }
 
 #confirm-overlay {
-  z-index: 999;
+  z-index: 1160;
 }
 
 .modal-overlay {
-  z-index: 1100;
+  z-index: 1170;
 }
 
 #confirm-dialog,
@@ -311,7 +311,7 @@ body.mode-editor-colora .step-bar {
 }
 
 #confirm-dialog {
-  z-index: 1000;
+  z-index: 1161;
   min-width: 320px;
   max-width: 92vw;
   padding: 32px 30px 24px;
@@ -389,7 +389,7 @@ body.mode-editor-colora .step-bar {
 }
 
 .modal {
-  z-index: 1101;
+  z-index: 1171;
   width: min(560px, 92vw);
   max-height: calc(100vh - 48px);
   max-height: calc(100dvh - 48px);
