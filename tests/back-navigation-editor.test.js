@@ -383,3 +383,48 @@ describe('back navigation in the editor', () => {
     expect(fire()).toBe(false);
   });
 });
+
+describe('back navigation keeps the exit dialog when history is unreliable', () => {
+  function exitDialogShown(document) {
+    const message = document.querySelector('#confirm-dialog .confirm-message');
+    return Boolean(message) && message.textContent === exitMessage;
+  }
+
+  test.each([
+    ['solid', '.bg-solid-picker'],
+    ['gradient first', '.bg-grad-1'],
+    ['gradient second', '.bg-grad-2'],
+  ])('a lost %s picker gesture does not hide the next change', (name, selector) => {
+    const { window, document } = openEditor();
+    window.tools.background._liveColorGestureOpen = true;
+    window.editor.init();
+    const picker = document.querySelector(`#panel-background ${selector}`);
+    picker.value = '#123456';
+    picker.dispatchEvent(new window.Event('input', { bubbles: true }));
+    expect(window.APP_STATE.undoStack).toHaveLength(1);
+    pressBack(window);
+    expect(exitDialogShown(document)).toBe(true);
+  });
+
+  test('back after the undo history was truncated shows the exit dialog', () => {
+    const { window, document } = openEditor();
+    for (let change = 0; change < 31; change += 1) {
+      window.editor.saveSnapshot();
+      window.APP_STATE.stickers.push({ id: `sticker-${change}`, emoji: '⭐', x: 10, y: 10, size: 40 });
+    }
+    for (let step = 0; step < 30; step += 1) window.editor.undo();
+    expect(window.APP_STATE.undoStack).toHaveLength(0);
+    pressBack(window);
+    expect(exitDialogShown(document)).toBe(true);
+    expect(document.getElementById('editor').hidden).toBe(false);
+  });
+
+  test('a new editor session clears the truncated history flag', () => {
+    const { window, document } = openEditor();
+    for (let change = 0; change < 31; change += 1) window.editor.saveSnapshot();
+    window.editor.init();
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.getElementById('editor').hidden).toBe(true);
+  });
+});

@@ -336,6 +336,7 @@ window.editor = {
     // assicura che gli stack di undo/redo esistano (max 30 snapshot per stack)
     state.undoStack = [];
     state.redoStack = [];
+    this._historyTruncated = false;
 
     // se il template scelto è un template utente, sovrascrivi lo stato
     // con lo snapshot salvato (sticker, testi liberi, tape, zone colorate).
@@ -2901,7 +2902,10 @@ window.editor = {
     if (!snap) return;
 
     state.undoStack.push(snap);
-    if (state.undoStack.length > 30) state.undoStack.shift();
+    if (state.undoStack.length > 30) {
+      state.undoStack.shift();
+      this._historyTruncated = true;
+    }
     // nuova azione → invalida la timeline futura
     state.redoStack = [];
     this._updateUndoRedoBadges();
@@ -3274,6 +3278,8 @@ window.editor = {
   },
 
   _afterDraftSave: null,
+  _historyTruncated: false,
+  _styleSnapshotTextId: null,
 
   /**
    * Handles the browser back button inside the editor: closes the topmost
@@ -3302,7 +3308,7 @@ window.editor = {
       return;
     }
     const undoStack = window.APP_STATE && window.APP_STATE.undoStack;
-    if (!Array.isArray(undoStack) || undoStack.length === 0) {
+    if ((!Array.isArray(undoStack) || undoStack.length === 0) && !this._historyTruncated) {
       this.exitEditor();
       return;
     }
@@ -3827,9 +3833,9 @@ window.editor = {
   },
 
   /**
-   * Sostituisce le body class di modalità con quella richiesta.
-   * Le mode-* sono usate dal CSS per nascondere la step-bar quando
-   * non siamo nel flusso wizard. Esce anche dallo schermo intero.
+   * Replaces the body mode classes with the requested one and leaves fullscreen.
+   * The mode-* classes let the CSS hide the step bar outside the wizard flow.
+   * @param {string} mode Mode name without the "mode-" prefix.
    */
   _setBodyMode(mode) {
     document.body.classList.remove(

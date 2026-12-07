@@ -1554,6 +1554,7 @@ window.tools.background = {
    */
   init() {
     this.destroy();
+    this._liveColorGestureOpen = false;
 
     const toolbar = document.getElementById('toolbar');
     if (!toolbar) return;
