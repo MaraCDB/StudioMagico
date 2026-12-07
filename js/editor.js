@@ -334,12 +334,8 @@ window.editor = {
     }
 
     // assicura che gli stack di undo/redo esistano (max 30 snapshot per stack)
-    if (!Array.isArray(state.undoStack)) {
-      state.undoStack = [];
-    }
-    if (!Array.isArray(state.redoStack)) {
-      state.redoStack = [];
-    }
+    state.undoStack = [];
+    state.redoStack = [];
 
     // se il template scelto è un template utente, sovrascrivi lo stato
     // con lo snapshot salvato (sticker, testi liberi, tape, zone colorate).
@@ -504,6 +500,7 @@ window.editor = {
     // 14. bottoni Undo / Cancella tutto / Stampa (dopo i tools, perché
     //     sticker.init() svuota la toolbar quando si re-inizializza)
     this._setupActionButtons();
+    this._updateUndoRedoBadges();
 
     // 15. shortcut Ctrl+Z → undo (idempotente)
     this._attachUndoShortcut();
@@ -3269,6 +3266,11 @@ window.editor = {
     const openSheetCloseButton = document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
     if (openSheetCloseButton) {
       openSheetCloseButton.click();
+      return;
+    }
+    const undoStack = window.APP_STATE && window.APP_STATE.undoStack;
+    if (!Array.isArray(undoStack) || undoStack.length === 0) {
+      this.exitEditor();
       return;
     }
     this._showChoiceDialog(

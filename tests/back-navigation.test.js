@@ -140,6 +140,7 @@ describe('back navigation', () => {
   test('editor screens are handled without leaving until a handler is registered', () => {
     const { window } = loadApp(mobileViewport);
     window.editor._setBodyMode('editor-free');
+    window.editor.saveSnapshot();
     expect(window.BackNavigation.handleBack()).toBe('handled');
     expect(window.BackNavigation.currentScreen()).toBe('editor-free');
   });

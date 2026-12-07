@@ -28,6 +28,11 @@ function dialogButton(document, label) {
     .find((button) => button.textContent === label);
 }
 
+function recordChange(window) {
+  window.editor.saveSnapshot();
+  window.APP_STATE.stickers.push({ id: 'sticker-1', emoji: '⭐', x: 10, y: 10, size: 40 });
+}
+
 function activeStepId(document) {
   return document.querySelector('.wizard-step.active').id;
 }
@@ -37,6 +42,7 @@ describe('back navigation in the editor', () => {
 
   test('back in the editor opens the exit dialog', () => {
     const { window, document } = openEditor();
+    recordChange(window);
     pressBack(window);
     expect(document.querySelector('#confirm-dialog .confirm-message').textContent).toBe(exitMessage);
     const labels = [...document.querySelectorAll('#confirm-dialog .confirm-btn')].map((button) => button.textContent);
@@ -44,9 +50,55 @@ describe('back navigation in the editor', () => {
     expect(document.getElementById('editor').hidden).toBe(false);
   });
 
+  test('back with no changes leaves the editor at once', () => {
+    const { window, document } = openEditor();
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.getElementById('editor').hidden).toBe(true);
+    expect(activeStepId(document)).toBe('step3');
+  });
+
+  test('back with no changes in free mode shows the free screen', () => {
+    const { window, document } = openEditor({ freeMode: true });
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.getElementById('editor').hidden).toBe(true);
+    expect(document.getElementById('screen-free').hidden).toBe(false);
+  });
+
+  test('back after a change shows the exit dialog', () => {
+    const { window, document } = openEditor();
+    recordChange(window);
+    pressBack(window);
+    const labels = [...document.querySelectorAll('#confirm-dialog .confirm-btn')].map((button) => button.textContent);
+    expect(labels).toEqual(['Resta', 'Salva bozza ed esci', 'Esci senza salvare']);
+  });
+
+  test('back after undoing every change leaves at once', () => {
+    const { window, document } = openEditor();
+    recordChange(window);
+    window.editor.undo();
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.getElementById('editor').hidden).toBe(true);
+  });
+
+  test('reopening the editor resets undo and redo', () => {
+    const { window, document } = openEditor();
+    recordChange(window);
+    window.editor.undo();
+    expect(window.APP_STATE.redoStack.length).toBeGreaterThan(0);
+    window.editor.exitEditor();
+    window.editor.init();
+    expect(window.APP_STATE.undoStack).toHaveLength(0);
+    expect(window.APP_STATE.redoStack).toHaveLength(0);
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+  });
+
   test('Resta keeps the editor and its content', () => {
     const { window, document } = openEditor();
-    window.APP_STATE.stickers.push({ id: 'sticker-1', emoji: '⭐', x: 10, y: 10, size: 40 });
+    recordChange(window);
     pressBack(window);
     click(window, dialogButton(document, 'Resta'));
     expect(document.getElementById('confirm-dialog')).toBeNull();
@@ -56,6 +108,7 @@ describe('back navigation in the editor', () => {
 
   test('second back closes the dialog and stays', () => {
     const { window, document } = openEditor();
+    recordChange(window);
     const back = jest.spyOn(window.history, 'back').mockImplementation(() => {});
     pressBack(window);
     pressBack(window);
@@ -71,6 +124,7 @@ describe('back navigation in the editor', () => {
   ])('Esci senza salvare from the %s editor', (_label, options, expectedMode) => {
     test('returns to the entry screen', () => {
       const { window, document } = openEditor(options);
+      recordChange(window);
       pressBack(window);
       click(window, dialogButton(document, 'Esci senza salvare'));
       expect(document.body.classList.contains(expectedMode)).toBe(true);
@@ -81,6 +135,7 @@ describe('back navigation in the editor', () => {
 
   test('Salva bozza ed esci exits only after a successful save', () => {
     const { window, document } = openEditor();
+    recordChange(window);
     window.saveDraft = jest.fn(() => true);
     pressBack(window);
     click(window, dialogButton(document, 'Salva bozza ed esci'));
@@ -97,6 +152,7 @@ describe('back navigation in the editor', () => {
 
   test('a failed save keeps the editor and the pending exit', () => {
     const { window, document } = openEditor();
+    recordChange(window);
     window.saveDraft = jest.fn(() => false);
     pressBack(window);
     click(window, dialogButton(document, 'Salva bozza ed esci'));
@@ -110,6 +166,7 @@ describe('back navigation in the editor', () => {
 
   test('cancelling the save modal stays and does not exit later', () => {
     const { window, document } = openEditor();
+    recordChange(window);
     window.saveDraft = jest.fn(() => true);
     pressBack(window);
     click(window, dialogButton(document, 'Salva bozza ed esci'));
@@ -167,6 +224,7 @@ describe('back navigation in the editor', () => {
 
   test('clicking the overlay of the exit dialog closes it and stays', () => {
     const { window, document } = openEditor();
+    recordChange(window);
     pressBack(window);
     click(window, document.getElementById('confirm-overlay'));
     expect(document.getElementById('confirm-dialog')).toBeNull();
