@@ -1,4 +1,5 @@
 const { loadApp, createAppWindow, bootApp, evaluateMediaQuery } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 
 const menuOrder = [
   'action-btn-print',
@@ -656,5 +657,52 @@ describe('leaving the editor exits fullscreen', () => {
     fullscreenClasses.forEach((className) => {
       expect(document.body.classList.contains(className)).toBe(false);
     });
+  });
+});
+
+describe('fullscreen exit button outside the editor', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  function setNativeFullscreen(app, element) {
+    Object.defineProperty(app.document, 'fullscreenElement', { value: element, configurable: true });
+    app.document.dispatchEvent(new app.window.Event('fullscreenchange'));
+  }
+
+  test('is hidden on the home when fullscreen is off', () => {
+    const app = openEditor();
+    app.window.editor._showMenu();
+    expect(app.document.getElementById('btn-fullscreen-exit').hidden).toBe(true);
+  });
+
+  test('shows on the home while the document is natively fullscreen and exits it on click', async () => {
+    const app = openEditor();
+    app.window.editor._showMenu();
+    app.document.exitFullscreen = jest.fn(() => {
+      setNativeFullscreen(app, null);
+      return Promise.resolve();
+    });
+    const button = app.document.getElementById('btn-fullscreen-exit');
+    setNativeFullscreen(app, app.document.documentElement);
+    expect(button.hidden).toBe(false);
+    button.click();
+    await flush();
+    expect(app.document.exitFullscreen).toHaveBeenCalledTimes(1);
+    expect(button.hidden).toBe(true);
+  });
+
+  test('follows the app fullscreen state and leaves pseudo fullscreen on click', async () => {
+    const app = openEditor();
+    const button = app.document.getElementById('btn-fullscreen-exit');
+    app.document.getElementById('btn-fullscreen').click();
+    await flush();
+    expect(button.hidden).toBe(false);
+    button.click();
+    await flush();
+    expect(app.document.body.classList.contains('fullscreen-active')).toBe(false);
+    expect(button.hidden).toBe(true);
+  });
+
+  test('is never shown inside the editor', () => {
+    expect(readCss('base')).toMatch(/body\[class\*="mode-editor-"\] #btn-fullscreen-exit\s*\{\s*display:\s*none;/);
   });
 });

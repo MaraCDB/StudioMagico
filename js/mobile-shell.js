@@ -233,10 +233,43 @@
     if (fullscreenController && fullscreenController.getState().active) fullscreenController.exit();
   }
 
+  function nativeFullscreenElement() {
+    const doc = root.document;
+    return doc.fullscreenElement || doc.webkitFullscreenElement;
+  }
+
+  function isAnyFullscreenActive() {
+    return Boolean((fullscreenController && fullscreenController.getState().active) || nativeFullscreenElement());
+  }
+
+  function exitAnyFullscreen() {
+    if (fullscreenController && fullscreenController.getState().active) {
+      fullscreenController.exit();
+      return;
+    }
+    if (!nativeFullscreenElement()) return;
+    const doc = root.document;
+    const exitNative = doc.exitFullscreen || doc.webkitExitFullscreen;
+    if (exitNative) Promise.resolve(exitNative.call(doc)).catch(() => {});
+  }
+
+  function wireFullscreenExitButton() {
+    const doc = root.document;
+    const button = doc.getElementById('btn-fullscreen-exit');
+    if (!button) return;
+    const syncButton = () => { button.hidden = !isAnyFullscreenActive(); };
+    button.addEventListener('click', exitAnyFullscreen);
+    if (fullscreenController) fullscreenController.onChange(syncButton);
+    doc.addEventListener('fullscreenchange', syncButton);
+    doc.addEventListener('webkitfullscreenchange', syncButton);
+    syncButton();
+  }
+
   function init() {
     wireMoreMenu();
     wireDockWheel();
     fullscreenController = wireFullscreen();
+    wireFullscreenExitButton();
     relocateActionButtons();
     root.LayoutMode.onChange((mode) => {
       relocateActionButtons();

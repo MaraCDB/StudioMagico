@@ -268,6 +268,15 @@ body.mode-editor-colora .step-bar {
   display: none;
 }
 
+#btn-fullscreen-exit[hidden],
+body[class*="mode-editor-"] #btn-fullscreen-exit {
+  display: none;
+}
+
+#btn-fullscreen-exit {
+  margin-left: auto;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
