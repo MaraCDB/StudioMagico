@@ -195,10 +195,10 @@ const TEXT_LAYOUTS = {
 };
 
 const EDITABLE_COLLECTIONS = {
-  photos: { selectedKey: 'selectedPhotoId', selector: '.photo-el', snapshotBeforeChange: false },
-  kitPieces: { selectedKey: 'selectedKitPieceId', selector: '.kitpiece-el', snapshotBeforeChange: true },
-  badges: { selectedKey: 'selectedBadgeId', selector: '.badge-el', snapshotBeforeChange: true },
-  letterings: { selectedKey: 'selectedLetteringId', selector: '.lettering-el', snapshotBeforeChange: true }
+  photos: { selectedKey: 'selectedPhotoId', selector: '.photo-el' },
+  kitPieces: { selectedKey: 'selectedKitPieceId', selector: '.kitpiece-el' },
+  badges: { selectedKey: 'selectedBadgeId', selector: '.badge-el' },
+  letterings: { selectedKey: 'selectedLetteringId', selector: '.lettering-el' }
 };
 
 const BADGE_FALLBACK_COLOR = '#5BC0EB';
@@ -1138,13 +1138,13 @@ window.editor = {
     return el;
   },
 
-  _appendPhotoControls(el, data, onRemove, collectionKey = 'photos') {
+  _appendPhotoControls(el, data, onRemove) {
     // 4 maniglie agli angoli (resize uniforme da centro)
     ['tl', 'tr', 'bl', 'br'].forEach(pos => {
       const h = document.createElement('div');
       h.className = 'photo-handle photo-handle-' + pos;
       el.appendChild(h);
-      this._attachPhotoResize(el, h, data, collectionKey);
+      this._attachPhotoResize(el, h, data);
     });
 
     // maniglia rotazione (sopra la foto)
@@ -1152,7 +1152,7 @@ window.editor = {
     rotH.className = 'photo-rotate-handle';
     rotH.innerHTML = '⟳';
     el.appendChild(rotH);
-    this._attachPhotoRotate(el, rotH, data, collectionKey);
+    this._attachPhotoRotate(el, rotH, data);
 
     // bottone elimina (in alto a destra)
     const delBtn = document.createElement('div');
@@ -1197,7 +1197,6 @@ window.editor = {
     let startX = 0, startY = 0;
     let moved = false;
     let farthestTravel = 0;
-    const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(el, {
       onStart: (event) => {
@@ -1221,7 +1220,7 @@ window.editor = {
       onMove: (event, { dx, dy }) => {
         farthestTravel = Math.max(farthestTravel, Math.hypot(dx, dy));
         if (onTap && !moved && farthestTravel < TAP_SLOP_PX) return;
-        if (!moved && snapshotBeforeChange) this.saveSnapshot();
+        if (!moved) this.saveSnapshot();
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
         data.xPct = Math.max(0, Math.min(100, startX + dxPct));
@@ -1230,7 +1229,6 @@ window.editor = {
         moved = true;
       },
       onEnd: () => {
-        if (moved && !snapshotBeforeChange) this.saveSnapshot();
         if (onTap && !moved) onTap();
       },
       onCancel: () => {
@@ -1247,12 +1245,11 @@ window.editor = {
    * è il rapporto tra distanza corrente e iniziale dal centro.
    * @private
    */
-  _attachPhotoResize(el, handle, data, collectionKey = 'photos') {
+  _attachPhotoResize(el, handle, data) {
     let centerX = 0, centerY = 0;
     let startDistance = 1;
     let startWidthPct = 0;
     let moved = false;
-    const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(handle, {
       onStart: (event) => {
@@ -1265,14 +1262,11 @@ window.editor = {
         moved = false;
       },
       onMove: (event) => {
-        if (!moved && snapshotBeforeChange) this.saveSnapshot();
+        if (!moved) this.saveSnapshot();
         const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
         data.widthPct = Math.max(5, Math.min(95, startWidthPct * (distance / startDistance)));
         this._applyPhotoStyle(el, data);
         moved = true;
-      },
-      onEnd: () => {
-        if (moved && !snapshotBeforeChange) this.saveSnapshot();
       },
       onCancel: () => {
         data.widthPct = startWidthPct;
@@ -1285,12 +1279,11 @@ window.editor = {
    * Aggancia il drag della maniglia di rotazione.
    * @private
    */
-  _attachPhotoRotate(el, handle, data, collectionKey = 'photos') {
+  _attachPhotoRotate(el, handle, data) {
     let centerX = 0, centerY = 0;
     let startAngle = 0;
     let startRotation = 0;
     let moved = false;
-    const { snapshotBeforeChange } = EDITABLE_COLLECTIONS[collectionKey];
 
     PointerDrag.attach(handle, {
       onStart: (event) => {
@@ -1303,14 +1296,11 @@ window.editor = {
         moved = false;
       },
       onMove: (event) => {
-        if (!moved && snapshotBeforeChange) this.saveSnapshot();
+        if (!moved) this.saveSnapshot();
         const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
         data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
         this._applyPhotoStyle(el, data);
         moved = true;
-      },
-      onEnd: () => {
-        if (moved && !snapshotBeforeChange) this.saveSnapshot();
       },
       onCancel: () => {
         data.rotation = startRotation;
@@ -1429,7 +1419,7 @@ window.editor = {
     img.addEventListener('error', () => el.classList.add('is-broken'));
     el.appendChild(img);
 
-    this._appendPhotoControls(el, data, () => this._removeKitPiece(data.id), 'kitPieces');
+    this._appendPhotoControls(el, data, () => this._removeKitPiece(data.id));
     this._attachPhotoMoveDrag(el, data, 'kitPieces');
 
     const pieces = canvas.querySelectorAll('.kitpiece-el');
@@ -1532,7 +1522,7 @@ window.editor = {
     });
     el.querySelector('text').textContent = data.value;
 
-    this._appendPhotoControls(el, data, () => this._removeBadge(data.id), 'badges');
+    this._appendPhotoControls(el, data, () => this._removeBadge(data.id));
     this._attachPhotoMoveDrag(el, data, 'badges', () => this._openBadgeEditor(data.id));
 
     canvas.appendChild(el);
@@ -1679,7 +1669,7 @@ window.editor = {
     el.querySelector('text').style.fontFamily = "'Fredoka', 'Baloo 2', sans-serif";
     this._writeLetteringText(el.querySelector('text'), data.text, shape);
 
-    this._appendPhotoControls(el, data, () => this._removeLettering(data.id), 'letterings');
+    this._appendPhotoControls(el, data, () => this._removeLettering(data.id));
     this._attachPhotoMoveDrag(el, data, 'letterings', () => this._openLetteringEditor(data.id));
 
     canvas.appendChild(el);
@@ -1935,15 +1925,13 @@ window.editor = {
         moved = false;
       },
       onMove: (event, { dx, dy }) => {
+        if (!moved) this.saveSnapshot();
         const dxPct = canvasWidth ? (dx / canvasWidth) * 100 : 0;
         const dyPct = canvasHeight ? (dy / canvasHeight) * 100 : 0;
         data.xPct = Math.max(0, Math.min(100, startX + dxPct));
         data.yPct = Math.max(0, Math.min(100, startY + dyPct));
         this._applyShapeStyle(el, data);
         moved = true;
-      },
-      onEnd: () => {
-        if (moved) this.saveSnapshot();
       },
       onCancel: () => {
         data.xPct = startX;
@@ -1971,13 +1959,11 @@ window.editor = {
         moved = false;
       },
       onMove: (event) => {
+        if (!moved) this.saveSnapshot();
         const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
         data.widthPct = Math.max(3, Math.min(95, startWidthPct * (distance / startDistance)));
         this._applyShapeStyle(el, data);
         moved = true;
-      },
-      onEnd: () => {
-        if (moved) this.saveSnapshot();
       },
       onCancel: () => {
         data.widthPct = startWidthPct;
@@ -2004,13 +1990,11 @@ window.editor = {
         moved = false;
       },
       onMove: (event) => {
+        if (!moved) this.saveSnapshot();
         const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
         data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
         this._applyShapeStyle(el, data);
         moved = true;
-      },
-      onEnd: () => {
-        if (moved) this.saveSnapshot();
       },
       onCancel: () => {
         data.rotation = startRotation;

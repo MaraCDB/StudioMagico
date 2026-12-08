@@ -135,10 +135,11 @@ describe('editor pointer gestures', () => {
     window.APP_STATE.selectedPhotoId = null;
     firePointer(el, 'pointerdown', { clientX: 350, clientY: 233 });
     expect(window.APP_STATE.selectedPhotoId).toBe(data.id);
+    const snapshotsBefore = window.APP_STATE.undoStack.length;
     firePointer(el, 'pointermove', { clientX: 420, clientY: 233 });
     expect(data.xPct).toBeCloseTo(60, 5);
     expect(data.yPct).toBe(50);
-    const snapshotsBefore = window.APP_STATE.undoStack.length;
+    expect(window.APP_STATE.undoStack.length).toBe(snapshotsBefore + 1);
     firePointer(el, 'pointerup');
     expect(window.APP_STATE.undoStack.length).toBe(snapshotsBefore + 1);
   });
