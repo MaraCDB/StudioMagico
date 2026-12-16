@@ -134,16 +134,13 @@ function renderStep1() {
         stillValid = (tpl.tipo === window.APP_STATE.tipo);
       } else {
         const baseList = window.TEMPLATES[window.APP_STATE.tipo] || [];
-        stillValid = baseList.some(t => t.nome === tpl.nome);
+        stillValid = previousTipo === window.APP_STATE.tipo && baseList.some(t => t.nome === tpl.nome);
       }
     }
     if (!stillValid) {
+      clearDocumentContent(window.APP_STATE);
       window.APP_STATE.template = null;
       window.APP_STATE.testi = {};
-      if (window.APP_STATE.kitId) {
-        window.APP_STATE.kitPieces = [];
-        window.APP_STATE.badges = [];
-      }
       window.APP_STATE.kitId = null;
       window.APP_STATE.festaId = null;
       window.APP_STATE.age = null;
@@ -853,6 +850,20 @@ function updateStepBar(n) {
       ${isLast ? '' : '<span class="step-line" aria-hidden="true"></span>'}
     `;
   }).join('');
+}
+
+/**
+ * Empties the sheet content of the previous document (texts, decorations,
+ * kit pieces, colouring) so a new wizard document starts from a blank sheet.
+ * @param {object} state the APP_STATE to clear in place
+ */
+function clearDocumentContent(state) {
+  ['stickers', 'textElements', 'tapes', 'photos', 'kitPieces', 'badges',
+    'letterings', 'shapes', 'brushStrokes', 'filledZoneFields'].forEach(key => {
+    state[key] = [];
+  });
+  state.coloredZones = {};
+  delete state.wizardTextsMaterialized;
 }
 
 function restartWizard() {
