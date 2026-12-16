@@ -226,6 +226,8 @@ const LETTERING_SHAPES = {
   }
 };
 const TAP_SLOP_PX = 5;
+const TEXT_EL_SIDE_CHROME_PX = 10;
+const TEXT_EL_MIN_WIDTH_PX = 80;
 
 window.editor = {
   // catalogo forme esposto per il pannello tools.shape (legge da qui per
@@ -564,6 +566,7 @@ window.editor = {
     if (!Array.isArray(state.textElements)) state.textElements = [];
 
     const defaultFont = state.font || 'Baloo 2';
+    const scale = canvas.offsetWidth ? canvasRect.width / canvas.offsetWidth : 1;
 
     canvasTexts.forEach((el, idx) => {
       const cs = window.getComputedStyle(el);
@@ -571,7 +574,10 @@ window.editor = {
 
       // top-left in percentuale del canvas (coerente con il modello
       // di .text-el, che ancora il box top-left a (data.x%, data.y%))
-      const xPct = ((rect.left - canvasRect.left) / canvasRect.width) * 100;
+      const textWidth = this._renderedTextWidth(el);
+      const boxWidth = Math.max(textWidth + TEXT_EL_SIDE_CHROME_PX * 2 * scale, TEXT_EL_MIN_WIDTH_PX * scale);
+      const left = textWidth ? rect.left + (rect.width - boxWidth) / 2 : rect.left;
+      const xPct = ((left - canvasRect.left) / canvasRect.width) * 100;
       const yPct = ((rect.top  - canvasRect.top)  / canvasRect.height) * 100;
 
       const size = Math.round(parseFloat(cs.fontSize) || 24);
@@ -610,6 +616,18 @@ window.editor = {
     }
     state.testi = {};
     state.wizardTextsMaterialized = true;
+  },
+
+  /**
+   * Measures the width of the text drawn inside an element, without its box.
+   * @param {HTMLElement} el
+   * @returns {number} width in screen pixels, 0 when the browser cannot measure it
+   */
+  _renderedTextWidth(el) {
+    if (typeof document.createRange !== 'function') return 0;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect().width : 0;
   },
 
   /**

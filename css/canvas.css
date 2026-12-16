@@ -178,6 +178,7 @@
 }
 
 .text-el .text-content {
+  text-align: center;
   outline: none;
   cursor: pointer;
   min-height: 1em;
