@@ -409,10 +409,12 @@ describe('mobile shell', () => {
 
     test('choosing an item does not steal focus back to the Finito! button', () => {
       const { window, document } = openEditor();
-      window.editor._showSaveDraftModal = jest.fn();
+      const modalField = document.createElement('input');
+      document.body.appendChild(modalField);
+      window.editor._showSaveDraftModal = jest.fn(() => modalField.focus());
       window.MobileShell.openMoreMenu();
       document.querySelector('#more-menu-items .action-btn-save-draft').click();
-      expect(document.activeElement).not.toBe(document.getElementById('btn-more'));
+      expect(document.activeElement).toBe(modalField);
     });
 
     test('clicking inside the menu panel outside a button keeps it open', () => {

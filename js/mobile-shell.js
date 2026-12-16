@@ -51,7 +51,38 @@
     if (restartButton) menuNodes.push(restartButton);
     const clearWrap = findActionWrap('action-btn-clear');
     if (clearWrap) menuNodes.push(clearWrap);
-    menuNodes.forEach((node) => menuItems.appendChild(node));
+    menuNodes.forEach((node) => {
+      if (node.matches('button')) node.setAttribute('role', 'menuitem');
+      else if (node.classList.contains('action-btn-wrap')) {
+        node.setAttribute('role', 'none');
+        const button = node.querySelector('button');
+        if (button) button.setAttribute('role', 'menuitem');
+      }
+      menuItems.appendChild(node);
+    });
+  }
+
+  function getAvailableMenuItems() {
+    const menuItems = root.document.getElementById('more-menu-items');
+    if (!menuItems) return [];
+    return [...menuItems.querySelectorAll('[role="menuitem"]')]
+      .filter((item) => !item.disabled && !item.closest('[hidden]'));
+  }
+
+  function moveMenuFocus(event) {
+    const items = getAvailableMenuItems();
+    if (!items.length) return;
+    const currentIndex = items.indexOf(root.document.activeElement);
+    const lastIndex = items.length - 1;
+    const targetIndexByKey = {
+      ArrowDown: currentIndex >= lastIndex ? 0 : currentIndex + 1,
+      ArrowUp: currentIndex <= 0 ? lastIndex : currentIndex - 1,
+      Home: 0,
+      End: lastIndex,
+    };
+    if (!(event.key in targetIndexByKey)) return;
+    event.preventDefault();
+    items[targetIndexByKey[event.key]].focus();
   }
 
   /**
@@ -72,10 +103,12 @@
   }
 
   /**
-   * Opens the overflow menu.
+   * Opens the overflow menu and focuses its first available item.
    */
   function openMoreMenu() {
     setMoreMenuOpen(true);
+    const [firstItem] = getAvailableMenuItems();
+    if (firstItem) firstItem.focus();
   }
 
   /**
@@ -122,8 +155,11 @@
     }
     if (menuItems) {
       menuItems.addEventListener('click', (event) => {
-        if (event.target.closest('button')) closeMoreMenu();
+        if (!event.target.closest('button')) return;
+        closeMoreMenu();
+        if (trigger) trigger.focus();
       }, true);
+      menuItems.addEventListener('keydown', moveMenuFocus);
     }
     doc.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !isMoreMenuOpen()) return;
