@@ -882,8 +882,7 @@ window.editor = {
 
     const safeSvg = window.SafeValues.buildSafeSvg(tpl.svg, document);
     if (safeSvg) {
-      // modalità SVG: niente background CSS, SVG come sfondo
-      canvas.style.background = '';
+      canvas.style.background = tpl.kitId ? window.SafeValues.sanitizeBackground(tpl.background, '') : '';
       // l'SVG va inserito come PRIMO figlio così sta dietro a tutto il resto
       canvas.prepend(safeSvg);
       const svg = canvas.querySelector('svg.template-svg');
