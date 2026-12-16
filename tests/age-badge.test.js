@@ -96,7 +96,7 @@ describe('age badge element', () => {
     const numberText = canvas.querySelector('.badge-el text');
     expect(numberText.style.fontFamily).toContain('Pacifico');
     expect(numberText.getAttribute('font-size')).toBe('46');
-    expect(canvas.querySelectorAll('.badge-el text')[1].getAttribute('font-size')).toBe('14');
+    expect(canvas.querySelectorAll('.badge-el text')[1].getAttribute('font-size')).toBe('21');
   });
 
   test('the badge is stored with its geometry, a z above the sticker base and an edit time', () => {
@@ -174,6 +174,55 @@ describe('age badge element', () => {
     expect(input.min).toBe('1');
     expect(input.max).toBe('99');
     expect(input.value).toBe('5');
+  });
+
+  describe('bucket on the badge', () => {
+    function useBucket(window, color) {
+      const colorTool = window.tools.color;
+      colorTool.active = true;
+      colorTool.activeTab = 'bucket';
+      colorTool._attachBucketHandler();
+      window.APP_STATE.currentColor = color;
+    }
+
+    function bucketTap(window, element) {
+      tap(window, element);
+      click(window, element);
+    }
+
+    test('colours the circle, stores the colour and opens no number input', () => {
+      const { window, canvas } = app;
+      const badge = window.editor.addAgeBadge(5);
+      useBucket(window, '#1E5F3F');
+      bucketTap(window, canvas.querySelector('.badge-el'));
+      expect(canvas.querySelector('input.badge-input')).toBeNull();
+      expect(canvas.querySelector('.badge-el circle').getAttribute('fill')).toBe('#1E5F3F');
+      expect(window.APP_STATE.coloredZones[`${badge.id}-fill`]).toBe('#1E5F3F');
+    });
+
+    test('a light colour turns the badge texts dark, a dark one keeps them white', () => {
+      const { window, canvas } = app;
+      window.editor.addAgeBadge(5);
+      useBucket(window, '#FFD93D');
+      bucketTap(window, canvas.querySelector('.badge-el'));
+      const fills = () => [...canvas.querySelectorAll('.badge-el text')].map((text) => text.getAttribute('fill'));
+      expect(fills()).toEqual(['#2b2a3a', '#2b2a3a']);
+      useBucket(window, '#1E5F3F');
+      bucketTap(window, canvas.querySelector('.badge-el'));
+      expect(fills()).toEqual(['#fff', '#fff']);
+    });
+
+    test('the colour survives a redraw and undo restores the previous one', () => {
+      const { window, canvas } = app;
+      window.editor.addAgeBadge(5);
+      const accent = canvas.querySelector('.badge-el circle').getAttribute('fill');
+      useBucket(window, '#1E5F3F');
+      bucketTap(window, canvas.querySelector('.badge-el'));
+      window.editor.renderBadges();
+      expect(canvas.querySelector('.badge-el circle').getAttribute('fill')).toBe('#1E5F3F');
+      window.editor.undo();
+      expect(canvas.querySelector('.badge-el circle').getAttribute('fill')).toBe(accent);
+    });
   });
 
   test('Enter commits a valid age and bumps editedAt, an invalid one keeps the value', () => {

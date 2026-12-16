@@ -1203,7 +1203,8 @@ window.tools.color = {
       if (t && t.classList && t.classList.contains('colorable')) {
         zone = t;
       } else if (t && typeof t.closest === 'function') {
-        zone = t.closest('.colorable');
+        const badge = t.closest('.badge-el');
+        zone = t.closest('.colorable') || (badge && badge.querySelector('.colorable'));
       }
       if (zone && zone.id) {
         e.stopPropagation();

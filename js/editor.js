@@ -1529,21 +1529,46 @@ window.editor = {
 
     el.innerHTML =
       '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
-        '<circle cx="50" cy="50" r="44" stroke="#fff" stroke-width="6"></circle>' +
-        '<text x="50" y="56" text-anchor="middle" font-size="46" font-weight="700" fill="#fff"></text>' +
-        '<text x="50" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">anni!</text>' +
+        '<circle class="colorable" cx="50" cy="50" r="44" stroke="#fff" stroke-width="6"></circle>' +
+        '<text x="50" y="53" text-anchor="middle" font-size="46" font-weight="700" fill="#fff"></text>' +
+        '<text x="50" y="78" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">anni!</text>' +
       '</svg>';
-    el.querySelector('circle').setAttribute('fill', kit ? kit.accent : BADGE_FALLBACK_COLOR);
+    const circle = el.querySelector('circle');
+    circle.id = this._badgeFillId(data.id);
+    const fillColor = (state.coloredZones && state.coloredZones[circle.id]) || (kit ? kit.accent : BADGE_FALLBACK_COLOR);
+    circle.setAttribute('fill', fillColor);
     el.querySelectorAll('text').forEach(text => {
       text.style.fontFamily = `'${state.font || 'Baloo 2'}', 'Baloo 2', sans-serif`;
     });
+    this._applyBadgeTextContrast(el, fillColor);
     el.querySelector('text').textContent = data.value;
 
     this._appendPhotoControls(el, data, () => this._removeBadge(data.id));
-    this._attachPhotoMoveDrag(el, data, 'badges', () => this._openBadgeEditor(data.id));
+    this._attachPhotoMoveDrag(el, data, 'badges', () => {
+      if (!this._isBucketActive()) this._openBadgeEditor(data.id);
+    });
 
     canvas.appendChild(el);
     return el;
+  },
+
+  /**
+   * Builds the id of the colourable circle of a badge, the key of its colour in coloredZones.
+   * @param {string} badgeId
+   * @returns {string}
+   */
+  _badgeFillId(badgeId) {
+    return `${badgeId}-fill`;
+  },
+
+  _applyBadgeTextContrast(badgeEl, fillColor) {
+    const textColor = this._relativeLuminance(fillColor) > LETTERING_LIGHT_FILL_LUMINANCE ? LETTERING_DARK_TEXT_COLOR : '#fff';
+    badgeEl.querySelectorAll('text').forEach(text => text.setAttribute('fill', textColor));
+  },
+
+  _isBucketActive() {
+    const colorTool = window.tools && window.tools.color;
+    return Boolean(colorTool && colorTool.active && colorTool.activeTab === 'bucket');
   },
 
   _openBadgeEditor(id) {
@@ -2700,6 +2725,8 @@ window.editor = {
     const el = canvas.querySelector(`[id="${window.SafeValues.escapeSelectorValue(elementId)}"]`);
     if (el) {
       el.setAttribute('fill', color);
+      const badgeEl = el.closest('.badge-el');
+      if (badgeEl) this._applyBadgeTextContrast(badgeEl, color);
     }
     if (!window.APP_STATE.coloredZones || typeof window.APP_STATE.coloredZones !== 'object') {
       window.APP_STATE.coloredZones = {};
