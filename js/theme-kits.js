@@ -77,12 +77,14 @@
       viewBox: [800, 533],
       pieces: [
         placement('ground', 25, 97, 50, 0, 0),
-        placement('garland', 25, 11, 50, 0, 1),
+        placement('garland', 50, 16, 96, 0, 1),
         placement('hero', 18, 75, 28, 0, 3),
         placement('sidekick', 36, 82.5, 18, 0, 4),
-        placement('scatter-1', 8, 34, 8, -12, 2),
-        placement('scatter-2', 40, 38, 7, 10, 2),
-        placement('scatter-3', 46, 70, 7, -6, 2)
+        placement('scatter-1', 8, 35, 8, -12, 2),
+        placement('scatter-1', 51, 28, 5, 8, 2),
+        placement('scatter-1', 45, 59, 6.5, -8, 2),
+        placement('scatter-2', 47, 38, 6, 10, 2),
+        placement('scatter-3', 96, 79, 5.5, 0, 2)
       ],
       zones: [{ fields: ['a_chi', 'messaggio', 'firma'], x: 440, y: 150, width: 320, height: 330 }],
       badge: { xPct: 88, yPct: 15, widthPct: 14 }
