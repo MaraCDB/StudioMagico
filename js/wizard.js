@@ -843,7 +843,7 @@ function updateStepBar(n) {
                 : '';
     const marker = stepNum < n ? window.UiIcons.svg('check-fat') : stepNum;
     return `
-      <div class="step ui-sticker${state}" data-step="${stepNum}">
+      <div class="step ui-sticker${state}" data-step="${stepNum}"${stepNum === n ? ' aria-current="step"' : ''}>
         <span class="step-num">${marker}</span>
         <span class="step-label">${s.label}</span>
       </div>

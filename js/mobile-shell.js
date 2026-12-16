@@ -254,7 +254,19 @@
     button.hidden = !root.LayoutMode.isMobile();
     button.addEventListener('click', () => controller.toggle());
     if (dismissButton) dismissButton.addEventListener('click', () => controller.dismissRotateHint());
+    const exitHintButton = doc.getElementById('rotate-hint-exit');
+    if (exitHintButton) exitHintButton.addEventListener('click', () => controller.exit());
+    const hint = doc.getElementById('rotate-hint');
+    let hintWasVisible = false;
     controller.onChange((state) => {
+      if (hint && state.showRotateHint !== hintWasVisible) {
+        if (state.showRotateHint) {
+          if (dismissButton) dismissButton.focus();
+        } else if (hint.contains(doc.activeElement)) {
+          button.focus();
+        }
+        hintWasVisible = state.showRotateHint;
+      }
       button.innerHTML = root.UiIcons.svg(state.active ? 'corners-in' : 'corners-out');
       button.setAttribute('aria-label', state.active ? 'Esci da schermo intero' : 'Schermo intero');
       if (root.SheetStage) root.SheetStage.refitKeepingZoom();

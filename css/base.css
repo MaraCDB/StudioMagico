@@ -137,7 +137,9 @@ body {
 }
 
 .btn.ui-sticker:disabled {
-  opacity: 0.45;
+  color: var(--ui-ink-soft);
+  background: var(--ui-sticker);
+  border-style: dashed;
   cursor: not-allowed;
   box-shadow: none;
   transform: none;
