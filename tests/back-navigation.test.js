@@ -154,7 +154,46 @@ describe('back navigation', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  test('unknown screen leaves', () => {
+    const { window, document } = loadApp(mobileViewport);
+    [...document.body.classList]
+      .filter((className) => className.startsWith('mode-'))
+      .forEach((className) => document.body.classList.remove(className));
+    expect(window.BackNavigation.currentScreen()).toBe('unknown');
+    expect(window.BackNavigation.handleBack()).toBe('leave');
+  });
+
   describe('sentinel', () => {
+    test('forward onto the sentinel does nothing', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      showWizardStep(window, 2);
+      pushState.mockClear();
+      window.dispatchEvent(new window.PopStateEvent('popstate', { state: { studioMagicoSentinel: true } }));
+      expect(activeStepId(document)).toBe('step2');
+      expect(pushState).not.toHaveBeenCalled();
+    });
+
+    test('escape does not arm the sentinel', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(pushState).not.toHaveBeenCalled();
+      document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+      expect(pushState).toHaveBeenCalledTimes(1);
+    });
+
+    test('pen pointerdown does not arm, pen pointerup does', () => {
+      const { window, document, pushState } = loadAppWithPushStateSpy();
+      const penEvent = (type) => {
+        const event = new window.Event(type, { bubbles: true });
+        Object.defineProperty(event, 'pointerType', { value: 'pen' });
+        return event;
+      };
+      document.dispatchEvent(penEvent('pointerdown'));
+      expect(pushState).not.toHaveBeenCalled();
+      document.dispatchEvent(penEvent('pointerup'));
+      expect(pushState).toHaveBeenCalledTimes(1);
+    });
+
     test('arms on first pointerdown, not before', () => {
       const { window, document, pushState } = loadAppWithPushStateSpy();
       expect(pushState).not.toHaveBeenCalled();

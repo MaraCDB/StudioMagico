@@ -3237,9 +3237,11 @@ window.editor = {
       this._showScreenFree();
     } else if (bodyClasses.contains('mode-editor-colora')) {
       this._showColora();
-    } else {
+    } else if (bodyClasses.contains('mode-editor-wizard')) {
       this._showWizard();
       window.wizard.goToStep(3);
+    } else {
+      this._showMenu();
     }
   },
 

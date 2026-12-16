@@ -84,6 +84,21 @@ describe('back navigation in the editor', () => {
     expect(document.getElementById('editor').hidden).toBe(true);
   });
 
+  test('exitEditor from the wizard editor returns to step 3', () => {
+    const { window, document } = openEditor();
+    window.editor.exitEditor();
+    expect(document.body.classList.contains('mode-wizard')).toBe(true);
+    expect(activeStepId(document)).toBe('step3');
+  });
+
+  test('exitEditor from an unknown editor mode shows the menu', () => {
+    const { window, document } = openEditor();
+    document.body.classList.remove('mode-editor-wizard');
+    window.editor.exitEditor();
+    expect(document.body.classList.contains('mode-menu')).toBe(true);
+    expect(document.getElementById('wizard').hidden).toBe(true);
+  });
+
   test('reopening the editor resets undo and redo', () => {
     const { window, document } = openEditor();
     recordChange(window);

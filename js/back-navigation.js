@@ -11,6 +11,7 @@
     ['mode-menu', 'menu'],
   ];
   const menuReturnScreens = ['wizard-1', 'free', 'colora', 'my-tpls', 'drafts'];
+  const previousWizardStep = { 'wizard-2': 1, 'wizard-3': 2 };
   const wizardStepPattern = /^step([123])$/;
   let sentinelArmed = false;
   let editorBackHandler = null;
@@ -47,8 +48,8 @@
     }
     const screen = currentScreen();
     if (screen === 'menu' || screen === 'unknown') return 'leave';
-    if (screen === 'wizard-2' || screen === 'wizard-3') {
-      root.wizard.goToStep(Number(screen.slice(-1)) - 1);
+    if (previousWizardStep[screen]) {
+      root.wizard.goToStep(previousWizardStep[screen]);
     } else if (menuReturnScreens.includes(screen)) {
       root.editor._showMenu();
     } else if (editorBackHandler) {
@@ -78,6 +79,7 @@
   }
 
   function armOnUserGesture(event) {
+    if (event.type === 'keydown' && event.key === 'Escape') return;
     const isTouchPointerDown = event.type === 'pointerdown' && event.pointerType && event.pointerType !== 'mouse';
     if (sentinelArmed || isTouchPointerDown) return;
     armSentinel();
@@ -89,7 +91,11 @@
     event.returnValue = '';
   }
 
-  function handlePopState() {
+  function handlePopState(event) {
+    if (event.state && event.state.studioMagicoSentinel) {
+      sentinelArmed = true;
+      return;
+    }
     sentinelArmed = false;
     if (handleBack() === 'leave') {
       root.history.back();
