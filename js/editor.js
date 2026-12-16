@@ -3144,63 +3144,21 @@ window.editor = {
    * @private
    */
   _showConfirmDialog(message, yesLabel, noLabel, onYes) {
-    // rimuovi eventuali dialog precedenti
-    document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach(el => el.remove());
-
-    const overlay = document.createElement('div');
-    overlay.id = 'confirm-overlay';
-
-    const dialog = document.createElement('div');
-    dialog.id = 'confirm-dialog';
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-
-    const msg = document.createElement('div');
-    msg.className = 'confirm-message';
-    msg.textContent = message;
-    dialog.appendChild(msg);
-
-    const actions = document.createElement('div');
-    actions.className = 'confirm-actions';
-
-    const btnYes = document.createElement('button');
-    btnYes.type = 'button';
-    btnYes.className = 'confirm-btn confirm-btn-yes';
-    btnYes.textContent = yesLabel;
-
-    const btnNo = document.createElement('button');
-    btnNo.type = 'button';
-    btnNo.className = 'confirm-btn confirm-btn-no';
-    btnNo.textContent = noLabel;
-
-    actions.appendChild(btnNo);
-    actions.appendChild(btnYes);
-    dialog.appendChild(actions);
-
-    const close = () => {
-      overlay.remove();
-      dialog.remove();
-    };
-
-    btnYes.addEventListener('click', () => {
-      close();
-      if (typeof onYes === 'function') onYes();
-    });
-    btnNo.addEventListener('click', close);
-    overlay.addEventListener('click', close);
-
-    document.body.appendChild(overlay);
-    document.body.appendChild(dialog);
+    this._showChoiceDialog(message, [
+      { label: noLabel, className: 'confirm-btn-no' },
+      { label: yesLabel, className: 'confirm-btn-yes', onSelect: onYes },
+    ]);
   },
 
   /**
    * Shows a centered dialog with any number of buttons, in the order given.
    * @param {string} message
    * @param {Array<{label: string, className: string, onSelect?: () => void}>} choices
-   * @param {() => void} [onDismiss] called when the overlay is clicked
+   * @param {() => void} [onDismiss] called when the overlay is clicked or Escape is pressed
    */
   _showChoiceDialog(message, choices, onDismiss) {
     document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach(el => el.remove());
+    const opener = document.activeElement;
 
     const overlay = document.createElement('div');
     overlay.id = 'confirm-overlay';
@@ -3212,7 +3170,9 @@ window.editor = {
 
     const messageEl = document.createElement('div');
     messageEl.className = 'confirm-message';
+    messageEl.id = 'confirm-message';
     messageEl.textContent = message;
+    dialog.setAttribute('aria-describedby', messageEl.id);
     dialog.appendChild(messageEl);
 
     const actions = document.createElement('div');
@@ -3222,7 +3182,30 @@ window.editor = {
     const close = () => {
       overlay.remove();
       dialog.remove();
+      if (opener && opener !== document.body && opener.isConnected) opener.focus();
     };
+
+    const dismiss = () => {
+      close();
+      if (typeof onDismiss === 'function') onDismiss();
+    };
+
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        dismiss();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const buttons = dialog.querySelectorAll('.confirm-btn');
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      const leavingEdge = event.shiftKey ? document.activeElement === first : document.activeElement === last;
+      if (leavingEdge) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    });
 
     choices.forEach(({ label, className, onSelect }) => {
       const button = document.createElement('button');
@@ -3236,13 +3219,12 @@ window.editor = {
       actions.appendChild(button);
     });
 
-    overlay.addEventListener('click', () => {
-      close();
-      if (typeof onDismiss === 'function') onDismiss();
-    });
+    overlay.addEventListener('click', dismiss);
 
     document.body.appendChild(overlay);
     document.body.appendChild(dialog);
+    const firstButton = actions.querySelector('.confirm-btn');
+    if (firstButton) firstButton.focus();
   },
 
   /**
