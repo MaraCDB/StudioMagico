@@ -58,7 +58,7 @@
 
   const LANDSCAPE_SCENE = [
     placement('ground', 25, 97, 50, 0, 0),
-    placement('garland', 25, 10, 50, 0, 1),
+    placement('garland', 50, 16, 96, 0, 1),
     placement('hero', 18, 76, 28, 0, 3),
     placement('sidekick', 36, 83, 18, 0, 4),
     placement('scatter-1', 8, 34, 8, -12, 2),
