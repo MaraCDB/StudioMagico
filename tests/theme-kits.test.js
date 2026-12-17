@@ -249,3 +249,46 @@ describe('ThemeKits.parseAge', () => {
     expect(loadThemeKits([]).parseAge(input)).toBe(expected);
   });
 });
+
+describe('ThemeKits recipe frames', () => {
+  test('buildRecipeFrames gives the biglietto polaroid', () => {
+    const ThemeKits = loadThemeKits([]);
+    let counter = 0;
+    expect(ThemeKits.buildRecipeFrames('test', 'biglietto', () => `id-${counter++}`)).toEqual([{
+      id: 'id-0',
+      frame: 'polaroid',
+      src: null,
+      aspect: 1,
+      xPct: 30,
+      yPct: 50,
+      widthPct: 27,
+      rotation: 10,
+      fromRecipe: true
+    }]);
+  });
+
+  test('buildRecipeFrames returns [] for invito and for an unknown kit', () => {
+    const ThemeKits = loadThemeKits([]);
+    expect(ThemeKits.buildRecipeFrames('test', 'invito', () => 'x')).toEqual([]);
+    expect(ThemeKits.buildRecipeFrames('nope', 'biglietto', () => 'x')).toEqual([]);
+  });
+
+  test('recipe frames stay inside the sheet percentages', () => {
+    const frames = loadThemeKits([]).RECIPES.biglietto.frames;
+    frames.forEach((item) => {
+      ['xPct', 'yPct', 'widthPct'].forEach((key) => {
+        expect(item[key]).toBeGreaterThanOrEqual(0);
+        expect(item[key]).toBeLessThanOrEqual(100);
+      });
+    });
+  });
+
+  test('releaseRecipeFrames drops empty recipe frames and unmarks filled ones', () => {
+    const ThemeKits = loadThemeKits([]);
+    const plain = { id: 'a', src: 'data:image/png;base64,AA' };
+    const filled = { id: 'b', src: 'data:image/png;base64,BB', fromRecipe: true };
+    const empty = { id: 'c', src: null, frame: 'polaroid', fromRecipe: true };
+    expect(ThemeKits.releaseRecipeFrames([plain, filled, empty]))
+      .toEqual([plain, { id: 'b', src: 'data:image/png;base64,BB' }]);
+  });
+});

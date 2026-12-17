@@ -380,6 +380,7 @@ function renderStep2() {
     if (kitChanged) {
       state.kitPieces = [];
       state.badges = [];
+      state.photos = window.ThemeKits.releaseRecipeFrames(state.photos);
       delete state._openDraftId;
       delete state.festaName;
     }

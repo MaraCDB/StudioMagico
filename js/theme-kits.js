@@ -86,6 +86,7 @@
         placement('scatter-2', 47, 38, 6, 10, 2),
         placement('scatter-3', 96, 79, 5.5, 0, 2)
       ],
+      frames: [{ frame: 'polaroid', xPct: 30, yPct: 50, widthPct: 27, rotation: 10 }],
       zones: [{ fields: ['a_chi', 'messaggio', 'firma'], x: 440, y: 150, width: 320, height: 330 }],
       badge: { xPct: 88, yPct: 15, widthPct: 14 }
     },
@@ -208,6 +209,41 @@
   }
 
   /**
+   * Builds the empty photo frames a format starts with.
+   * @param {string} kitId
+   * @param {string} tipo format id
+   * @param {function(): string} makeId id generator
+   * @returns {object[]}
+   */
+  function buildRecipeFrames(kitId, tipo, makeId) {
+    const recipe = RECIPES[tipo];
+    if (!getKit(kitId) || !recipe || !recipe.frames) return [];
+    return recipe.frames.map((entry) => ({
+      id: makeId(),
+      src: null,
+      aspect: 1,
+      ...entry,
+      fromRecipe: true
+    }));
+  }
+
+  /**
+   * Drops the recipe frames that are still empty and keeps the filled ones as plain photos.
+   * @param {object[]} photos
+   * @returns {object[]}
+   */
+  function releaseRecipeFrames(photos) {
+    return (Array.isArray(photos) ? photos : [])
+      .filter((photo) => !(photo.fromRecipe && !photo.src))
+      .map((photo) => {
+        if (!photo.fromRecipe) return photo;
+        const released = { ...photo };
+        delete released.fromRecipe;
+        return released;
+      });
+  }
+
+  /**
    * Builds the starting kit pieces of a format. The ground strip is skipped so the scene stands on the bottom edge.
    * @param {string} kitId
    * @param {string} tipo format id
@@ -254,6 +290,8 @@
     pieceSrc,
     buildKitTemplate,
     buildRecipePieces,
+    buildRecipeFrames,
+    releaseRecipeFrames,
     letteringPresets,
     parseAge
   };

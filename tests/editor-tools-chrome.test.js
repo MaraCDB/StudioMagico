@@ -3,7 +3,7 @@ const { findEmoji } = require('./helpers/emoji');
 const { readCss } = require('./helpers/read-css');
 
 const toolLabels = ['Sticker', 'Testo', 'Nastro', 'Colore', 'Forme', 'Sfondo', 'Foto'];
-const panelIds = ['panel-sticker', 'panel-text', 'panel-tape', 'panel-color', 'panel-background', 'panel-shape'];
+const panelIds = ['panel-sticker', 'panel-text', 'panel-tape', 'panel-color', 'panel-background', 'panel-shape', 'panel-photo'];
 const contentGridSelector = '.sticker-grid, .font-grid';
 
 function openEditor(size) {

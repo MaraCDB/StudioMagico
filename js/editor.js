@@ -292,6 +292,9 @@ window.editor = {
     state.selectedKitPieceId = null;
     if (state.kitId && !state._restoredFromDraft && state.kitPieces.length === 0) {
       state.kitPieces = window.ThemeKits.buildRecipePieces(state.kitId, state.tipo, () => this._newKitPieceId());
+      if (!state.photos.some(photo => photo.fromRecipe)) {
+        state.photos.push(...window.ThemeKits.buildRecipeFrames(state.kitId, state.tipo, () => this._newPhotoId()));
+      }
       const recipe = window.ThemeKits.RECIPES[state.tipo];
       state.badges = typeof state.age === 'number' && recipe
         ? [this._createBadgeData(state.age, recipe.badge)]
@@ -1095,8 +1098,7 @@ window.editor = {
     if (!Array.isArray(window.APP_STATE.photos)) {
       window.APP_STATE.photos = [];
     }
-    const id = 'ph_' + Date.now().toString(36) + '_' +
-               Math.random().toString(36).slice(2, 7);
+    const id = this._newPhotoId();
     // larghezza default 35% del canvas, centrata
     const defaultWPct = 35;
     const safeAspect = (typeof aspect === 'number' && aspect > 0) ? aspect : 1;
@@ -1115,6 +1117,10 @@ window.editor = {
     this._selectPhoto(id);
   },
 
+  _newPhotoId() {
+    return 'ph_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  },
+
   /**
    * Adds an empty photo frame at the centre of the canvas and selects it.
    * @param {string} [frameId] frame id
@@ -1125,8 +1131,7 @@ window.editor = {
     if (!Array.isArray(window.APP_STATE.photos)) {
       window.APP_STATE.photos = [];
     }
-    const id = 'ph_' + Date.now().toString(36) + '_' +
-               Math.random().toString(36).slice(2, 7);
+    const id = this._newPhotoId();
     const data = {
       id,
       frame: frameId,
@@ -1190,8 +1195,22 @@ window.editor = {
     const onTap = frame && !isFilledFrame ? () => window.tools.photo.pickFor(data.id) : null;
     this._attachPhotoMoveDrag(el, data, 'photos', onTap);
 
-    canvas.appendChild(el);
+    if (data.fromRecipe) {
+      el.classList.add('is-recipe-frame');
+      this._placeRecipeFrame(canvas, el);
+    } else {
+      canvas.appendChild(el);
+    }
     return el;
+  },
+
+  _placeRecipeFrame(canvas, el) {
+    const recipeFrames = canvas.querySelectorAll('.photo-el.is-recipe-frame');
+    const anchor = recipeFrames.length
+      ? recipeFrames[recipeFrames.length - 1]
+      : canvas.querySelector('svg.template-svg');
+    if (anchor) anchor.after(el);
+    else canvas.prepend(el);
   },
 
   /**
@@ -1537,7 +1556,10 @@ window.editor = {
     this._attachPhotoMoveDrag(el, data, 'kitPieces');
 
     const pieces = canvas.querySelectorAll('.kitpiece-el');
-    const anchor = pieces.length ? pieces[pieces.length - 1] : canvas.querySelector('svg.template-svg');
+    const recipeFrames = canvas.querySelectorAll('.photo-el.is-recipe-frame');
+    const anchor = pieces.length
+      ? pieces[pieces.length - 1]
+      : recipeFrames.length ? recipeFrames[recipeFrames.length - 1] : canvas.querySelector('svg.template-svg');
     if (anchor) anchor.after(el);
     else canvas.prepend(el);
     return el;
@@ -3220,9 +3242,9 @@ window.editor = {
    * Shows the confirm dialog. On confirm it removes only what the child added:
    * stickers, texts (free texts and texts typed in the template zones, whose
    * empty-zone placeholders come back), tapes, brush strokes, coloured zones,
-   * kit pieces added from the tool, and the badges, photos, shapes and letterings
-   * the child added. Kit recipe pieces, the recipe badge and everything
-   * seeded by a user template stay.
+   * kit pieces added from the tool, and the badges, photos, frames, shapes and
+   * letterings the child added. Kit recipe pieces, the recipe badge and everything
+   * seeded by a user template stay; the recipe photo frame stays but is emptied.
    * Saves an undo snapshot before clearing.
    */
   clearAll() {
@@ -3247,7 +3269,8 @@ window.editor = {
     state.tapes = this._keepTemplateItems('tapes', () => false);
     state.kitPieces = this._keepTemplateItems('kitPieces', piece => piece.childAdded !== true);
     state.badges = this._keepTemplateItems('badges', badge => badge.childAdded !== true);
-    state.photos = this._keepTemplateItems('photos', () => false);
+    state.photos = this._keepTemplateItems('photos', photo => photo.fromRecipe === true)
+      .map(photo => (photo.fromRecipe ? { ...photo, src: null } : photo));
     state.shapes = this._keepTemplateItems('shapes', () => false);
     state.letterings = this._keepTemplateItems('letterings', () => false);
     state.brushStrokes = [];
