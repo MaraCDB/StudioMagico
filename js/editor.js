@@ -1116,6 +1116,34 @@ window.editor = {
   },
 
   /**
+   * Adds an empty photo frame at the centre of the canvas and selects it.
+   * @param {string} [frameId] frame id
+   * @returns {string} the id of the new frame
+   */
+  addEmptyFrame(frameId = 'polaroid') {
+    this.saveSnapshot();
+    if (!Array.isArray(window.APP_STATE.photos)) {
+      window.APP_STATE.photos = [];
+    }
+    const id = 'ph_' + Date.now().toString(36) + '_' +
+               Math.random().toString(36).slice(2, 7);
+    const data = {
+      id,
+      frame: frameId,
+      src: null,
+      aspect: 1,
+      widthPct: 35,
+      xPct: 50,
+      yPct: 50,
+      rotation: 0
+    };
+    window.APP_STATE.photos.push(data);
+    this._createPhotoEl(data);
+    this._selectPhoto(id);
+    return id;
+  },
+
+  /**
    * Ricrea i .photo-el dal DOM in base a APP_STATE.photos.
    */
   renderPhotos() {
@@ -1136,16 +1164,23 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return null;
 
+    const frame = window.PhotoFrames.getFrame(data.frame);
+    if (!frame && !data.src) return null;
+
     const el = document.createElement('div');
     el.className = 'photo-el';
     el.dataset.id = data.id;
     this._applyPhotoStyle(el, data);
 
-    const img = document.createElement('img');
-    img.draggable = false;
-    img.src = data.src;
-    img.alt = '';
-    el.appendChild(img);
+    if (frame) {
+      this._appendFramedContent(el, frame, data);
+    } else {
+      const img = document.createElement('img');
+      img.draggable = false;
+      img.src = data.src;
+      img.alt = '';
+      el.appendChild(img);
+    }
 
     this._appendPhotoControls(el, data, () => this._removePhoto(data.id));
 
@@ -1153,6 +1188,27 @@ window.editor = {
 
     canvas.appendChild(el);
     return el;
+  },
+
+  _appendFramedContent(el, frame, data) {
+    el.classList.add('is-framed');
+    el.style.aspectRatio = frame.viewBox[0] + ' / ' + frame.viewBox[1];
+    const svg = window.PhotoFrames.buildFrameSvg(document, frame.id, data.src, window.PhotoFrames.newClipId());
+    svg.classList.add('photo-frame-svg');
+    el.appendChild(svg);
+    if (svg.querySelector('image')) return;
+
+    const placeholder = document.createElement('div');
+    placeholder.className = 'frame-placeholder';
+    placeholder.style.left = (frame.window.x / frame.viewBox[0] * 100) + '%';
+    placeholder.style.top = (frame.window.y / frame.viewBox[1] * 100) + '%';
+    placeholder.style.width = (frame.window.width / frame.viewBox[0] * 100) + '%';
+    placeholder.style.height = (frame.window.height / frame.viewBox[1] * 100) + '%';
+    placeholder.innerHTML = window.UiIcons.svg('camera');
+    const label = document.createElement('span');
+    label.textContent = 'Tocca per aggiungere una foto';
+    placeholder.appendChild(label);
+    el.appendChild(placeholder);
   },
 
   _appendPhotoControls(el, data, onRemove) {
