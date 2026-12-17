@@ -2010,7 +2010,8 @@ window.tools.photo = {
    */
   _renderFrameGrid() {
     if (!this.panelEl) return;
-    const selectedId = window.APP_STATE.selectedPhotoId;
+    const selectedElement = document.querySelector('#card-canvas .photo-el.selected');
+    const selectedId = selectedElement ? selectedElement.dataset.id : null;
     const selectedPhoto = selectedId
       ? (window.APP_STATE.photos || []).find(photo => photo.id === selectedId)
       : null;
