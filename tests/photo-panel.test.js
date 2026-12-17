@@ -1,4 +1,5 @@
 const { loadApp } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 
 function openEditor(size) {
   const app = loadApp(size);
@@ -112,5 +113,14 @@ describe('Foto panel on phone sheet', () => {
     expect(closeButton).not.toBeNull();
     closeButton.click();
     expect(document.getElementById('panel-photo').hidden).toBe(true);
+  });
+});
+
+describe('frame grid previews', () => {
+  test('preview area has a neutral background so white frame decorations read', () => {
+    const rule = readCss('editor').match(/\.frame-grid-btn svg\s*\{([^}]*)\}/);
+
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/background:\s*#[0-9a-f]{6}/i);
   });
 });

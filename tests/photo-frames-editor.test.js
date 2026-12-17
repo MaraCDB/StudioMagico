@@ -142,18 +142,21 @@ describe('editor framed photos', () => {
   });
 
   test('placeholder and change button are hidden in print and export', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'print.css'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'print.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const mediaPrintBody = css.slice(css.indexOf('@media print'));
     const standaloneCss = css.slice(0, css.indexOf('@media print'));
     const hidesIn = (source, scopePattern, className) => source.split('}').some(rule => {
-      const selector = rule.split('{')[0];
-      return scopePattern.test(selector) && selector.includes(className);
+      const open = rule.lastIndexOf('{');
+      if (open < 0) return false;
+      const selectors = rule.slice(0, open).split(',').map(selector => selector.trim());
+      return selectors.some(selector => scopePattern.test(selector) && selector.endsWith(className))
+        && /display:\s*none\s*!important/.test(rule.slice(open + 1));
     });
 
     ['.frame-placeholder', '.photo-change-btn'].forEach(className => {
       expect(hidesIn(standaloneCss, /body\.printing/, className)).toBe(true);
       expect(hidesIn(standaloneCss, /body\.exporting-png #card-canvas/, className)).toBe(true);
-      expect(hidesIn(mediaPrintBody, /^[^]*$/, className)).toBe(true);
+      expect(hidesIn(mediaPrintBody, /^\.[a-z-]+$/, className)).toBe(true);
     });
   });
 });
@@ -325,6 +328,39 @@ describe('editor frame switching from the Foto panel', () => {
     expect(element.classList.contains('is-framed')).toBe(false);
     expect(element.querySelector('img').getAttribute('src')).toBe(photoSource);
     expect(document.querySelectorAll('.photo-el[data-id="p1"]')).toHaveLength(1);
+  });
+
+  test('undo leaves nothing selected, so the panel adds a new frame instead of changing one', () => {
+    const { window, document, editor } = startCardEditor();
+    const id = editor.addEmptyFrame('polaroid');
+    editor.setPhotoSource(id, photoSource, 1.5);
+    editor.undo();
+    expect(window.APP_STATE.selectedPhotoId).toBe(id);
+    expect(document.querySelectorAll('.photo-el.selected')).toHaveLength(0);
+    const photosBefore = window.APP_STATE.photos.length;
+
+    openFotoPanel(document);
+    expect(document.querySelector('#panel-photo .photo-frames-title').textContent.trim()).toBe('Cornici');
+    frameButton(document, 'circle').click();
+
+    expect(window.APP_STATE.photos).toHaveLength(photosBefore + 1);
+    expect(window.APP_STATE.photos.find(photo => photo.id === id).frame).toBe('polaroid');
+  });
+
+  test('Nessuna cornice on a recipe frame releases it into a plain photo', () => {
+    const { window, document, editor } = startCardEditor();
+    window.APP_STATE.photos = [plainPhoto({ id: 'r1', frame: 'rounded', fromRecipe: true })];
+    editor.renderPhotos();
+    editor._selectPhoto('r1');
+    expect(document.querySelector('.photo-el[data-id="r1"]').classList.contains('is-recipe-frame')).toBe(true);
+
+    openFotoPanel(document);
+    frameButton(document, '').click();
+
+    const data = window.APP_STATE.photos.find(photo => photo.id === 'r1');
+    expect(data).not.toHaveProperty('frame');
+    expect(data).not.toHaveProperty('fromRecipe');
+    expect(document.querySelector('.photo-el[data-id="r1"]').classList.contains('is-recipe-frame')).toBe(false);
   });
 
   test('Nessuna cornice is hidden for an empty frame', () => {

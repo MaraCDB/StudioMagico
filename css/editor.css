@@ -1185,4 +1185,6 @@ body[class*="mode-editor-"] .editor-bar {
   height: 56px;
   overflow: visible;
   pointer-events: none;
+  background: #cdc6b8;
+  border-radius: 8px;
 }
