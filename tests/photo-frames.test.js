@@ -66,3 +66,28 @@ test('new frames keep their aspect ratios', () => {
   expect(PhotoFrames.frameAspect('stamp')).toBeCloseTo(100 / 120);
   expect(PhotoFrames.frameAspect('puzzle')).toBe(1);
 });
+
+function documentPosition(first, second) {
+  return first.compareDocumentPosition(second) & document.defaultView.Node.DOCUMENT_POSITION_FOLLOWING;
+}
+
+test.each(['rounded', 'circle', 'pin', 'puzzle'])('%s border paints above the photo when filled', id => {
+  const svg = PhotoFrames.buildFrameSvg(document, id, 'data:image/png;base64,AAAA', 'photo-frame-clip-10');
+  const image = svg.querySelector('image');
+  const border = svg.querySelector('[stroke]:not([stroke-dasharray])');
+  expect(documentPosition(image, border)).toBeTruthy();
+});
+
+test.each(['rounded', 'circle', 'pin', 'puzzle'])('%s empty state keeps decoration then outline', id => {
+  const svg = PhotoFrames.buildFrameSvg(document, id, null, 'photo-frame-clip-11');
+  const border = svg.querySelector('[stroke]:not([stroke-dasharray])');
+  const outline = svg.querySelector('[stroke-dasharray]');
+  expect(documentPosition(border, outline)).toBeTruthy();
+});
+
+test.each(['polaroid', 'stamp'])('%s card paints below the photo when filled', id => {
+  const svg = PhotoFrames.buildFrameSvg(document, id, 'data:image/png;base64,AAAA', 'photo-frame-clip-12');
+  const image = svg.querySelector('image');
+  const card = svg.querySelector('[fill="#FFFFFF"]');
+  expect(documentPosition(card, image)).toBeTruthy();
+});

@@ -61,6 +61,7 @@
       viewBox: [100, 100],
       window: { x: 2, y: 2, width: 96, height: 96 },
       clipPath: ROUNDED_PATH,
+      decorationOver: true,
       decoration: [
         {
           tag: 'rect',
@@ -78,6 +79,7 @@
       viewBox: [100, 100],
       window: { x: 2, y: 2, width: 96, height: 96 },
       clipPath: CIRCLE_PATH,
+      decorationOver: true,
       decoration: [
         {
           tag: 'circle',
@@ -95,6 +97,7 @@
       viewBox: [100, 125],
       window: { x: 6, y: 2, width: 88, height: 119 },
       clipPath: PIN_PATH,
+      decorationOver: true,
       decoration: [
         {
           tag: 'path',
@@ -138,6 +141,7 @@
       viewBox: [100, 100],
       window: { x: 6, y: 2, width: 90, height: 90 },
       clipPath: PUZZLE_PATH,
+      decorationOver: true,
       decoration: [
         {
           tag: 'path',
@@ -191,7 +195,8 @@
 
   /**
    * Builds the inline SVG of a frame: decoration, then the photo clipped to the
-   * frame window, or the empty outline when there is no safe photo.
+   * frame window, or the empty outline when there is no safe photo. Frames
+   * flagged decorationOver paint the decoration above the photo instead.
    * @param {Document} document document used to create the elements
    * @param {string} frameId frame id
    * @param {string|null} src raster data URI of the photo
@@ -212,9 +217,11 @@
     clipPath.appendChild(clipShape);
     svg.appendChild(clipPath);
 
-    frame.decoration.forEach(shape => svg.appendChild(createShape(document, shape)));
+    const appendDecoration = () => frame.decoration.forEach(shape => svg.appendChild(createShape(document, shape)));
+    const isFilled = safeValues().isSafeRasterDataUri(src);
+    if (!isFilled || !frame.decorationOver) appendDecoration();
 
-    if (safeValues().isSafeRasterDataUri(src)) {
+    if (isFilled) {
       const image = document.createElementNS(SVG_NAMESPACE, 'image');
       image.setAttribute('href', src);
       image.setAttribute('x', String(frame.window.x));
@@ -224,6 +231,7 @@
       image.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       image.setAttribute('clip-path', 'url(#' + clipId + ')');
       svg.appendChild(image);
+      if (frame.decorationOver) appendDecoration();
     } else {
       svg.appendChild(createShape(document, frame.emptyOutline));
     }
