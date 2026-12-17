@@ -397,6 +397,7 @@
 }
 .photo-el:active { cursor: grabbing; }
 .photo-el.is-recipe-frame { z-index: auto; }
+.photo-el.is-recipe-frame.selected { z-index: 1; }
 
 .photo-el img {
   display: block;

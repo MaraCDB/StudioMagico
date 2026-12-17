@@ -1,4 +1,5 @@
 const { loadApp } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 
 const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
 const textRect = { left: 350, top: 120, right: 650, bottom: 150, width: 300, height: 30 };
@@ -152,5 +153,28 @@ describe('recipe photo frame', () => {
     expect(document.querySelector(`.photo-el[data-id="${childId}"]`)).toBeNull();
     expect(document.querySelector(`.photo-el.is-recipe-frame[data-id="${recipeFrame.id}"] image`)).toBeNull();
     expectRecipeFrameBeforePieces(document);
+  });
+});
+
+describe('recipe frame stacking while selected', () => {
+  function zIndexOf(css, selector) {
+    const escapedSelector = selector.replace(/[.]/g, '\\.');
+    const rule = css.match(new RegExp(`(?:^|\\})\\s*${escapedSelector}\\s*\\{([^}]*)\\}`));
+    const declaration = rule && rule[1].match(/z-index:\s*(-?\d+|auto)/);
+    return declaration ? declaration[1] : null;
+  }
+
+  test('selected recipe frame paints above kit pieces and below text', () => {
+    const css = readCss('canvas');
+    const selectedFrameZ = zIndexOf(css, '.photo-el.is-recipe-frame.selected');
+    const kitPieceZ = zIndexOf(css, '.kitpiece-el');
+
+    expect(selectedFrameZ).not.toBeNull();
+    expect(Number(selectedFrameZ)).toBeGreaterThan(kitPieceZ === null || kitPieceZ === 'auto' ? 0 : Number(kitPieceZ));
+    expect(Number(selectedFrameZ)).toBeLessThan(40);
+  });
+
+  test('unselected recipe frame keeps z-index auto so kit pieces paint over it', () => {
+    expect(zIndexOf(readCss('canvas'), '.photo-el.is-recipe-frame')).toBe('auto');
   });
 });
