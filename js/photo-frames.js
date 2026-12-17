@@ -3,6 +3,31 @@
   const CLIP_ID_PREFIX = 'photo-frame-clip-';
   let clipIdCounter = 0;
 
+  function perforatedRectPath(offset, width, height, biteCountX, biteCountY, biteRadius) {
+    const diameter = biteRadius * 2;
+    const gapX = (width / biteCountX / 2 - biteRadius).toFixed(2);
+    const gapY = (height / biteCountY / 2 - biteRadius).toFixed(2);
+    const horizontalSide = (direction, count) =>
+      ('h' + direction * gapX + 'a' + biteRadius + ' ' + biteRadius + ' 0 0 0 ' + direction * diameter + ' 0h' + direction * gapX).repeat(count);
+    const verticalSide = (direction, count) =>
+      ('v' + direction * gapY + 'a' + biteRadius + ' ' + biteRadius + ' 0 0 0 0 ' + direction * diameter + 'v' + direction * gapY).repeat(count);
+    return (
+      'M' + offset + ' ' + offset +
+      horizontalSide(1, biteCountX) +
+      verticalSide(1, biteCountY) +
+      horizontalSide(-1, biteCountX) +
+      verticalSide(-1, biteCountY) +
+      'Z'
+    );
+  }
+
+  const ROUNDED_PATH = 'M14 2H86A12 12 0 0 1 98 14V86A12 12 0 0 1 86 98H14A12 12 0 0 1 2 86V14A12 12 0 0 1 14 2Z';
+  const CIRCLE_PATH = 'M2 50A48 48 0 1 1 98 50A48 48 0 1 1 2 50Z';
+  const PIN_PATH ='M50 121L85.64 71.81A44 44 0 1 0 14.36 71.81Z';
+  const PUZZLE_PATH =
+    'M6 22H41V18.48A9 9 0 1 1 51 18.48V22H76V52H79.52A9 9 0 1 1 79.52 62H76V92H6V62H9.52A9 9 0 1 0 9.52 52H6Z';
+  const STAMP_PATH = perforatedRectPath(0.5, 99, 119, 12, 15, 2.2);
+
   const FRAMES = [
     {
       id: 'polaroid',
@@ -28,6 +53,100 @@
           'stroke-width': 0.8,
           'stroke-dasharray': '3 2'
         }
+      }
+    },
+    {
+      id: 'rounded',
+      label: 'Rettangolo',
+      viewBox: [100, 100],
+      window: { x: 2, y: 2, width: 96, height: 96 },
+      clipPath: ROUNDED_PATH,
+      decoration: [
+        {
+          tag: 'rect',
+          attrs: { x: 2, y: 2, width: 96, height: 96, rx: 12, fill: 'none', stroke: '#5BC0EB', 'stroke-width': 3 }
+        }
+      ],
+      emptyOutline: {
+        tag: 'path',
+        attrs: { d: ROUNDED_PATH, fill: 'none', stroke: '#C9BFAE', 'stroke-width': 0.8, 'stroke-dasharray': '3 2' }
+      }
+    },
+    {
+      id: 'circle',
+      label: 'Cerchio',
+      viewBox: [100, 100],
+      window: { x: 2, y: 2, width: 96, height: 96 },
+      clipPath: CIRCLE_PATH,
+      decoration: [
+        {
+          tag: 'circle',
+          attrs: { cx: 50, cy: 50, r: 48, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 3 }
+        }
+      ],
+      emptyOutline: {
+        tag: 'path',
+        attrs: { d: CIRCLE_PATH, fill: 'none', stroke: '#C9BFAE', 'stroke-width': 0.8, 'stroke-dasharray': '3 2' }
+      }
+    },
+    {
+      id: 'pin',
+      label: 'Pin',
+      viewBox: [100, 125],
+      window: { x: 6, y: 2, width: 88, height: 119 },
+      clipPath: PIN_PATH,
+      decoration: [
+        {
+          tag: 'path',
+          attrs: { d: PIN_PATH, fill: 'none', stroke: '#E63946', 'stroke-width': 4, 'stroke-linejoin': 'round' }
+        }
+      ],
+      emptyOutline: {
+        tag: 'path',
+        attrs: { d: PIN_PATH, fill: 'none', stroke: '#C9BFAE', 'stroke-width': 0.8, 'stroke-dasharray': '3 2' }
+      }
+    },
+    {
+      id: 'stamp',
+      label: 'Francobollo',
+      viewBox: [100, 120],
+      window: { x: 10, y: 10, width: 80, height: 100 },
+      clipPath: 'M10 10H90V110H10Z',
+      decoration: [
+        {
+          tag: 'path',
+          attrs: { d: STAMP_PATH, fill: '#FFFFFF', stroke: '#E2D8C6', 'stroke-width': 0.8 }
+        }
+      ],
+      emptyOutline: {
+        tag: 'rect',
+        attrs: {
+          x: 10,
+          y: 10,
+          width: 80,
+          height: 100,
+          fill: 'none',
+          stroke: '#C9BFAE',
+          'stroke-width': 0.8,
+          'stroke-dasharray': '3 2'
+        }
+      }
+    },
+    {
+      id: 'puzzle',
+      label: 'Puzzle',
+      viewBox: [100, 100],
+      window: { x: 6, y: 2, width: 90, height: 90 },
+      clipPath: PUZZLE_PATH,
+      decoration: [
+        {
+          tag: 'path',
+          attrs: { d: PUZZLE_PATH, fill: 'none', stroke: '#9BE564', 'stroke-width': 3, 'stroke-linejoin': 'round' }
+        }
+      ],
+      emptyOutline: {
+        tag: 'path',
+        attrs: { d: PUZZLE_PATH, fill: 'none', stroke: '#C9BFAE', 'stroke-width': 0.8, 'stroke-dasharray': '3 2' }
       }
     }
   ];

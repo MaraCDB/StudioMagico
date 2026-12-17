@@ -40,3 +40,29 @@ test('unknown frame builds nothing', () => {
 test('clip ids are unique', () => {
   expect(PhotoFrames.newClipId()).not.toBe(PhotoFrames.newClipId());
 });
+
+const CATALOGUE_IDS = ['polaroid', 'rounded', 'circle', 'pin', 'stamp', 'puzzle'];
+
+test('FRAMES ids are in catalogue order', () => {
+  expect(PhotoFrames.FRAMES.map(frame => frame.id)).toEqual(CATALOGUE_IDS);
+});
+
+test('each frame builds a filled svg with a clip and an empty svg with no image', () => {
+  CATALOGUE_IDS.forEach(id => {
+    const filled = PhotoFrames.buildFrameSvg(document, id, 'data:image/png;base64,AAAA', 'photo-frame-clip-9');
+    expect(filled.querySelector('clipPath#photo-frame-clip-9 path').getAttribute('d')).toMatch(/^M.+Z$/);
+    expect(filled.querySelector('image').getAttribute('clip-path')).toBe('url(#photo-frame-clip-9)');
+    expect(filled.querySelector('[stroke-dasharray]')).toBeNull();
+    const empty = PhotoFrames.buildFrameSvg(document, id, null, 'photo-frame-clip-9');
+    expect(empty.querySelector('image')).toBeNull();
+    expect(empty.querySelector('[stroke-dasharray]')).not.toBeNull();
+  });
+});
+
+test('new frames keep their aspect ratios', () => {
+  expect(PhotoFrames.frameAspect('rounded')).toBe(1);
+  expect(PhotoFrames.frameAspect('circle')).toBe(1);
+  expect(PhotoFrames.frameAspect('pin')).toBeCloseTo(100 / 125);
+  expect(PhotoFrames.frameAspect('stamp')).toBeCloseTo(100 / 120);
+  expect(PhotoFrames.frameAspect('puzzle')).toBe(1);
+});
