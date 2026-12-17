@@ -1142,3 +1142,47 @@ body[class*="mode-editor-"] .editor-bar {
 .photo-panel-btn:hover {
   border-color: var(--ui-purple);
 }
+
+.photo-frames-title {
+  margin-top: 14px;
+}
+
+.frame-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.frame-grid-none {
+  grid-column: 1 / -1;
+}
+
+.frame-grid-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ui-touch-target);
+  padding: 6px 4px;
+  background: var(--ui-sticker);
+  border: 2px solid var(--ui-rim);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-title);
+  font-weight: 600;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.frame-grid-btn:hover {
+  border-color: var(--ui-purple);
+}
+
+.frame-grid-btn svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+  overflow: visible;
+  pointer-events: none;
+}

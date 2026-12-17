@@ -1910,6 +1910,7 @@ window.tools.photo = {
   pngMinSide: 200,
   pngMaxChars: 600000,
   targetPhotoId: null,
+  frameTargetId: null,
 
   init() {
     this.destroy();
@@ -1938,8 +1939,9 @@ window.tools.photo = {
       <div class="photo-panel-title">Foto</div>
       <div class="photo-panel-actions">
         <button type="button" class="photo-panel-btn" data-photo-action="add-photo">Aggiungi foto</button>
-        <button type="button" class="photo-panel-btn" data-photo-action="add-frame">Aggiungi cornice vuota</button>
       </div>
+      <div class="photo-panel-title photo-frames-title">Cornici</div>
+      <div class="frame-grid"></div>
     `;
     window.MobileShell.decorateSheet(panel, () => this._setOpen(false));
     panel.addEventListener('click',     (e) => e.stopPropagation());
@@ -1948,11 +1950,10 @@ window.tools.photo = {
       this._setOpen(false);
       this._openPicker();
     });
-    panel.querySelector('[data-photo-action="add-frame"]').addEventListener('click', () => {
-      this._setOpen(false);
-      if (window.editor && typeof window.editor.addEmptyFrame === 'function') {
-        window.editor.addEmptyFrame('polaroid');
-      }
+    panel.querySelector('.frame-grid').addEventListener('click', (e) => {
+      const frameButton = e.target.closest('button[data-frame-id]');
+      if (!frameButton) return;
+      this._onFrameChosen(frameButton.dataset.frameId);
     });
     toolbar.appendChild(panel);
     this.panelEl = panel;
@@ -1995,8 +1996,59 @@ window.tools.photo = {
   _setOpen(open) {
     if (this.buttonEl) this.buttonEl.classList.toggle('active', open);
     if (this.panelEl) this.panelEl.hidden = !open;
-    if (open) window.tools.closeAllExcept('photo');
+    if (open) {
+      this._renderFrameGrid();
+      window.tools.closeAllExcept('photo');
+    }
     window.MobileShell.syncSheetInset();
+  },
+
+  /**
+   * Fills the frame grid. When a photo is selected the grid switches that
+   * photo's frame, and offers "Nessuna cornice" only if the photo has a source.
+   * @private
+   */
+  _renderFrameGrid() {
+    if (!this.panelEl) return;
+    const selectedId = window.APP_STATE.selectedPhotoId;
+    const selectedPhoto = selectedId
+      ? (window.APP_STATE.photos || []).find(photo => photo.id === selectedId)
+      : null;
+    this.frameTargetId = selectedPhoto ? selectedPhoto.id : null;
+    this.panelEl.querySelector('.photo-frames-title').textContent =
+      selectedPhoto ? 'Cambia la cornice' : 'Cornici';
+
+    const grid = this.panelEl.querySelector('.frame-grid');
+    grid.textContent = '';
+    if (selectedPhoto && selectedPhoto.src) {
+      const noneButton = document.createElement('button');
+      noneButton.type = 'button';
+      noneButton.className = 'photo-panel-btn frame-grid-none';
+      noneButton.dataset.frameId = '';
+      noneButton.textContent = 'Nessuna cornice';
+      grid.appendChild(noneButton);
+    }
+    window.PhotoFrames.FRAMES.forEach(frame => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'frame-grid-btn';
+      button.dataset.frameId = frame.id;
+      button.title = frame.label;
+      button.setAttribute('aria-label', frame.label);
+      button.appendChild(window.PhotoFrames.buildFrameSvg(document, frame.id, null, window.PhotoFrames.newClipId()));
+      const label = document.createElement('span');
+      label.textContent = frame.label;
+      button.appendChild(label);
+      grid.appendChild(button);
+    });
+  },
+
+  _onFrameChosen(frameId) {
+    const targetId = this.frameTargetId;
+    this._setOpen(false);
+    if (!window.editor) return;
+    if (!targetId) window.editor.addEmptyFrame(frameId);
+    else window.editor.setPhotoFrame(targetId, frameId || null);
   },
 
   _openPicker() {

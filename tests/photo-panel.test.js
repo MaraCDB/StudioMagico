@@ -29,7 +29,7 @@ describe.each([
     app = openEditor(size);
   });
 
-  test('Foto button opens the panel with the two actions', () => {
+  test('Foto button opens the panel with the add action and the frame grid', () => {
     const { document, window } = app;
     const panel = document.getElementById('panel-photo');
     expect(panel.hidden).toBe(true);
@@ -37,7 +37,8 @@ describe.each([
     expect(panel.hidden).toBe(false);
     expect(window.tools.photo.panelEl).toBe(panel);
     expect(photoAction(document, 'add-photo').textContent.trim()).toBe('Aggiungi foto');
-    expect(photoAction(document, 'add-frame').textContent.trim()).toBe('Aggiungi cornice vuota');
+    expect(photoAction(document, 'add-frame')).toBeNull();
+    expect(panel.querySelector('.photo-frames-title').textContent.trim()).toBe('Cornici');
   });
 
   test('Foto button does not open the picker directly and toggles the panel', () => {
@@ -60,13 +61,28 @@ describe.each([
     expect(document.getElementById('panel-photo').hidden).toBe(true);
   });
 
-  test('Aggiungi cornice vuota adds an empty polaroid and closes the panel', () => {
+  test('frame grid lists the six frames', () => {
+    const { document, window } = app;
+    toolButton(document, 'photo').click();
+    const buttons = [...document.querySelectorAll('#panel-photo .frame-grid button[data-frame-id]')];
+    expect(buttons.map(button => button.dataset.frameId)).toEqual(window.PhotoFrames.FRAMES.map(frame => frame.id));
+    buttons.forEach(button => {
+      expect(button.querySelector('svg')).not.toBeNull();
+      expect(button.title).toBe(window.PhotoFrames.getFrame(button.dataset.frameId).label);
+    });
+    const clipIds = [...document.querySelectorAll('clipPath')].map(clip => clip.id);
+    expect(new Set(clipIds).size).toBe(clipIds.length);
+  });
+
+  test('tapping a frame with nothing selected adds that empty frame', () => {
     const { document, window } = app;
     const before = (window.APP_STATE.photos || []).length;
     toolButton(document, 'photo').click();
-    photoAction(document, 'add-frame').click();
+    expect(document.querySelector('#panel-photo .photo-frames-title').textContent.trim()).toBe('Cornici');
+    expect(document.querySelector('#panel-photo [data-frame-id=""]')).toBeNull();
+    document.querySelector('#panel-photo [data-frame-id="circle"]').click();
     expect(window.APP_STATE.photos).toHaveLength(before + 1);
-    expect(window.APP_STATE.photos[before]).toMatchObject({ frame: 'polaroid', src: null });
+    expect(window.APP_STATE.photos[before]).toMatchObject({ frame: 'circle', src: null });
     expect(document.getElementById('panel-photo').hidden).toBe(true);
   });
 

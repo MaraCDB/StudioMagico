@@ -1234,6 +1234,29 @@ window.editor = {
     this._selectPhoto(id);
   },
 
+  /**
+   * Sets or removes the frame of an existing photo in place, keeping its
+   * source, position, size, rotation, recipe flag and selection.
+   * Removing the frame (null) does nothing when the entry has no photo.
+   * @param {string} id photo id
+   * @param {string|null} frameId new frame id, or null for no frame
+   */
+  setPhotoFrame(id, frameId) {
+    const data = (window.APP_STATE.photos || []).find(photo => photo.id === id);
+    if (!data) return;
+    if (frameId === null ? !data.src : !window.PhotoFrames.getFrame(frameId)) return;
+    if (data.frame === (frameId === null ? undefined : frameId)) return;
+    this.saveSnapshot();
+    if (frameId === null) delete data.frame;
+    else data.frame = frameId;
+    const canvas = document.getElementById('card-canvas');
+    const previous = canvas && canvas.querySelector(`.photo-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
+    const replacement = this._createPhotoEl(data);
+    if (previous && replacement) previous.replaceWith(replacement);
+    else if (previous) previous.remove();
+    this._selectPhoto(id);
+  },
+
   _appendChangePhotoButton(el, data) {
     const button = document.createElement('button');
     button.type = 'button';

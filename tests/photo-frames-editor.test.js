@@ -281,3 +281,110 @@ describe('editor fill and change a frame', () => {
     expect(document.querySelector(`.photo-el[data-id="${emptyId}"] .photo-change-btn`)).toBeNull();
   });
 });
+
+describe('editor frame switching from the Foto panel', () => {
+  const photoSource = 'data:image/jpeg;base64,AAAA';
+
+  function frameButton(document, frameId) {
+    return document.querySelector(`#panel-photo [data-frame-id="${frameId}"]`);
+  }
+
+  function openFotoPanel(document) {
+    document.querySelector('#toolbar .tool-btn[data-tool="photo"]').click();
+  }
+
+  function startWithPlainPhoto() {
+    const app = startCardEditor();
+    app.window.APP_STATE.photos = [plainPhoto({ xPct: 40, yPct: 60, rotation: 12 })];
+    app.editor.renderPhotos();
+    app.editor._selectPhoto('p1');
+    return app;
+  }
+
+  test('a selected plain photo can get a frame and lose it again', () => {
+    const { window, document } = startWithPlainPhoto();
+    openFotoPanel(document);
+    expect(document.querySelector('#panel-photo .photo-frames-title').textContent.trim()).toBe('Cambia la cornice');
+    expect(frameButton(document, '').textContent.trim()).toContain('Nessuna cornice');
+
+    frameButton(document, 'circle').click();
+    let data = window.APP_STATE.photos.find(photo => photo.id === 'p1');
+    expect(data).toMatchObject({ frame: 'circle', src: photoSource, xPct: 40, yPct: 60, rotation: 12, widthPct: 35 });
+    let element = document.querySelector('.photo-el[data-id="p1"]');
+    expect(element.classList.contains('is-framed')).toBe(true);
+    expect(element.querySelector('image')).not.toBeNull();
+    expect(element.classList.contains('selected')).toBe(true);
+    expect(window.APP_STATE.selectedPhotoId).toBe('p1');
+
+    openFotoPanel(document);
+    frameButton(document, '').click();
+    data = window.APP_STATE.photos.find(photo => photo.id === 'p1');
+    expect(data.frame).toBeUndefined();
+    expect(data).toMatchObject({ src: photoSource, xPct: 40, yPct: 60, rotation: 12, widthPct: 35 });
+    element = document.querySelector('.photo-el[data-id="p1"]');
+    expect(element.classList.contains('is-framed')).toBe(false);
+    expect(element.querySelector('img').getAttribute('src')).toBe(photoSource);
+    expect(document.querySelectorAll('.photo-el[data-id="p1"]')).toHaveLength(1);
+  });
+
+  test('Nessuna cornice is hidden for an empty frame', () => {
+    const { document, editor } = startCardEditor();
+    editor.addEmptyFrame('stamp');
+    openFotoPanel(document);
+    expect(document.querySelector('#panel-photo .photo-frames-title').textContent.trim()).toBe('Cambia la cornice');
+    expect(frameButton(document, '')).toBeNull();
+    expect(frameButton(document, 'puzzle')).not.toBeNull();
+  });
+
+  test('switching an empty frame keeps it empty and in place', () => {
+    const { window, document, editor } = startCardEditor();
+    const id = editor.addEmptyFrame('stamp');
+    openFotoPanel(document);
+    frameButton(document, 'pin').click();
+    expect(window.APP_STATE.photos.find(photo => photo.id === id)).toMatchObject({ frame: 'pin', src: null });
+    expect(document.querySelector(`.photo-el[data-id="${id}"] .frame-placeholder`)).not.toBeNull();
+  });
+
+  test('setPhotoFrame with null on an empty frame does nothing and takes no snapshot', () => {
+    const { window, editor } = startCardEditor();
+    const id = editor.addEmptyFrame('stamp');
+    editor.setPhotoFrame(id, null);
+    expect(window.APP_STATE.photos.find(photo => photo.id === id).frame).toBe('stamp');
+    editor.undo();
+    expect(window.APP_STATE.photos.find(photo => photo.id === id)).toBeUndefined();
+  });
+
+  test('undo restores the previous frame', () => {
+    const { window, document, editor } = startWithPlainPhoto();
+    editor.setPhotoFrame('p1', 'rounded');
+    editor.setPhotoFrame('p1', 'pin');
+    editor.undo();
+    expect(window.APP_STATE.photos.find(photo => photo.id === 'p1').frame).toBe('rounded');
+    expect(document.querySelector('.photo-el[data-id="p1"]').classList.contains('is-framed')).toBe(true);
+    editor.undo();
+    expect(window.APP_STATE.photos.find(photo => photo.id === 'p1').frame).toBeUndefined();
+    expect(document.querySelector('.photo-el[data-id="p1"] img')).not.toBeNull();
+  });
+
+  test('the photo stays selected after tapping the Foto button', () => {
+    const { window, document } = startWithPlainPhoto();
+    openFotoPanel(document);
+    expect(window.APP_STATE.selectedPhotoId).toBe('p1');
+    expect(document.querySelector('.photo-el[data-id="p1"]').classList.contains('selected')).toBe(true);
+  });
+
+  test('a recipe frame keeps its flag and its place under the kit pieces', () => {
+    const { window, document, editor } = startCardEditor();
+    window.APP_STATE.photos = [plainPhoto({ id: 'r1', frame: 'polaroid', src: null, fromRecipe: true })];
+    editor.renderPhotos();
+    const canvas = document.getElementById('card-canvas');
+    const positionBefore = [...canvas.children].indexOf(canvas.querySelector('.photo-el[data-id="r1"]'));
+
+    editor.setPhotoFrame('r1', 'rounded');
+
+    const element = canvas.querySelector('.photo-el[data-id="r1"]');
+    expect(window.APP_STATE.photos.find(photo => photo.id === 'r1')).toMatchObject({ frame: 'rounded', fromRecipe: true });
+    expect(element.classList.contains('is-recipe-frame')).toBe(true);
+    expect([...canvas.children].indexOf(element)).toBe(positionBefore);
+  });
+});
