@@ -436,6 +436,33 @@
   height: 28px;
 }
 
+.photo-change-btn {
+  display: none;
+  position: absolute;
+  bottom: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-ink-soft);
+  color: #FFFFFF;
+  cursor: pointer;
+  box-shadow: var(--ui-shadow-press);
+  z-index: 7;
+}
+.photo-change-btn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.photo-el.is-framed.selected .photo-change-btn {
+  display: block;
+}
+
 /* Maniglie e bottone elimina nascosti finché la foto non è selezionata */
 .photo-handle,
 .photo-rotate-handle,

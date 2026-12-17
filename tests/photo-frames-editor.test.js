@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadApp } = require('./helpers/load-app');
+const { firePointer } = require('./helpers/pointer');
 
 const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
 const plainRect = { left: 350, top: 120, right: 650, bottom: 150, width: 300, height: 30 };
@@ -140,15 +141,143 @@ describe('editor framed photos', () => {
     expect(document.querySelector(`.photo-el[data-id="${id}"]`)).toBeNull();
   });
 
-  test('placeholder is hidden in print and export', () => {
+  test('placeholder and change button are hidden in print and export', () => {
     const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'print.css'), 'utf8');
-    const rules = css.split('}').map(rule => rule.trim());
-    const hasRule = prefix => rules.some(rule => {
+    const mediaPrintBody = css.slice(css.indexOf('@media print'));
+    const standaloneCss = css.slice(0, css.indexOf('@media print'));
+    const hidesIn = (source, scopePattern, className) => source.split('}').some(rule => {
       const selector = rule.split('{')[0];
-      return selector.includes('.frame-placeholder') && selector.includes(prefix);
+      return scopePattern.test(selector) && selector.includes(className);
     });
 
-    expect(hasRule('body.printing')).toBe(true);
-    expect(hasRule('body.exporting-png #card-canvas')).toBe(true);
+    ['.frame-placeholder', '.photo-change-btn'].forEach(className => {
+      expect(hidesIn(standaloneCss, /body\.printing/, className)).toBe(true);
+      expect(hidesIn(standaloneCss, /body\.exporting-png #card-canvas/, className)).toBe(true);
+      expect(hidesIn(mediaPrintBody, /^[^]*$/, className)).toBe(true);
+    });
+  });
+});
+
+describe('editor fill and change a frame', () => {
+  const filledSource = 'data:image/png;base64,BBBB';
+
+  function startPicker() {
+    const app = startCardEditor();
+    const { window } = app;
+    window.tools.photo._compressImage = () => Promise.resolve({ src: filledSource, aspect: 2 });
+    window.tools.photo.fileInputEl.click = jest.fn();
+    app.chooseFile = () => window.tools.photo._onFileChange({
+      target: { files: [{ size: 10, name: 'a.png' }], value: '' }
+    });
+    return app;
+  }
+
+  function tap(element) {
+    firePointer(element, 'pointerdown', { clientX: 100, clientY: 100 });
+    firePointer(element, 'pointerup');
+  }
+
+  test('tap on an empty frame opens the picker for it', () => {
+    const { window, document, editor } = startPicker();
+    const id = editor.addEmptyFrame();
+
+    tap(document.querySelector(`.photo-el[data-id="${id}"]`));
+
+    expect(window.tools.photo.fileInputEl.click).toHaveBeenCalledTimes(1);
+    expect(window.tools.photo.targetPhotoId).toBe(id);
+  });
+
+  test('chosen file fills the frame without moving it', async () => {
+    const app = startPicker();
+    const { window, document, editor } = app;
+    const id = editor.addEmptyFrame();
+    Object.assign(window.APP_STATE.photos.find(photo => photo.id === id), { xPct: 30, yPct: 50, widthPct: 27, rotation: 10 });
+    const photosBefore = window.APP_STATE.photos.length;
+
+    window.tools.photo.pickFor(id);
+    await app.chooseFile();
+
+    const entry = window.APP_STATE.photos.find(photo => photo.id === id);
+    expect(entry).toMatchObject({ src: filledSource, frame: 'polaroid', xPct: 30, yPct: 50, widthPct: 27, rotation: 10 });
+    expect(window.APP_STATE.photos).toHaveLength(photosBefore);
+    const element = document.querySelector(`.photo-el[data-id="${id}"]`);
+    expect(element.querySelector('image').getAttribute('href')).toBe(filledSource);
+    expect(element.querySelector('.frame-placeholder')).toBeNull();
+    expect(element.classList.contains('selected')).toBe(true);
+    expect(window.tools.photo.targetPhotoId).toBeNull();
+  });
+
+  test('cancelled picker does not leak into Aggiungi foto', async () => {
+    const app = startPicker();
+    const { window, editor } = app;
+    const id = editor.addEmptyFrame();
+    const photosBefore = window.APP_STATE.photos.length;
+
+    window.tools.photo.pickFor(id);
+    window.tools.photo._openPicker();
+    await app.chooseFile();
+
+    expect(window.APP_STATE.photos).toHaveLength(photosBefore + 1);
+    const added = window.APP_STATE.photos[photosBefore];
+    expect(added.frame).toBeUndefined();
+    expect(added.src).toBe(filledSource);
+    expect(window.APP_STATE.photos.find(photo => photo.id === id).src).toBeNull();
+  });
+
+  test('undo empties the frame, redo fills it', async () => {
+    const app = startPicker();
+    const { window, document, editor } = app;
+    const id = editor.addEmptyFrame();
+    window.tools.photo.pickFor(id);
+    await app.chooseFile();
+
+    editor.undo();
+    expect(window.APP_STATE.photos.find(photo => photo.id === id).src).toBeNull();
+    expect(document.querySelector(`.photo-el[data-id="${id}"] .frame-placeholder`)).not.toBeNull();
+
+    editor.redo();
+    expect(window.APP_STATE.photos.find(photo => photo.id === id).src).toBe(filledSource);
+    expect(document.querySelector(`.photo-el[data-id="${id}"] image`)).not.toBeNull();
+  });
+
+  test('tap on a filled frame only selects it', async () => {
+    const app = startPicker();
+    const { window, document, editor } = app;
+    const id = editor.addEmptyFrame();
+    window.tools.photo.pickFor(id);
+    await app.chooseFile();
+    window.tools.photo.fileInputEl.click.mockClear();
+    editor._deselectAllPhotos();
+
+    tap(document.querySelector(`.photo-el[data-id="${id}"]`));
+
+    expect(window.tools.photo.fileInputEl.click).not.toHaveBeenCalled();
+    expect(window.APP_STATE.selectedPhotoId).toBe(id);
+  });
+
+  test('Cambia foto replaces the image and keeps the frame', async () => {
+    const app = startPicker();
+    const { window, document, editor } = app;
+    const id = editor.addEmptyFrame();
+    window.tools.photo.pickFor(id);
+    await app.chooseFile();
+    window.tools.photo._compressImage = () => Promise.resolve({ src: 'data:image/png;base64,CCCC', aspect: 1 });
+
+    document.querySelector(`.photo-el[data-id="${id}"] .photo-change-btn`).dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    await app.chooseFile();
+
+    const entry = window.APP_STATE.photos.find(photo => photo.id === id);
+    expect(entry).toMatchObject({ src: 'data:image/png;base64,CCCC', frame: 'polaroid' });
+    expect(document.querySelectorAll(`.photo-el[data-id="${id}"]`)).toHaveLength(1);
+  });
+
+  test('change button exists only on filled framed photos', () => {
+    const { window, document, editor } = startPicker();
+    window.APP_STATE.photos = [plainPhoto()];
+    editor.renderPhotos();
+    expect(document.querySelector('.photo-el[data-id="p1"] .photo-change-btn')).toBeNull();
+
+    const emptyId = editor.addEmptyFrame();
+    expect(document.querySelector(`.photo-el[data-id="${emptyId}"] .photo-change-btn`)).toBeNull();
   });
 });

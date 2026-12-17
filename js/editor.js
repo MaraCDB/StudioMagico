@@ -1184,10 +1184,50 @@ window.editor = {
 
     this._appendPhotoControls(el, data, () => this._removePhoto(data.id));
 
-    this._attachPhotoMoveDrag(el, data);
+    const isFilledFrame = Boolean(frame) && Boolean(el.querySelector('image'));
+    if (isFilledFrame) this._appendChangePhotoButton(el, data);
+
+    const onTap = frame && !isFilledFrame ? () => window.tools.photo.pickFor(data.id) : null;
+    this._attachPhotoMoveDrag(el, data, 'photos', onTap);
 
     canvas.appendChild(el);
     return el;
+  },
+
+  /**
+   * Replaces the photo of an existing entry in place, keeping its frame and
+   * its position, size and rotation.
+   * @param {string} id photo id
+   * @param {string} src raster data URI of the new photo
+   * @param {number} aspect width over height of the new photo
+   */
+  setPhotoSource(id, src, aspect) {
+    const data = (window.APP_STATE.photos || []).find(photo => photo.id === id);
+    if (!data) return;
+    this.saveSnapshot();
+    data.src = src;
+    data.aspect = (typeof aspect === 'number' && aspect > 0) ? aspect : 1;
+    const canvas = document.getElementById('card-canvas');
+    const previous = canvas && canvas.querySelector(`.photo-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
+    const replacement = this._createPhotoEl(data);
+    if (previous && replacement) previous.replaceWith(replacement);
+    else if (previous) previous.remove();
+    this._selectPhoto(id);
+  },
+
+  _appendChangePhotoButton(el, data) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'photo-change-btn';
+    button.title = 'Cambia foto';
+    button.setAttribute('aria-label', 'Cambia foto');
+    button.innerHTML = window.UiIcons.svg('camera');
+    button.addEventListener('pointerdown', (e) => e.stopPropagation());
+    button.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.tools.photo.pickFor(data.id);
+    });
+    el.appendChild(button);
   },
 
   _appendFramedContent(el, frame, data) {
@@ -1276,7 +1316,8 @@ window.editor = {
         const target = event.target;
         if (target.classList.contains('photo-handle') ||
             target.classList.contains('photo-rotate-handle') ||
-            target.classList.contains('photo-delete-btn')) {
+            target.classList.contains('photo-delete-btn') ||
+            target.closest('.photo-change-btn')) {
           return false;
         }
         event.stopPropagation();

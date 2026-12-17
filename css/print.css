@@ -65,7 +65,8 @@ body.exporting-png #card-canvas .photo-delete-btn,
 body.exporting-png #card-canvas .shape-handle,
 body.exporting-png #card-canvas .shape-rotate-handle,
 body.exporting-png #card-canvas .shape-delete-btn,
-body.exporting-png #card-canvas .frame-placeholder {
+body.exporting-png #card-canvas .frame-placeholder,
+body.exporting-png #card-canvas .photo-change-btn {
   display: none !important;
 }
 
@@ -81,7 +82,8 @@ body.exporting-png #card-canvas .shape-el.selected {
 body.printing .photo-handle,
 body.printing .photo-rotate-handle,
 body.printing .photo-delete-btn,
-body.printing .frame-placeholder { display: none !important; }
+body.printing .frame-placeholder,
+body.printing .photo-change-btn { display: none !important; }
 body.printing .photo-el.selected,
 body.printing .kitpiece-el.selected,
 body.printing .badge-el.selected,
@@ -258,7 +260,8 @@ body.printing .shape-el.selected { outline: none; }
   .shape-handle,
   .shape-rotate-handle,
   .shape-delete-btn,
-  .frame-placeholder {
+  .frame-placeholder,
+  .photo-change-btn {
     display: none !important;
   }
 

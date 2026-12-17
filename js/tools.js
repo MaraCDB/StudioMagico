@@ -1902,6 +1902,7 @@ window.tools.photo = {
   pngMaxSide: 800,
   pngMinSide: 200,
   pngMaxChars: 600000,
+  targetPhotoId: null,
 
   init() {
     this.destroy();
@@ -1940,10 +1941,22 @@ window.tools.photo = {
   },
 
   _openPicker() {
+    this.targetPhotoId = null;
+    if (this.fileInputEl) this.fileInputEl.click();
+  },
+
+  /**
+   * Opens the file picker to fill or change the photo of an existing frame.
+   * @param {string} photoId id of the photo entry that receives the file
+   */
+  pickFor(photoId) {
+    this.targetPhotoId = photoId;
     if (this.fileInputEl) this.fileInputEl.click();
   },
 
   async _onFileChange(e) {
+    const targetPhotoId = this.targetPhotoId;
+    this.targetPhotoId = null;
     const input = e.target;
     const file = input.files && input.files[0];
     input.value = ''; // reset così l'utente può ricaricare lo stesso file
@@ -1967,7 +1980,12 @@ window.tools.photo = {
       alert('Errore nel caricamento della foto: ' + err.message);
       return;
     }
-    if (window.editor && typeof window.editor.addPhoto === 'function') {
+    if (!window.editor) return;
+    const targetStillExists = targetPhotoId &&
+      (window.APP_STATE.photos || []).some(photo => photo.id === targetPhotoId);
+    if (targetStillExists) {
+      window.editor.setPhotoSource(targetPhotoId, result.src, result.aspect);
+    } else if (typeof window.editor.addPhoto === 'function') {
       window.editor.addPhoto(result.src, result.aspect);
     }
   },
