@@ -125,7 +125,16 @@
     return copySafeSvgNode(sourceRoot, targetDocument);
   }
 
-  const api = { escapeSelectorValue, sanitizeBackground, sanitizeFontFamily, buildSafeSvg };
+  /**
+   * Tells whether a value is a base64 raster image data URI (png, jpeg, gif or webp).
+   * @param {*} value any value
+   * @returns {boolean} true for a safe raster data URI
+   */
+  function isSafeRasterDataUri(value) {
+    return typeof value === 'string' && rasterDataUriPattern.test(value);
+  }
+
+  const api = { escapeSelectorValue, sanitizeBackground, sanitizeFontFamily, buildSafeSvg, isSafeRasterDataUri };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SafeValues = api;
 })(typeof window !== 'undefined' ? window : globalThis);
