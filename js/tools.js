@@ -51,6 +51,11 @@ window.tools.closeAllExcept = function (except) {
       t.shape && t.shape.panelEl && !t.shape.panelEl.hidden) {
     t.shape._setOpen(false);
   }
+  if (except !== 'photo' && t.photo && t.photo.panelEl &&
+      !t.photo.panelEl.hidden &&
+      typeof t.photo._setOpen === 'function') {
+    t.photo._setOpen(false);
+  }
 };
 
 const STICKER_CATEGORIES = [
@@ -1897,6 +1902,8 @@ window.tools.background = {
    ========================================================= */
 window.tools.photo = {
   buttonEl: null,
+  panelEl: null,
+  _docClickHandler: null,
   fileInputEl: null,
   jpegMaxSide: 1200,
   pngMaxSide: 800,
@@ -1919,10 +1926,41 @@ window.tools.photo = {
       buildToolButtonContent('camera', 'Foto');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      this._openPicker();
+      this.togglePanel();
     });
     toolbar.appendChild(btn);
     this.buttonEl = btn;
+
+    const panel = document.createElement('div');
+    panel.id = 'panel-photo';
+    panel.hidden = true;
+    panel.innerHTML = `
+      <div class="photo-panel-title">Foto</div>
+      <div class="photo-panel-actions">
+        <button type="button" class="photo-panel-btn" data-photo-action="add-photo">Aggiungi foto</button>
+        <button type="button" class="photo-panel-btn" data-photo-action="add-frame">Aggiungi cornice vuota</button>
+      </div>
+    `;
+    window.MobileShell.decorateSheet(panel, () => this._setOpen(false));
+    panel.addEventListener('click',     (e) => e.stopPropagation());
+    panel.addEventListener('mousedown', (e) => e.stopPropagation());
+    panel.querySelector('[data-photo-action="add-photo"]').addEventListener('click', () => {
+      this._setOpen(false);
+      this._openPicker();
+    });
+    panel.querySelector('[data-photo-action="add-frame"]').addEventListener('click', () => {
+      this._setOpen(false);
+      if (window.editor && typeof window.editor.addEmptyFrame === 'function') {
+        window.editor.addEmptyFrame('polaroid');
+      }
+    });
+    toolbar.appendChild(panel);
+    this.panelEl = panel;
+
+    this._docClickHandler = () => {
+      if (this.panelEl && !this.panelEl.hidden) this._setOpen(false);
+    };
+    document.addEventListener('click', this._docClickHandler);
 
     // file input nascosto
     const fi = document.createElement('input');
@@ -1937,7 +1975,28 @@ window.tools.photo = {
 
   destroy() {
     if (this.buttonEl)    { this.buttonEl.remove();    this.buttonEl = null; }
+    if (this.panelEl)     { this.panelEl.remove();     this.panelEl = null; }
     if (this.fileInputEl) { this.fileInputEl.remove(); this.fileInputEl = null; }
+    if (this._docClickHandler) {
+      document.removeEventListener('click', this._docClickHandler);
+      this._docClickHandler = null;
+    }
+  },
+
+  /** Shows or hides the Foto panel. */
+  togglePanel() {
+    this._setOpen(!!(this.panelEl && this.panelEl.hidden));
+  },
+
+  /**
+   * Opens or closes the Foto panel, closing the other tool panels on open.
+   * @param {boolean} open
+   */
+  _setOpen(open) {
+    if (this.buttonEl) this.buttonEl.classList.toggle('active', open);
+    if (this.panelEl) this.panelEl.hidden = !open;
+    if (open) window.tools.closeAllExcept('photo');
+    window.MobileShell.syncSheetInset();
   },
 
   _openPicker() {

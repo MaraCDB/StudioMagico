@@ -322,7 +322,8 @@ body[class*="mode-editor-"] .editor-bar {
 #panel-tape,
 #panel-color,
 #panel-background,
-#panel-shape {
+#panel-shape,
+#panel-photo {
   background: var(--ui-paper);
   color: var(--ui-ink);
   border: 3px solid var(--ui-rim);
@@ -1026,7 +1027,8 @@ body[class*="mode-editor-"] .editor-bar {
   #panel-tape,
   #panel-color,
   #panel-background,
-  #panel-shape {
+  #panel-shape,
+  #panel-photo {
     position: absolute;
     right: 0;
     bottom: calc(100% + 16px);
@@ -1063,6 +1065,7 @@ body[class*="mode-editor-"] .editor-bar {
   #panel-color,
   #panel-background,
   #panel-shape,
+  #panel-photo,
   #panel-sticker {
     max-height: calc(100vh - 220px - var(--frame-footer-height) - var(--frame-wall-top) - 2 * var(--frame-border));
   }
@@ -1102,4 +1105,40 @@ body[class*="mode-editor-"] .editor-bar {
   resize: vertical;
   min-height: 84px;
   font-family: var(--ui-font-text);
+}
+
+.photo-panel-title {
+  margin-bottom: 8px;
+  font-family: var(--ui-font-title);
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ui-ink-soft);
+}
+
+.photo-panel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.photo-panel-btn {
+  min-height: var(--ui-touch-target);
+  padding: 8px 14px;
+  background: var(--ui-sticker);
+  border: 2px solid var(--ui-rim);
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-ink);
+  font-family: var(--ui-font-title);
+  font-weight: 600;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.photo-panel-btn:hover {
+  border-color: var(--ui-purple);
 }

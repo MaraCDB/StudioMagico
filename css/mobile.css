@@ -121,7 +121,8 @@
   body[class*="mode-editor-"] #panel-tape,
   body[class*="mode-editor-"] #panel-color,
   body[class*="mode-editor-"] #panel-background,
-  body[class*="mode-editor-"] #panel-shape {
+  body[class*="mode-editor-"] #panel-shape,
+  body[class*="mode-editor-"] #panel-photo {
     position: fixed;
     top: auto;
     right: 0;
