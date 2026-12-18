@@ -8,6 +8,7 @@
   });
   const defaultFill = '#FFFFFF';
   const legacyDefaultWidthPct = 20;
+  const fullSquareBox = [0, 0, 100, 100];
   const minStrokeWidth = 1;
   const maxStrokeWidth = 12;
   const maxCornerRadius = 50;
@@ -77,13 +78,18 @@
     let widthPct = finiteOr(data.widthPct, legacyDefaultWidthPct);
     let heightPct = data.heightPct;
     if (isLegacy) {
-      const [boxLeft, boxTop, boxWidth, boxHeight] = catalog[data.shape].box;
+      const catalogBox = catalog[data.shape].box;
+      const [boxLeft, boxTop, boxWidth, boxHeight] = Array.isArray(catalogBox) ? catalogBox : fullSquareBox;
+      const boxOffset = rotatePoint({
+        x: widthPct * (boxLeft + boxWidth / 2 - 50) / 100,
+        y: widthPct * (boxTop + boxHeight / 2 - 50) / 100,
+      }, finiteOr(data.rotation, 0) * Math.PI / 180);
       const aspect = Number.isFinite(sheetAspect) && sheetAspect > 0 ? sheetAspect : 1;
       const legacyWidthPct = widthPct;
       widthPct = legacyWidthPct * boxWidth / 100;
       heightPct = legacyWidthPct * boxHeight / 100;
-      xPct += legacyWidthPct * (boxLeft + boxWidth / 2 - 50) / 100;
-      yPct += legacyWidthPct * (boxTop + boxHeight / 2 - 50) / 100 / aspect;
+      xPct += boxOffset.x;
+      yPct += boxOffset.y / aspect;
     }
     const strokeCandidate = typeof data.stroke === 'string' && isSafeColor(data.stroke)
       ? data.stroke

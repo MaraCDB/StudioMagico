@@ -88,6 +88,49 @@ describe('normalizeShape', () => {
     expect(offset.yPct).toBeCloseTo(50 + 40 * (25 - 50) / 100 / 2);
   });
 
+  describe('legacy centre offset with rotation', () => {
+    const topHalfCatalog = { striscia: { box: [0, 0, 100, 50] } };
+    const legacyStrip = rotation => ({ id: 'r', shape: 'striscia', xPct: 50, yPct: 50, widthPct: 40, rotation });
+
+    test('rotation 0 moves the centre up', () => {
+      const out = normalizeShape(legacyStrip(0), topHalfCatalog, isSafe);
+      expect(out.xPct).toBeCloseTo(50);
+      expect(out.yPct).toBeCloseTo(40);
+    });
+
+    test('rotation 180 moves the centre down', () => {
+      const out = normalizeShape(legacyStrip(180), topHalfCatalog, isSafe);
+      expect(out.xPct).toBeCloseTo(50);
+      expect(out.yPct).toBeCloseTo(60);
+    });
+
+    test('rotation 90 clockwise swings the painted half to the right', () => {
+      const out = normalizeShape(legacyStrip(90), topHalfCatalog, isSafe);
+      expect(out.xPct).toBeCloseTo(60);
+      expect(out.yPct).toBeCloseTo(50);
+    });
+
+    test('rotation 270 swings the painted half to the left', () => {
+      const out = normalizeShape(legacyStrip(270), topHalfCatalog, isSafe);
+      expect(out.xPct).toBeCloseTo(40);
+      expect(out.yPct).toBeCloseTo(50);
+    });
+
+    test('the vertical share of the offset is divided by the sheet aspect', () => {
+      const out = normalizeShape(legacyStrip(180), topHalfCatalog, isSafe, { sheetAspect: 2 });
+      expect(out.yPct).toBeCloseTo(55);
+    });
+  });
+
+  test('a catalog entry without a box falls back to the full square', () => {
+    const out = normalizeShape(
+      { id: 'n', shape: 'senzabox', xPct: 30, yPct: 40, widthPct: 20, rotation: 0 },
+      { senzabox: {} },
+      isSafe,
+    );
+    expect(out).toMatchObject({ xPct: 30, yPct: 40, widthPct: 20, heightPct: 20 });
+  });
+
   test('is idempotent', () => {
     const once = normalizeShape(legacy, catalog, isSafe);
     expect(normalizeShape(once, catalog, isSafe)).toEqual(once);
