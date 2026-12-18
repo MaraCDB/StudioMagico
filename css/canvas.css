@@ -373,8 +373,7 @@
 }
 
 #card-canvas.bucket-tab-active .colorable:hover {
-  stroke: var(--ui-pink);
-  stroke-width: 3;
+  opacity: 0.8;
   filter: brightness(1.1)
           drop-shadow(0 0 8px rgba(255, 107, 157, 0.6));
 }
@@ -635,8 +634,9 @@
 /* ===== FORME — elementi geometrici colorabili sul canvas ===== */
 .shape-el {
   /* left/top puntano al CENTRO (translate(-50%,-50%) nello style inline) */
-  /* width in %, aspect 1:1 → height segue */
+  /* width in %, aspect-ratio = widthPct / heightPct → height segue */
   z-index: 4;
+  pointer-events: none;       /* solo l'area dipinta (path) e le maniglie ricevono i tocchi */
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
@@ -655,11 +655,15 @@
 .shape-svg .colorable {
   pointer-events: auto;
 }
+.shape-svg .shape-hit {
+  pointer-events: stroke;
+}
 /* maniglie/bottoni nascosti finché non selezionata */
 .shape-handle,
 .shape-rotate-handle,
 .shape-delete-btn {
   display: none;
+  pointer-events: auto;
 }
 .shape-el.selected {
   outline: 2px dashed rgba(199, 125, 255, 0.85);

@@ -2,34 +2,39 @@
    Studio Magico — Editor
    ======================================================= */
 
+const SHAPE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const SHAPE_HIT_WIDTH = 14;
+
 /**
  * Catalogo delle forme inseribili dal tool Forme.
- * Ogni voce: viewBox (sempre 100x100 per uniformità del rendering) e d= di un
- * path che racchiude la forma. All'inserimento il path riceve class="colorable"
- * + fill="white" + stroke="#2A2438" così il secchiello può colorarlo via il
+ * Ogni voce: label, d= di un path nello spazio 100x100 e box [x, y, w, h], il
+ * riquadro che racchiude il path (misurato con getBBox). La forma si disegna
+ * con viewBox = box, così riempie l'elemento. quadrato e rettangolo sono
+ * generated: il path si ricalcola con gli angoli arrotondati.
+ * Il path riceve class="colorable" così il secchiello può colorarlo via il
  * fast-path .colorable esistente in tools.color.
  */
 const SHAPES = {
-  cerchio:    { label: 'Cerchio',    path: 'M50,5 a45,45 0 1,0 0,90 a45,45 0 1,0 0,-90 Z' },
-  quadrato:   { label: 'Quadrato',   path: 'M10,10 H90 V90 H10 Z' },
-  rettangolo: { label: 'Rettangolo', path: 'M5,30 H95 V70 H5 Z' },
-  triangolo:  { label: 'Triangolo',  path: 'M50,10 L90,85 L10,85 Z' },
-  ovale:      { label: 'Ovale',      path: 'M50,20 a40,30 0 1,0 0,60 a40,30 0 1,0 0,-60 Z' },
-  rombo:      { label: 'Rombo',      path: 'M50,5 L95,50 L50,95 L5,50 Z' },
-  pentagono:  { label: 'Pentagono',  path: 'M50,8 L92,38 L76,88 L24,88 L8,38 Z' },
-  esagono:    { label: 'Esagono',    path: 'M50,8 L88,28 L88,72 L50,92 L12,72 L12,28 Z' },
-  ottagono:   { label: 'Ottagono',   path: 'M30,8 H70 L92,30 V70 L70,92 H30 L8,70 V30 Z' },
-  cuore:      { label: 'Cuore',      path: 'M50,85 C20,65 5,45 18,28 C28,15 45,18 50,32 C55,18 72,15 82,28 C95,45 80,65 50,85 Z' },
-  stella:     { label: 'Stella',     path: 'M50,8 L61,38 L93,38 L67,57 L77,88 L50,69 L23,88 L33,57 L7,38 L39,38 Z' },
-  stellina4:  { label: 'Stellina',   path: 'M50,10 L58,42 L90,50 L58,58 L50,90 L42,58 L10,50 L42,42 Z' },
-  fiore:      { label: 'Fiore',      path: 'M50,15 C58,5 75,12 70,28 C85,22 90,40 75,46 C90,52 85,70 70,64 C75,80 58,87 50,77 C42,87 25,80 30,64 C15,70 10,52 25,46 C10,40 15,22 30,28 C25,12 42,5 50,15 Z M50,40 a8,8 0 1,0 0,16 a8,8 0 1,0 0,-16 Z' },
-  sole:       { label: 'Sole',       path: 'M50,30 a20,20 0 1,0 0,40 a20,20 0 1,0 0,-40 Z M50,5 L52,18 H48 Z M50,82 L52,95 H48 Z M5,50 L18,52 V48 Z M82,50 L95,52 V48 Z M18,18 L28,26 L26,28 Z M72,72 L82,82 L80,74 Z M82,18 L72,28 L74,26 Z M18,82 L28,72 L26,74 Z' },
-  nuvola:     { label: 'Nuvola',     path: 'M25,70 C10,70 8,55 22,52 C20,38 38,32 45,42 C50,32 70,32 72,46 C88,46 90,68 75,70 Z' },
-  luna:       { label: 'Luna',       path: 'M65,15 C40,15 22,35 22,55 C22,75 40,90 65,90 C50,82 42,70 42,52 C42,34 50,22 65,15 Z' },
-  fulmine:    { label: 'Fulmine',    path: 'M55,5 L25,50 L45,52 L35,95 L75,40 L52,38 Z' },
-  goccia:     { label: 'Goccia',     path: 'M50,8 C32,38 22,55 22,70 C22,85 35,95 50,95 C65,95 78,85 78,70 C78,55 68,38 50,8 Z' },
-  freccia:    { label: 'Freccia',    path: 'M50,8 L80,38 H62 V92 H38 V38 H20 Z' },
-  spunta:     { label: 'Spunta',     path: 'M15,50 L40,75 L88,22 L78,12 L40,55 L25,40 Z' }
+  cerchio: { label: 'Cerchio', path: 'M50,5 a45,45 0 1,0 0,90 a45,45 0 1,0 0,-90 Z', box: [5, 5, 90, 90] },
+  quadrato: { label: 'Quadrato', path: 'M10,10 H90 V90 H10 Z', box: [10, 10, 80, 80], generated: true },
+  rettangolo: { label: 'Rettangolo', path: 'M5,30 H95 V70 H5 Z', box: [5, 30, 90, 40], generated: true },
+  triangolo: { label: 'Triangolo', path: 'M50,10 L90,85 L10,85 Z', box: [10, 10, 80, 75] },
+  ovale: { label: 'Ovale', path: 'M50,20 a40,30 0 1,0 0,60 a40,30 0 1,0 0,-60 Z', box: [10, 20, 80, 60] },
+  rombo: { label: 'Rombo', path: 'M50,5 L95,50 L50,95 L5,50 Z', box: [5, 5, 90, 90] },
+  pentagono: { label: 'Pentagono', path: 'M50,8 L92,38 L76,88 L24,88 L8,38 Z', box: [8, 8, 84, 80] },
+  esagono: { label: 'Esagono', path: 'M50,8 L88,28 L88,72 L50,92 L12,72 L12,28 Z', box: [12, 8, 76, 84] },
+  ottagono: { label: 'Ottagono', path: 'M30,8 H70 L92,30 V70 L70,92 H30 L8,70 V30 Z', box: [8, 8, 84, 84] },
+  cuore: { label: 'Cuore', path: 'M50,85 C20,65 5,45 18,28 C28,15 45,18 50,32 C55,18 72,15 82,28 C95,45 80,65 50,85 Z', box: [13, 19.5, 74, 65.5] },
+  stella: { label: 'Stella', path: 'M50,8 L61,38 L93,38 L67,57 L77,88 L50,69 L23,88 L33,57 L7,38 L39,38 Z', box: [7, 8, 86, 80] },
+  stellina4: { label: 'Stellina', path: 'M50,10 L58,42 L90,50 L58,58 L50,90 L42,58 L10,50 L42,42 Z', box: [10, 10, 80, 80] },
+  fiore: { label: 'Fiore', path: 'M50,15 C58,5 75,12 70,28 C85,22 90,40 75,46 C90,52 85,70 70,64 C75,80 58,87 50,77 C42,87 25,80 30,64 C15,70 10,52 25,46 C10,40 15,22 30,28 C25,12 42,5 50,15 Z M50,40 a8,8 0 1,0 0,16 a8,8 0 1,0 0,-16 Z', box: [15.5, 10, 69, 72] },
+  sole: { label: 'Sole', path: 'M50,30 a20,20 0 1,0 0,40 a20,20 0 1,0 0,-40 Z M50,5 L52,18 H48 Z M50,82 L52,95 H48 Z M5,50 L18,52 V48 Z M82,50 L95,52 V48 Z M18,18 L28,26 L26,28 Z M72,72 L82,82 L80,74 Z M82,18 L72,28 L74,26 Z M18,82 L28,72 L26,74 Z', box: [5, 5, 90, 90] },
+  nuvola: { label: 'Nuvola', path: 'M25,70 C10,70 8,55 22,52 C20,38 38,32 45,42 C50,32 70,32 72,46 C88,46 90,68 75,70 Z', box: [12.5, 34.5, 73, 35.5] },
+  luna: { label: 'Luna', path: 'M65,15 C40,15 22,35 22,55 C22,75 40,90 65,90 C50,82 42,70 42,52 C42,34 50,22 65,15 Z', box: [22, 15, 43, 75] },
+  fulmine: { label: 'Fulmine', path: 'M55,5 L25,50 L45,52 L35,95 L75,40 L52,38 Z', box: [25, 5, 50, 90] },
+  goccia: { label: 'Goccia', path: 'M50,8 C32,38 22,55 22,70 C22,85 35,95 50,95 C65,95 78,85 78,70 C78,55 68,38 50,8 Z', box: [22, 8, 56, 87] },
+  freccia: { label: 'Freccia', path: 'M50,8 L80,38 H62 V92 H38 V38 H20 Z', box: [20, 8, 60, 84] },
+  spunta: { label: 'Spunta', path: 'M15,50 L40,75 L88,22 L78,12 L40,55 L25,40 Z', box: [15, 12, 73, 63] }
 };
 
 /**
@@ -1968,19 +1973,89 @@ window.editor = {
     if (!Array.isArray(window.APP_STATE.shapes)) {
       window.APP_STATE.shapes = [];
     }
-    const id = 'sh_' + Date.now().toString(36) + '_' +
-               Math.random().toString(36).slice(2, 7);
-    const data = {
+    const id = this._newShapeId();
+    const [, , boxWidth, boxHeight] = SHAPES[shapeKey].box;
+    const widthPct = shapeKey === 'rettangolo' ? 40 : 20;
+    const heightPct = shapeKey === 'rettangolo' ? 20 : widthPct * boxHeight / boxWidth;
+    const data = this._normalizeShape({
       id,
       shape: shapeKey,
-      xPct: 50,        // centro x in % del canvas
-      yPct: 50,        // centro y
-      widthPct: 20,    // larghezza in % del canvas
+      xPct: 50,
+      yPct: 50,
+      widthPct,
+      heightPct,
       rotation: 0
-    };
+    });
     window.APP_STATE.shapes.push(data);
     this._createShapeEl(data);
     this._selectShape(id);
+  },
+
+  /** @private */
+  _newShapeId() {
+    return 'sh_' + Date.now().toString(36) + '_' +
+           Math.random().toString(36).slice(2, 7);
+  },
+
+  /**
+   * Height over width of the current sheet.
+   * @returns {number}
+   */
+  _sheetAspect() {
+    const state = window.APP_STATE;
+    const orientation = (state.template && state.template.orientation) || 'portrait';
+    const { width, height } = window.SheetStage.sheetReferenceSize(
+      state.tipo, { orientation, freeSize: state.freeSize }
+    );
+    return width > 0 && height > 0 ? height / width : 1;
+  },
+
+  /**
+   * Clean copy of a stored shape: validates the id, the geometry and the colours.
+   * Drafts and templates are untrusted, so an unsafe id is replaced.
+   * @param {object} raw stored shape
+   * @returns {object|null} the normalised shape, or null when it cannot be drawn
+   * @private
+   */
+  _normalizeShape(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const state = window.APP_STATE;
+    const id = typeof raw.id === 'string' && SHAPE_ID_PATTERN.test(raw.id) ? raw.id : this._newShapeId();
+    const zones = state.coloredZones && typeof state.coloredZones === 'object' ? state.coloredZones : {};
+    const isSafeColor = window.SafeValues.isSafeShapeColor;
+    return window.ShapeGeometry.normalizeShape({ ...raw, id }, SHAPES, isSafeColor, {
+      sheetAspect: this._sheetAspect(),
+      fill: window.ShapeGeometry.normalizeFill(zones[id], isSafeColor),
+    });
+  },
+
+  /**
+   * Finds a stored shape.
+   * @param {string} id shape id
+   * @returns {object|undefined}
+   */
+  getShape(id) {
+    const list = window.APP_STATE.shapes;
+    return Array.isArray(list) ? list.find(shape => shape.id === id) : undefined;
+  },
+
+  /**
+   * Changes the properties of a shape and redraws its element, keeping the selection.
+   * The fill is not a shape property: it lives in coloredZones (see colorZone).
+   * @param {string} id shape id
+   * @param {object} patch properties to change
+   * @param {{snapshot?: boolean}} [options] snapshot false skips the undo step
+   */
+  updateShape(id, patch, { snapshot = true } = {}) {
+    const current = this.getShape(id);
+    if (!current) return;
+    const next = this._normalizeShape({ ...current, ...patch });
+    if (!next) return;
+    if (snapshot) this.saveSnapshot();
+    Object.assign(current, next);
+    const canvas = document.getElementById('card-canvas');
+    const el = canvas && canvas.querySelector(`.shape-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
+    if (el) this._refreshShapeEl(el, current);
   },
 
   /** Ricrea tutti gli .shape-el dal DOM in base a APP_STATE.shapes. */
@@ -1988,9 +2063,10 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     canvas.querySelectorAll('.shape-el').forEach(el => el.remove());
-    const list = Array.isArray(window.APP_STATE.shapes)
-      ? window.APP_STATE.shapes : [];
-    list.forEach(data => this._createShapeEl(data));
+    const state = window.APP_STATE;
+    const stored = Array.isArray(state.shapes) ? state.shapes : [];
+    state.shapes = stored.map(data => this._normalizeShape(data)).filter(Boolean);
+    state.shapes.forEach(data => this._createShapeEl(data));
     // riapplica i colori salvati alle nuove forme (i loro id sono in coloredZones)
     this.applyColoredZones();
   },
@@ -2014,22 +2090,38 @@ window.editor = {
 
     // SVG con il path .colorable. L'id sul path è quello che coloredZones
     // userà, così salva-bozza/template/undo del color tool funzionano subito.
+    // Il bordo è interno: si disegna il doppio dello spessore e lo si ritaglia
+    // con la clipPath, così schermo, stampa e PNG coincidono.
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 100 100');
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    svg.setAttribute('preserveAspectRatio', 'none');
     svg.classList.add('shape-svg');
+    const defs = document.createElementNS(svgNS, 'defs');
+    const clipPath = document.createElementNS(svgNS, 'clipPath');
+    clipPath.id = 'shape-clip-' + data.id;
+    clipPath.setAttribute('clipPathUnits', 'userSpaceOnUse');
+    clipPath.appendChild(document.createElementNS(svgNS, 'path'));
+    defs.appendChild(clipPath);
+    svg.appendChild(defs);
     const path = document.createElementNS(svgNS, 'path');
-    path.setAttribute('d', spec.path);
-    path.setAttribute('fill', '#FFFFFF');
-    path.setAttribute('stroke', '#2A2438');
-    path.setAttribute('stroke-width', '2');
     path.setAttribute('stroke-linejoin', 'round');
     path.setAttribute('vector-effect', 'non-scaling-stroke');
+    path.setAttribute('clip-path', `url(#shape-clip-${data.id})`);
     path.classList.add('colorable');
     path.id = data.id;
+    const zones = window.APP_STATE.coloredZones;
+    path.setAttribute('fill', window.ShapeGeometry.normalizeFill(zones && zones[data.id], window.SafeValues.isSafeShapeColor));
     svg.appendChild(path);
+    const hitPath = document.createElementNS(svgNS, 'path');
+    hitPath.setAttribute('fill', 'none');
+    hitPath.setAttribute('stroke', 'transparent');
+    hitPath.setAttribute('stroke-linejoin', 'round');
+    hitPath.setAttribute('vector-effect', 'non-scaling-stroke');
+    hitPath.dataset.shapeId = data.id;
+    hitPath.classList.add('shape-hit');
+    svg.appendChild(hitPath);
     el.appendChild(svg);
+    this._applyShapeGeometry(el, data);
 
     // maniglie agli angoli (resize)
     ['tl', 'tr', 'bl', 'br'].forEach(pos => {
@@ -2065,16 +2157,50 @@ window.editor = {
 
   /** Applica le trasformazioni (posizione, dimensione, rotazione) al DOM.
    *  Tracciamo il CENTRO della forma; translate(-50%,-50%) sposta l'origine
-   *  così left/top corrispondono al centro e non bisogna calcolare l'altezza
-   *  (gli SVG con viewBox quadrato hanno aspect 1:1).
+   *  così left/top corrispondono al centro e non bisogna calcolare l'altezza.
+   *  L'altezza segue da aspect-ratio = widthPct / heightPct.
    *  @private */
   _applyShapeStyle(el, data) {
     el.style.position = 'absolute';
     el.style.left  = data.xPct + '%';
     el.style.top   = data.yPct + '%';
     el.style.width = data.widthPct + '%';
-    el.style.aspectRatio = '1 / 1';
+    el.style.aspectRatio = `${data.widthPct} / ${data.heightPct}`;
     el.style.transform = `translate(-50%, -50%) rotate(${data.rotation || 0}deg)`;
+  },
+
+  /**
+   * Aggiorna viewBox, path, bordo e angoli dell'SVG di una forma.
+   * Le forme generate (quadrato, rettangolo) ricalcolano il path nel loro
+   * spazio "0 0 100 altezza"; le altre usano il riquadro del catalogo.
+   * @private
+   */
+  _applyShapeGeometry(el, data) {
+    const spec = SHAPES[data.shape];
+    const svg = el.querySelector('.shape-svg');
+    const path = el.querySelector('.colorable');
+    if (!spec || !svg || !path) return;
+    let viewBox = spec.box.join(' ');
+    let pathData = spec.path;
+    if (spec.generated) {
+      const viewHeight = Math.round(100 * data.heightPct / data.widthPct * 1000) / 1000;
+      viewBox = `0 0 100 ${viewHeight}`;
+      pathData = window.ShapeGeometry.roundedRectPath(100, viewHeight, data.cornerRadius);
+    }
+    svg.setAttribute('viewBox', viewBox);
+    svg.querySelector('clipPath path').setAttribute('d', pathData);
+    path.setAttribute('d', pathData);
+    path.setAttribute('stroke', data.stroke);
+    path.setAttribute('stroke-width', String(2 * data.strokeWidth));
+    const hitPath = el.querySelector('.shape-hit');
+    hitPath.setAttribute('d', pathData);
+    hitPath.setAttribute('stroke-width', String(Math.max(SHAPE_HIT_WIDTH, 2 * data.strokeWidth)));
+  },
+
+  /** @private */
+  _refreshShapeEl(el, data) {
+    this._applyShapeStyle(el, data);
+    this._applyShapeGeometry(el, data);
   },
 
   /**
@@ -2134,7 +2260,9 @@ window.editor = {
     let centerX = 0, centerY = 0;
     let startDistance = 1;
     let startWidthPct = 0;
+    let startHeightPct = 0;
     let moved = false;
+    const { minSize, maxSize } = window.ShapeGeometry.SHAPE_DEFAULTS;
 
     PointerDrag.attach(handle, {
       onStart: (event) => {
@@ -2144,18 +2272,24 @@ window.editor = {
         centerY = elRect.top + elRect.height / 2;
         startDistance = Math.hypot(event.clientX - centerX, event.clientY - centerY) || 1;
         startWidthPct = data.widthPct;
+        startHeightPct = data.heightPct;
         moved = false;
       },
       onMove: (event) => {
         if (!moved) this.saveSnapshot();
         const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
-        data.widthPct = Math.max(3, Math.min(95, startWidthPct * (distance / startDistance)));
-        this._applyShapeStyle(el, data);
+        const lowestFactor = minSize / Math.min(startWidthPct, startHeightPct);
+        const highestFactor = maxSize / Math.max(startWidthPct, startHeightPct);
+        const factor = Math.max(lowestFactor, Math.min(highestFactor, distance / startDistance));
+        data.widthPct = startWidthPct * factor;
+        data.heightPct = startHeightPct * factor;
+        this._refreshShapeEl(el, data);
         moved = true;
       },
       onCancel: () => {
         data.widthPct = startWidthPct;
-        this._applyShapeStyle(el, data);
+        data.heightPct = startHeightPct;
+        this._refreshShapeEl(el, data);
       },
     });
   },
@@ -2864,7 +2998,7 @@ window.editor = {
    * un reset del canvas.
    */
   colorZone(elementId, color, silent) {
-    if (!elementId || !color) return;
+    if (!elementId || !color || !window.SafeValues.isSafeShapeColor(color)) return;
     if (!silent) this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;

@@ -1207,6 +1207,8 @@ window.tools.color = {
       let zone = null;
       if (t && t.classList && t.classList.contains('colorable')) {
         zone = t;
+      } else if (t && t.classList && t.classList.contains('shape-hit')) {
+        zone = t.parentNode.querySelector('.colorable');
       } else if (t && typeof t.closest === 'function') {
         const badge = t.closest('.badge-el');
         zone = t.closest('.colorable') || (badge && badge.querySelector('.colorable'));
