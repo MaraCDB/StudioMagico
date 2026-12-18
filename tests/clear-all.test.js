@@ -207,20 +207,20 @@ describe('Clear all', () => {
     window.editor.addPhoto('data:image/png;base64,AAAA', 1);
     window.editor.addShape('cerchio');
     window.editor.addLettering('Auguri', 'ribbon', 0);
-    expect(document.querySelectorAll('.photo-el, .shape-el, .lettering-el').length).toBe(3);
+    expect(document.querySelectorAll('.photo-el:not(.is-recipe-frame), .shape-el, .lettering-el').length).toBe(3);
 
     confirmClearAll(window, document);
 
     const state = window.APP_STATE;
     expect(state.badges.map(badge => badge.id)).toEqual(recipeBadgeIds);
-    expect(state.photos).toEqual([]);
+    expect(state.photos.filter(photo => !photo.fromRecipe)).toEqual([]);
     expect(state.shapes).toEqual([]);
     expect(state.letterings).toEqual([]);
     expect(state.selectedBadgeId).toBeNull();
     expect(state.selectedPhotoId).toBeNull();
     expect(state.selectedShapeId).toBeNull();
     expect(state.selectedLetteringId).toBeNull();
-    expect(document.querySelectorAll('.photo-el, .shape-el, .lettering-el')).toHaveLength(0);
+    expect(document.querySelectorAll('.photo-el:not(.is-recipe-frame), .shape-el, .lettering-el')).toHaveLength(0);
     expect(document.querySelectorAll('.badge-el')).toHaveLength(1);
   });
 
@@ -244,10 +244,10 @@ describe('Clear all', () => {
 
     const state = window.APP_STATE;
     expect(state.badges).toHaveLength(2);
-    expect(state.photos).toHaveLength(1);
+    expect(state.photos.filter(photo => !photo.fromRecipe)).toHaveLength(1);
     expect(state.shapes).toHaveLength(1);
     expect(state.letterings).toHaveLength(1);
-    expect(document.querySelectorAll('.photo-el')).toHaveLength(1);
+    expect(document.querySelectorAll('.photo-el:not(.is-recipe-frame)')).toHaveLength(1);
     expect(document.querySelectorAll('.shape-el')).toHaveLength(1);
   });
 });

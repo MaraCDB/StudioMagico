@@ -71,8 +71,17 @@ describe('recipe photo frame', () => {
     expect(document.querySelector(`.photo-el.is-recipe-frame[data-id="${frames[0].id}"]`)).not.toBeNull();
   });
 
-  test('an invito sheet gets no recipe frame', () => {
+  test('an invito sheet starts with the recipe polaroid frame', () => {
     const { window } = startKitEditor('invito');
+    const frames = window.APP_STATE.photos.filter(photo => photo.fromRecipe);
+    expect(frames).toHaveLength(1);
+    expect(frames[0]).toMatchObject({
+      frame: 'polaroid', src: null, xPct: 30, yPct: 50, widthPct: 27, rotation: 10
+    });
+  });
+
+  test('a segnalibro sheet gets no recipe frame', () => {
+    const { window } = startKitEditor('segnalibro');
     expect(window.APP_STATE.photos.filter(photo => photo.fromRecipe)).toHaveLength(0);
   });
 
