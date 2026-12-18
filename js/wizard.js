@@ -730,6 +730,7 @@ async function loadColoraDrawing(file) {
 
 function openColoraEditor(prepared) {
   // assicura che tipo sia 'colora' (entry-point dal menu, non dal wizard)
+  window.APP_STATE = newDocumentState();
   window.APP_STATE.tipo = 'colora';
   window.APP_STATE.template = {
     nome: 'Colora',
@@ -739,7 +740,6 @@ function openColoraEditor(prepared) {
     orientation: prepared.orientation,
     hasColorable: prepared.hasColorable
   };
-  window.APP_STATE.testi = {};
   if (window.editor && typeof window.editor.init === 'function') {
     window.editor.init();
   }
@@ -867,10 +867,12 @@ function clearDocumentContent(state) {
   delete state.wizardTextsMaterialized;
 }
 
-function restartWizard() {
-  // azzera lo stato e torna al menu home: l'utente sceglie da lì
-  // se proseguire col wizard, con la modalità Colora o con Crea libero
-  window.APP_STATE = {
+/**
+ * Builds the state of an empty document, with no format, template or content.
+ * @returns {object} a fresh APP_STATE
+ */
+function newDocumentState() {
+  return {
     tipo: null,
     template: null,
     testi: {},
@@ -879,6 +881,21 @@ function restartWizard() {
     festaId: null,
     age: null
   };
+}
+
+/**
+ * Drops the current document and brings the wizard back to step 1,
+ * so the next path opened from the home starts from an empty sheet.
+ */
+function startNewDocument() {
+  window.APP_STATE = newDocumentState();
+  goToStep(1);
+}
+
+function restartWizard() {
+  // azzera lo stato e torna al menu home: l'utente sceglie da lì
+  // se proseguire col wizard, con la modalità Colora o con Crea libero
+  window.APP_STATE = newDocumentState();
   // riporta anche la nav del wizard a step 1: lo state è azzerato, quindi
   // se l'utente rientra nel wizard dal menu deve ripartire dal tipo, non
   // ritrovarsi in step 3 con tipo/template null (in cui "Inizia a decorare"
@@ -911,4 +928,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // esponi per uso da altri file
-window.wizard = { goToStep, restartWizard, renderScreenColora, FORMATS, FORMAT_LABELS, CAMPI_PER_TIPO };
+window.wizard = { goToStep, restartWizard, startNewDocument, newDocumentState, renderScreenColora, FORMATS, FORMAT_LABELS, CAMPI_PER_TIPO };

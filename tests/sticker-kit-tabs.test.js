@@ -6,15 +6,15 @@ function openEditor({ template = 'free', kitId = null, age = null } = {}) {
   const { window } = app;
   window.history.pushState({}, '', '/?kit=test');
   window.scrollTo = () => {};
-  window.APP_STATE.kitId = kitId;
-  window.APP_STATE.age = age;
   if (template === 'free') {
     window.editor.initFree('libero', '#fff', 15, 10);
   } else {
     window.APP_STATE.tipo = 'biglietto';
     window.APP_STATE.template = window.TEMPLATES.biglietto[0];
-    window.editor.init();
   }
+  window.APP_STATE.kitId = kitId;
+  window.APP_STATE.age = age;
+  window.editor.init();
   return app;
 }
 

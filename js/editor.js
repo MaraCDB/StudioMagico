@@ -255,6 +255,7 @@ window.editor = {
       }
       return;
     }
+    state.editorOpened = true;
 
     // assicura che lo stato degli sticker esista
     if (!Array.isArray(state.stickers)) {
@@ -3947,11 +3948,9 @@ window.editor = {
    * @param {number} [h] - altezza in cm (solo per tipo 'libero')
    */
   initFree(tipo, sfondo, w, h) {
-    const state = window.APP_STATE = window.APP_STATE || {};
+    const state = window.APP_STATE = window.wizard.newDocumentState();
     state.tipo = tipo;
     state.template = { nome: 'Libero', svg: null, background: sfondo };
-    state.testi = {};
-    if (!state.font) state.font = 'Baloo 2';
     state.freeMode = true;
     if (tipo === 'libero') {
       const ww = (typeof w === 'number' && w > 0) ? w : 15;
@@ -4092,8 +4091,32 @@ window.editor = {
       const button = document.getElementById(id);
       if (!button || button._menuWired) return;
       button._menuWired = true;
-      PedinaTap.bind(button, openPath);
+      PedinaTap.bind(button, () => this._openPathFromMenu(openPath));
     });
+  },
+
+  /**
+   * Opens a home path. When a document is still open in memory, asks first
+   * whether to continue it in the editor or to start a new, empty project.
+   * @param {Function} openPath shows the screen of the chosen path
+   */
+  _openPathFromMenu(openPath) {
+    const state = window.APP_STATE;
+    if (!state || !state.editorOpened) {
+      openPath();
+      return;
+    }
+    this._showChoiceDialog('Hai un lavoro aperto', [
+      { label: 'Continua il lavoro', className: 'confirm-btn-save', onSelect: () => this.init() },
+      {
+        label: 'Nuovo progetto',
+        className: 'confirm-btn-yes',
+        onSelect: () => {
+          window.wizard.startNewDocument();
+          openPath();
+        },
+      },
+    ]);
   },
 
   /** Aggancia i listener della schermata "crea libero". Idempotente. */
