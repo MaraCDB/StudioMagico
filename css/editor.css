@@ -918,6 +918,44 @@ body[class*="mode-editor-"] .editor-bar {
   height: 100%;
 }
 
+.shape-selected-block {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 2px dashed var(--ui-rim);
+}
+
+.shape-selected-block[hidden] {
+  display: none;
+}
+
+.shape-color-extras {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shape-none {
+  min-height: var(--ui-touch-target);
+  padding: 0 14px;
+  font-family: var(--ui-font-title);
+  font-size: 0.8rem;
+  color: var(--ui-ink);
+  background: var(--ui-sticker);
+  border: 2px solid var(--ui-rim);
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.shape-none.selected {
+  border-color: var(--ui-ink);
+  box-shadow: 0 0 0 3px var(--ui-purple);
+}
+
+.shape-none:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .bg-mode-tabs {
   margin-bottom: 14px;
 }

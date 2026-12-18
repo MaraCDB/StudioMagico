@@ -828,6 +828,9 @@ window.tools.tape = {
   _selectTape(id, clientX, clientY) {
     this._closePopup();
     this.selectedTapeId = id;
+    if (window.editor && typeof window.editor._deselectAllShapes === 'function') {
+      window.editor._deselectAllShapes();
+    }
 
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2221,6 +2224,7 @@ window.tools.shape = {
     this.panelEl = panel;
 
     this._bindPanelEvents();
+    this.syncPanel();
 
     // click esterno chiude il pannello
     this._docClickHandler = () => {
@@ -2266,10 +2270,87 @@ window.tools.shape = {
         </button>
       `;
     }).join('');
+    const swatches = COLOR_PALETTE_20.map(color => `
+        <button type="button" class="color-swatch-big" data-color="${color}" style="background:${color}" title="${color}"></button>
+      `).join('');
+    const colorGroup = (control, title) => `
+        <div class="panel-section">
+          <div class="panel-section-title">${title}</div>
+          <div class="shape-color-group" data-shape-control="${control}">
+            <div class="color-palette">${swatches}</div>
+            <div class="shape-color-extras">
+              <button type="button" class="shape-none" data-none>Nessuno</button>
+              <input type="color" class="color-picker" value="#FF6B9D" aria-label="${title}" />
+            </div>
+          </div>
+        </div>
+      `;
+    const slider = (control, title, min, max, value, sectionAttributes = '') => `
+        <div class="panel-section" ${sectionAttributes}>
+          <div class="panel-section-title">${title} <span class="size-value">${value}</span></div>
+          <input type="range" class="size-slider" data-shape-control="${control}" min="${min}" max="${max}" step="1" value="${value}" />
+        </div>
+      `;
     return `
-      <div class="shape-panel-title">Scegli una forma</div>
+      <div class="shape-selected-block" hidden>
+        <div class="shape-panel-title">Forma selezionata</div>
+        ${colorGroup('fill', 'Interno')}
+        ${colorGroup('stroke', 'Bordo')}
+        ${slider('strokeWidth', 'Spessore del bordo', 1, 12, 2)}
+        ${slider('cornerRadius', 'Angoli arrotondati', 0, 50, 0, 'data-corner-section hidden')}
+      </div>
+      <div class="shape-panel-title shape-grid-title">Scegli una forma</div>
       <div class="shape-grid">${cells}</div>
     `;
+  },
+
+  /**
+   * Shows the controls of the selected shape and fills them from its state.
+   * Without a selected shape the block is hidden and the grid heading offers a new shape.
+   */
+  syncPanel() {
+    const panel = this.panelEl;
+    if (!panel || !window.editor) return;
+    const shape = window.editor.getShape(window.APP_STATE.selectedShapeId);
+    panel.querySelector('.shape-selected-block').hidden = !shape;
+    panel.querySelector('.shape-grid-title').textContent = shape ? 'Aggiungi una forma' : 'Scegli una forma';
+    if (!shape) return;
+    const fill = window.ShapeGeometry.normalizeFill(
+      window.APP_STATE.coloredZones && window.APP_STATE.coloredZones[shape.id],
+      window.SafeValues.isSafeShapeColor
+    );
+    this._syncColorGroup('fill', fill, shape.stroke === 'none');
+    this._syncColorGroup('stroke', shape.stroke, fill === 'none');
+    this._syncSlider('strokeWidth', shape.strokeWidth);
+    const isRoundable = shape.shape === 'quadrato' || shape.shape === 'rettangolo';
+    panel.querySelector('[data-corner-section]').hidden = !isRoundable;
+    this._syncSlider('cornerRadius', shape.cornerRadius);
+  },
+
+  _syncColorGroup(control, value, noneDisabled) {
+    const group = this.panelEl.querySelector(`[data-shape-control="${control}"]`);
+    const current = value.toLowerCase();
+    group.querySelectorAll('.color-swatch-big').forEach(swatch => {
+      swatch.classList.toggle('selected', swatch.dataset.color.toLowerCase() === current);
+    });
+    const noneButton = group.querySelector('.shape-none');
+    noneButton.classList.toggle('selected', current === 'none');
+    noneButton.disabled = noneDisabled;
+    if (/^#[0-9a-f]{6}$/.test(current)) group.querySelector('input[type="color"]').value = current;
+  },
+
+  _syncSlider(control, value) {
+    const slider = this.panelEl.querySelector(`input[data-shape-control="${control}"]`);
+    slider.value = value;
+    slider.closest('.panel-section').querySelector('.size-value').textContent = value;
+  },
+
+  _applyColor(control, color) {
+    const id = window.APP_STATE.selectedShapeId;
+    if (!id || !window.editor.getShape(id)) return;
+    if (control === 'fill') window.editor.colorZone(id, color);
+    else window.editor.updateShape(id, { stroke: color });
+    this.syncPanel();
   },
 
   _bindPanelEvents() {
@@ -2281,8 +2362,34 @@ window.tools.shape = {
         if (window.editor && typeof window.editor.addShape === 'function') {
           window.editor.addShape(key);
         }
-        this._setOpen(false);
       });
+    });
+    this.panelEl.querySelectorAll('.shape-color-group').forEach(group => {
+      const control = group.dataset.shapeControl;
+      group.querySelectorAll('.color-swatch-big').forEach(swatch => {
+        swatch.addEventListener('click', () => this._applyColor(control, swatch.dataset.color));
+      });
+      group.querySelector('.shape-none').addEventListener('click', () => this._applyColor(control, 'none'));
+      group.querySelector('input[type="color"]').addEventListener('change', (e) => {
+        this._applyColor(control, e.target.value);
+      });
+    });
+    this.panelEl.querySelectorAll('input[type="range"][data-shape-control]').forEach(slider => {
+      const control = slider.dataset.shapeControl;
+      let gestureOpen = false;
+      slider.addEventListener('input', () => {
+        const id = window.APP_STATE.selectedShapeId;
+        const shape = id && window.editor.getShape(id);
+        if (!shape) return;
+        const value = Number(slider.value);
+        if (!gestureOpen && shape[control] !== value) {
+          window.editor.saveSnapshot();
+          gestureOpen = true;
+        }
+        window.editor.updateShape(id, { [control]: value }, { snapshot: false });
+        this.syncPanel();
+      });
+      slider.addEventListener('change', () => { gestureOpen = false; });
     });
   }
 };

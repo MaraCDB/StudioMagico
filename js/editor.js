@@ -2054,6 +2054,7 @@ window.editor = {
     if (!current) return;
     const next = this._normalizeShape({ ...current, ...patch });
     if (!next) return;
+    if (Object.keys(next).every(key => next[key] === current[key])) return;
     if (snapshot) this.saveSnapshot();
     Object.assign(current, next);
     const canvas = document.getElementById('card-canvas');
@@ -2078,6 +2079,14 @@ window.editor = {
     } else {
       state.selectedShapeId = null;
       window.SelectionLayer.hide();
+    }
+    this._syncShapePanel();
+  },
+
+  /** Refreshes the Forme panel after the selection or the shapes changed. @private */
+  _syncShapePanel() {
+    if (window.tools && window.tools.shape && typeof window.tools.shape.syncPanel === 'function') {
+      window.tools.shape.syncPanel();
     }
   },
 
@@ -2243,12 +2252,14 @@ window.editor = {
       el.classList.toggle('selected', el.dataset.id === id);
     });
     window.SelectionLayer.showShape(id);
+    this._syncShapePanel();
   },
 
   /** Deseleziona tutte le forme. @private */
   _deselectAllShapes() {
     window.APP_STATE.selectedShapeId = null;
     window.SelectionLayer.hide();
+    this._syncShapePanel();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     canvas.querySelectorAll('.shape-el.selected').forEach(el => {
@@ -2274,6 +2285,7 @@ window.editor = {
       window.APP_STATE.selectedShapeId = null;
     }
     if (window.SelectionLayer.currentId() === id) window.SelectionLayer.hide();
+    this._syncShapePanel();
   },
 
   /* =====================================================
@@ -2912,6 +2924,8 @@ window.editor = {
    */
   colorZone(elementId, color, silent) {
     if (!elementId || !color || !window.SafeValues.isSafeShapeColor(color)) return;
+    const shape = this.getShape(elementId);
+    if (shape && color === 'none' && shape.stroke === 'none') return;
     if (!silent) this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2925,6 +2939,7 @@ window.editor = {
       window.APP_STATE.coloredZones = {};
     }
     window.APP_STATE.coloredZones[elementId] = color;
+    if (shape && !silent) this._syncShapePanel();
   },
 
   /**
