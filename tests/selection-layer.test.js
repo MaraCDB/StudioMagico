@@ -166,6 +166,59 @@ describe('selection layer', () => {
     });
   });
 
+  test('a big circle poking out of the top-left corner keeps every point 44 px from every other', () => {
+    const { window, layer, canvas, document } = app;
+    canvas.getBoundingClientRect = () => ({ left: 100, top: 100, right: 600, bottom: 433.33, width: 500, height: 333.33 });
+    document.getElementById('canvas-wrapper').getBoundingClientRect = () => ({ ...stageRect, bottom: 600, height: 600 });
+    window.editor.addShape('cerchio');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { xPct: 0, yPct: 0, widthPct: 40, heightPct: 40 }, { snapshot: false });
+    const points = allPlacedElements(layer).map(centreOf);
+    points.forEach((point, index) => {
+      points.slice(index + 1).forEach((other) => {
+        expect(Math.hypot(point.x - other.x, point.y - other.y)).toBeGreaterThanOrEqual(44 - 1e-6);
+      });
+    });
+    expect(centreOf(handle(layer, 'nw'))).toEqual({ x: edgeMargin, y: edgeMargin });
+  });
+
+  test('the zoom controls push down only the handles under them', () => {
+    const { window, layer, document } = app;
+    const zoomControls = document.querySelector('#canvas-wrapper .zoom-controls');
+    zoomControls.getBoundingClientRect = () => ({ left: 560, top: 2, right: 690, bottom: 40, width: 130, height: 38 });
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { xPct: 50, yPct: 0, widthPct: 100 }, { snapshot: false });
+    expect(centreOf(handle(layer, 'nw')).y).toBe(edgeMargin);
+    expect(centreOf(handle(layer, 'n')).y).toBe(edgeMargin);
+    expect(centreOf(handle(layer, 'ne')).y).toBe(40 + edgeMargin);
+  });
+
+  test('handle and rotate drags that change nothing add no undo step', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const before = { ...data };
+    const steps = window.APP_STATE.undoStack.length;
+    const points = window.ShapeGeometry.handlePoints(data, sheetRect);
+    dragHandle(handle(layer, 'e'), points.e, { x: points.e.x, y: points.e.y + 30 });
+    dragHandle(layer.querySelector('.shape-rotate-handle'), points.rotate, { x: points.rotate.x, y: points.rotate.y - 30 });
+    expect(window.APP_STATE.undoStack.length).toBe(steps);
+    expect(data).toEqual(before);
+  });
+
+  test('a cancelled handle drag that changed nothing adds no undo step', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const steps = window.APP_STATE.undoStack.length;
+    const east = window.ShapeGeometry.handlePoints(data, sheetRect).e;
+    firePointer(handle(layer, 'e'), 'pointerdown', { clientX: east.x, clientY: east.y });
+    firePointer(handle(layer, 'e'), 'pointermove', { clientX: east.x, clientY: east.y + 20 });
+    firePointer(handle(layer, 'e'), 'pointercancel');
+    expect(window.APP_STATE.undoStack.length).toBe(steps);
+  });
+
   test('a view change moves the handles with the sheet', () => {
     const { window, layer, canvas } = app;
     window.editor.addShape('rettangolo');

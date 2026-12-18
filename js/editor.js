@@ -2048,19 +2048,21 @@ window.editor = {
    * @param {string} id shape id
    * @param {object} patch properties to change
    * @param {{snapshot?: boolean}} [options] snapshot false skips the undo step
+   * @returns {boolean} true when the shape changed
    */
   updateShape(id, patch, { snapshot = true } = {}) {
     const current = this.getShape(id);
-    if (!current) return;
+    if (!current) return false;
     const next = this._normalizeShape({ ...current, ...patch });
-    if (!next) return;
-    if (Object.keys(next).every(key => next[key] === current[key])) return;
+    if (!next) return false;
+    if (Object.keys(next).every(key => next[key] === current[key])) return false;
     if (snapshot) this.saveSnapshot();
     Object.assign(current, next);
     const canvas = document.getElementById('card-canvas');
     const el = canvas && canvas.querySelector(`.shape-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
     if (el) this._refreshShapeEl(el, current);
     if (window.SelectionLayer.currentId() === id) window.SelectionLayer.refresh();
+    return true;
   },
 
   /** Ricrea tutti gli .shape-el dal DOM in base a APP_STATE.shapes. */

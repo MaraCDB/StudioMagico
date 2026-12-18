@@ -29,14 +29,23 @@
   function usableArea(stageRect) {
     if (!stageRect.width || !stageRect.height) return null;
     const insets = root.SheetStage.getInsets();
-    const zoomControls = stageEl.querySelector('.zoom-controls');
-    const zoomRect = zoomControls ? zoomControls.getBoundingClientRect() : null;
-    const top = zoomRect && zoomRect.height ? Math.max(0, zoomRect.bottom - stageRect.top) : 0;
     return {
       left: 0,
-      top,
+      top: 0,
       right: stageRect.width - insets.right,
       bottom: stageRect.height - insets.bottom,
+    };
+  }
+
+  function zoomControlsRect(stageRect) {
+    const zoomControls = stageEl.querySelector('.zoom-controls');
+    const zoomRect = zoomControls ? zoomControls.getBoundingClientRect() : null;
+    if (!zoomRect || !zoomRect.width || !zoomRect.height) return null;
+    return {
+      left: zoomRect.left - stageRect.left,
+      top: zoomRect.top - stageRect.top,
+      right: zoomRect.right - stageRect.left,
+      bottom: zoomRect.bottom - stageRect.top,
     };
   }
 
@@ -56,7 +65,8 @@
 
   /**
    * Repositions the handles of the selected shape. Handles that would fall outside
-   * the visible stage area are pinned to its nearest inner point.
+   * the visible stage area are pinned to its nearest inner point, clear of the zoom controls.
+   * The rotate handle and the delete button step inward to stay 44 px from the other points.
    */
   function refresh() {
     const shape = currentShape();
@@ -67,17 +77,19 @@
     const stageRect = stageEl.getBoundingClientRect();
     const points = root.ShapeGeometry.handlePoints(shape, sheetEl.getBoundingClientRect());
     const area = usableArea(stageRect);
-    const toStage = (point) => {
-      const local = { x: point.x - stageRect.left, y: point.y - stageRect.top };
-      return area ? root.ShapeGeometry.pinPoint(local, area, edgeMargin) : local;
-    };
-    handleNames.forEach((name) => placeAt(handleEls[name], toStage(points[name])));
-    placeAt(rotateEl, toStage(points.rotate));
-    placeAt(deleteEl, toStage(points.remove));
-    placeOutline(
-      points.outline.map((point) => ({ x: point.x - stageRect.left, y: point.y - stageRect.top })),
-      shape.rotation || 0,
-    );
+    const blocked = area ? zoomControlsRect(stageRect) : null;
+    const toLocal = (point) => ({ x: point.x - stageRect.left, y: point.y - stageRect.top });
+    const pinHandle = (point) => (area ? root.ShapeGeometry.pinPoint(toLocal(point), area, edgeMargin, blocked) : toLocal(point));
+    const placeControl = (point, placedPoints) => (area
+      ? root.ShapeGeometry.separatePoint(toLocal(point), placedPoints, area, edgeMargin, blocked)
+      : toLocal(point));
+    const handlePositions = handleNames.map((name) => pinHandle(points[name]));
+    const rotatePosition = placeControl(points.rotate, handlePositions);
+    const deletePosition = placeControl(points.remove, [...handlePositions, rotatePosition]);
+    handleNames.forEach((name, index) => placeAt(handleEls[name], handlePositions[index]));
+    placeAt(rotateEl, rotatePosition);
+    placeAt(deleteEl, deletePosition);
+    placeOutline(points.outline.map(toLocal), shape.rotation || 0);
     layerEl.hidden = false;
   }
 
@@ -125,7 +137,7 @@
   function attachResize(handleEl, handleName) {
     let start = null;
     let grabOffset = null;
-    let moved = false;
+    let snapshotTaken = false;
     root.PointerDrag.attach(handleEl, {
       onStart: (event) => {
         start = startState();
@@ -133,21 +145,20 @@
         event.stopPropagation();
         const exactPoint = root.ShapeGeometry.handlePoints(start.shape, start.sheetRect)[handleName];
         grabOffset = { x: event.clientX - exactPoint.x, y: event.clientY - exactPoint.y };
-        moved = false;
+        snapshotTaken = false;
       },
       onMove: (event) => {
-        if (!moved) root.editor.saveSnapshot();
-        moved = true;
         const pointer = {
           x: event.clientX - grabOffset.x - start.sheetRect.left,
           y: event.clientY - grabOffset.y - start.sheetRect.top,
         };
         const sheet = { width: start.sheetRect.width, height: start.sheetRect.height };
-        root.editor.updateShape(
+        const changed = root.editor.updateShape(
           currentShapeId,
           root.ShapeGeometry.resizeFromHandle(start.shape, handleName, pointer, sheet),
-          { snapshot: false },
+          { snapshot: !snapshotTaken },
         );
+        if (changed) snapshotTaken = true;
       },
       onCancel: () => restoreShape(start),
     });
@@ -157,7 +168,7 @@
     let start = null;
     let centre = null;
     let startAngle = 0;
-    let moved = false;
+    let snapshotTaken = false;
     root.PointerDrag.attach(handleEl, {
       onStart: (event) => {
         start = startState();
@@ -168,17 +179,16 @@
           y: start.sheetRect.top + start.shape.yPct / 100 * start.sheetRect.height,
         };
         startAngle = Math.atan2(event.clientY - centre.y, event.clientX - centre.x);
-        moved = false;
+        snapshotTaken = false;
       },
       onMove: (event) => {
-        if (!moved) root.editor.saveSnapshot();
-        moved = true;
         const angle = Math.atan2(event.clientY - centre.y, event.clientX - centre.x);
-        root.editor.updateShape(
+        const changed = root.editor.updateShape(
           currentShapeId,
           { rotation: (start.shape.rotation + (angle - startAngle) * 180 / Math.PI) % 360 },
-          { snapshot: false },
+          { snapshot: !snapshotTaken },
         );
+        if (changed) snapshotTaken = true;
       },
       onCancel: () => restoreShape(start),
     });

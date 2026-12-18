@@ -6,6 +6,7 @@ const {
   resizeFromHandle,
   handlePoints,
   pinPoint,
+  separatePoint,
   roundedRectPath,
 } = require('../js/shape-geometry');
 
@@ -284,18 +285,18 @@ describe('resizeFromHandle', () => {
     expect(after.y).toBeCloseTo(before.y);
   });
 
-  test('growth stops when the centre would leave the sheet', () => {
+  test('growth follows the pointer while the centre stops at the sheet edge', () => {
     const out = resizeFromHandle(
       { xPct: 95, yPct: 50, widthPct: 10, heightPct: 10, rotation: 0 },
       'e',
       { x: 2000, y: 233 },
       sheet,
     );
-    expect(out.xPct).toBeLessThanOrEqual(100);
-    expect(out.xPct - out.widthPct / 2).toBeCloseTo(90);
+    expect(out.xPct).toBe(100);
+    expect(out.widthPct).toBeCloseTo((2000 - 630) / 7);
   });
 
-  test('striscione: growth stops at the sheet height limit for the centre', () => {
+  test('striscione: the centre stops at the sheet height, the size reaches its maximum', () => {
     const banner = { width: 800, height: 200 };
     const out = resizeFromHandle(
       { xPct: 50, yPct: 90, widthPct: 10, heightPct: 10, rotation: 0 },
@@ -303,9 +304,45 @@ describe('resizeFromHandle', () => {
       { x: 400, y: 5000 },
       banner,
     );
-    expect(out.yPct).toBeLessThanOrEqual(100);
-    const pixels = toPixels({ ...out, rotation: 0 }, banner);
-    expect(pixels.cy - pixels.height / 2).toBeCloseTo(0.9 * 200 - 40);
+    expect(out.yPct).toBe(100);
+    expect(out.heightPct).toBeCloseTo(300);
+  });
+
+  describe('centre on the sheet edge', () => {
+    test('an unrotated circle centred on the top-left corner grows from the nw handle', () => {
+      const circle = { xPct: 0, yPct: 0, widthPct: 20, heightPct: 20, rotation: 0 };
+      const out = resizeFromHandle(circle, 'nw', { x: -170, y: -170 }, sheet);
+      expect(out.widthPct).toBeCloseTo(240 / 7);
+      expect(out.heightPct).toBeCloseTo(240 / 7);
+      expect(out.xPct).toBe(0);
+      expect(out.yPct).toBe(0);
+    });
+
+    test('an unrotated circle centred on the top-left corner shrinks from the nw handle', () => {
+      const circle = { xPct: 0, yPct: 0, widthPct: 20, heightPct: 20, rotation: 0 };
+      const out = resizeFromHandle(circle, 'nw', { x: 0, y: 0 }, sheet);
+      expect(out.widthPct).toBeCloseTo(10);
+      expect(out.heightPct).toBeCloseTo(10);
+    });
+
+    test.each([
+      ['grows', 40, (out) => expect(out.widthPct).toBeGreaterThan(20)],
+      ['shrinks', -40, (out) => expect(out.widthPct).toBeLessThan(20)],
+    ])('a 30 degree rectangle centred at xPct 0 %s from the se handle', (_label, push, check) => {
+      const rectangle = { xPct: 0, yPct: 50, widthPct: 20, heightPct: 10, rotation: 30 };
+      const sheetRect = { left: 0, top: 0, ...sheet };
+      const southEast = handlePoints(rectangle, sheetRect).se;
+      const diagonal = { x: Math.cos(toRadians(30)) - Math.sin(toRadians(30)), y: Math.sin(toRadians(30)) + Math.cos(toRadians(30)) };
+      const out = resizeFromHandle(
+        rectangle,
+        'se',
+        { x: southEast.x + diagonal.x * push, y: southEast.y + diagonal.y * push },
+        sheet,
+      );
+      check(out);
+      expect(out.widthPct / out.heightPct).toBeCloseTo(2);
+      expect(out.xPct).toBeGreaterThanOrEqual(0);
+    });
   });
 
   test('size never goes below 3 or above 300', () => {
@@ -345,11 +382,11 @@ describe('handlePoints', () => {
     expect(points.w.x).toBeCloseTo(points.nw.x);
   });
 
-  test('rotate handle sits 32 px above the north handle, remove 22 px off the north-east corner', () => {
+  test('rotate handle sits 44 px above the north handle, remove 44 px off the north-east corner', () => {
     const points = handlePoints(shape, rect);
     expect(points.rotate.x).toBeCloseTo(points.n.x);
-    expect(points.rotate.y).toBeCloseTo(points.n.y - 32);
-    expect(distance(points.remove, points.ne)).toBeCloseTo(22);
+    expect(points.rotate.y).toBeCloseTo(points.n.y - 44);
+    expect(distance(points.remove, points.ne)).toBeCloseTo(44);
     expect(points.remove.x).toBeGreaterThan(points.ne.x);
     expect(points.remove.y).toBeLessThan(points.ne.y);
   });
@@ -364,7 +401,7 @@ describe('handlePoints', () => {
     const centre = { x: 450, y: 50 + 466.67 / 2 };
     expect(points.n.x).toBeCloseTo(centre.x + 35);
     expect(points.n.y).toBeCloseTo(centre.y);
-    expect(points.rotate.x).toBeCloseTo(centre.x + 35 + 32);
+    expect(points.rotate.x).toBeCloseTo(centre.x + 35 + 44);
     expect(points.rotate.y).toBeCloseTo(centre.y);
     expect(points.e.x).toBeCloseTo(centre.x);
     expect(points.e.y).toBeCloseTo(centre.y + 70);
@@ -387,6 +424,42 @@ describe('pinPoint', () => {
 
   test('leaves a point already inside untouched', () => {
     expect(pinPoint({ x: 100, y: 200 }, area, 22)).toEqual({ x: 100, y: 200 });
+  });
+
+  describe('with a blocked rectangle at the top right', () => {
+    const blocked = { left: 300, top: 2, right: 390, bottom: 40 };
+
+    test('a point under the rectangle goes just below it', () => {
+      expect(pinPoint({ x: 350, y: -30 }, area, 22, blocked)).toEqual({ x: 350, y: 62 });
+      expect(pinPoint({ x: 290, y: 30 }, area, 22, blocked)).toEqual({ x: 290, y: 62 });
+    });
+
+    test('a point outside the rectangle span keeps the plain top margin', () => {
+      expect(pinPoint({ x: 50, y: -30 }, area, 22, blocked)).toEqual({ x: 50, y: 22 });
+      expect(pinPoint({ x: 270, y: 10 }, area, 22, blocked)).toEqual({ x: 270, y: 22 });
+    });
+  });
+});
+
+describe('separatePoint', () => {
+  const area = { left: 0, top: 0, right: 400, bottom: 600 };
+
+  test('a point already clear of the placed points is only pinned', () => {
+    expect(separatePoint({ x: 100, y: -10 }, [{ x: 300, y: 300 }], area, 22)).toEqual({ x: 100, y: 22 });
+  });
+
+  test('a point on top of a placed point steps toward the area centre by 44 px', () => {
+    const placed = [{ x: 200, y: 22 }];
+    expect(separatePoint({ x: 200, y: -40 }, placed, area, 22)).toEqual({ x: 200, y: 66 });
+  });
+
+  test('keeps stepping until it is 44 px from every placed point', () => {
+    const placed = [{ x: 200, y: 22 }, { x: 200, y: 66 }, { x: 220, y: 110 }];
+    const out = separatePoint({ x: 200, y: -40 }, placed, area, 22);
+    placed.forEach((point) => {
+      expect(Math.hypot(out.x - point.x, out.y - point.y)).toBeGreaterThanOrEqual(44 - 1e-6);
+    });
+    expect(out.x).toBe(200);
   });
 });
 

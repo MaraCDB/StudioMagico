@@ -13,8 +13,10 @@
   const maxStrokeWidth = 12;
   const maxCornerRadius = 50;
   const roundableShapes = ['quadrato', 'rettangolo'];
-  const rotateHandleDistance = 32;
-  const removeButtonDistance = 22;
+  const minTouchDistance = 44;
+  const rotateHandleDistance = minTouchDistance;
+  const removeButtonDistance = minTouchDistance;
+  const maxSeparationSteps = 6;
   const diagonalUnit = Math.SQRT1_2;
   const handleSigns = {
     n: [0, -1],
@@ -153,17 +155,10 @@
     };
   }
 
-  function centreLimitFraction(startCentre, targetCentre, limit) {
-    if (targetCentre === startCentre) return 1;
-    if (targetCentre > limit) return (limit - startCentre) / (targetCentre - startCentre);
-    if (targetCentre < 0) return (0 - startCentre) / (targetCentre - startCentre);
-    return 1;
-  }
-
   /**
    * Resizes a shape from one handle. The opposite side or corner stays fixed in sheet space,
    * also when the shape is rotated. Corner handles scale in proportion, side handles stretch one axis.
-   * Growth stops where the centre would leave the sheet.
+   * The centre stays on the sheet: at the sheet edge the fixed side may drift, the size still follows the pointer.
    * @param {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation?: number}} start shape at drag start
    * @param {'n'|'s'|'e'|'w'|'ne'|'nw'|'se'|'sw'} handle dragged handle
    * @param {{x: number, y: number}} pointer pointer in sheet px, origin at the sheet top-left
@@ -185,20 +180,11 @@
       y: signY * (target.height - startPixels.height) / 2,
     }, radians);
     const targetCentre = { x: startPixels.cx + centreShift.x, y: startPixels.cy + centreShift.y };
-    const fraction = clamp(Math.min(
-      centreLimitFraction(startPixels.cx, targetCentre.x, sheet.width),
-      centreLimitFraction(startPixels.cy, targetCentre.y, sheet.height),
-    ), 0, 1);
-
-    const width = startPixels.width + (target.width - startPixels.width) * fraction;
-    const height = startPixels.height + (target.height - startPixels.height) * fraction;
-    const centreX = startPixels.cx + centreShift.x * fraction;
-    const centreY = startPixels.cy + centreShift.y * fraction;
     return {
-      xPct: clamp(centreX / sheet.width * 100, 0, 100),
-      yPct: clamp(centreY / sheet.height * 100, 0, 100),
-      widthPct: width / sheet.width * 100,
-      heightPct: height / sheet.width * 100,
+      xPct: clamp(targetCentre.x / sheet.width * 100, 0, 100),
+      yPct: clamp(targetCentre.y / sheet.height * 100, 0, 100),
+      widthPct: target.width / sheet.width * 100,
+      heightPct: target.height / sheet.width * 100,
     };
   }
 
@@ -237,19 +223,57 @@
   }
 
   /**
-   * Moves a point inside an area, keeping a margin from every edge.
+   * Moves a point inside an area, keeping a margin from every edge. A point that would
+   * fall on a blocked rectangle (or within the margin around it) goes just below it.
    * @param {{x: number, y: number}} point
    * @param {{left: number, top: number, right: number, bottom: number}} area
    * @param {number} margin
+   * @param {{left: number, top: number, right: number, bottom: number}|null} [blocked] rectangle to keep clear
    * @returns {{x: number, y: number}}
    */
-  function pinPoint(point, area, margin) {
+  function pinPoint(point, area, margin, blocked) {
     const innerLeft = area.left + margin;
     const innerTop = area.top + margin;
-    return {
+    const pinned = {
       x: Math.max(innerLeft, Math.min(area.right - margin, point.x)),
       y: Math.max(innerTop, Math.min(area.bottom - margin, point.y)),
     };
+    const isOnBlocked = blocked &&
+      pinned.x > blocked.left - margin && pinned.x < blocked.right + margin &&
+      pinned.y > blocked.top - margin && pinned.y < blocked.bottom + margin;
+    if (isOnBlocked) pinned.y = Math.min(area.bottom - margin, blocked.bottom + margin);
+    return pinned;
+  }
+
+  /**
+   * Pins a control point and, when it lands closer than 44 px to a point already placed,
+   * steps it toward the area centre in 44 px steps until it is clear of all of them.
+   * When no step is clear, returns the step farthest from the placed points.
+   * @param {{x: number, y: number}} point
+   * @param {Array<{x: number, y: number}>} placedPoints points already placed on screen
+   * @param {{left: number, top: number, right: number, bottom: number}} area
+   * @param {number} margin
+   * @param {{left: number, top: number, right: number, bottom: number}|null} [blocked] rectangle to keep clear
+   * @returns {{x: number, y: number}}
+   */
+  function separatePoint(point, placedPoints, area, margin, blocked) {
+    const pinned = pinPoint(point, area, margin, blocked);
+    const towardCentre = { x: (area.left + area.right) / 2 - pinned.x, y: (area.top + area.bottom) / 2 - pinned.y };
+    const length = Math.hypot(towardCentre.x, towardCentre.y);
+    const direction = length ? { x: towardCentre.x / length, y: towardCentre.y / length } : { x: 0, y: 1 };
+    const clearance = (candidate) => Math.min(
+      ...placedPoints.map((placed) => Math.hypot(candidate.x - placed.x, candidate.y - placed.y)),
+    );
+    let farthest = pinned;
+    for (let step = 0; step <= maxSeparationSteps; step += 1) {
+      const candidate = pinPoint({
+        x: pinned.x + direction.x * step * minTouchDistance,
+        y: pinned.y + direction.y * step * minTouchDistance,
+      }, area, margin, blocked);
+      if (clearance(candidate) >= minTouchDistance - 1e-6) return candidate;
+      if (clearance(candidate) > clearance(farthest)) farthest = candidate;
+    }
+    return farthest;
   }
 
   /**
@@ -278,6 +302,7 @@
     resizeFromHandle,
     handlePoints,
     pinPoint,
+    separatePoint,
     roundedRectPath,
   };
 
