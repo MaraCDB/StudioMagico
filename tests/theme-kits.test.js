@@ -156,6 +156,11 @@ describe('ThemeKits recipes', () => {
     expect(pieces).toEqual(expect.arrayContaining(['hero', 'sidekick', 'garland']));
   });
 
+  test('biglietto garland hangs from the top edge of the card', () => {
+    const garland = loadThemeKits([]).RECIPES.biglietto.pieces.find((placement) => placement.piece === 'garland');
+    expect(garland).toMatchObject({ xPct: 50, yPct: 11, widthPct: 96, rotation: 0 });
+  });
+
   test('buildKitTemplate returns an svg with the viewBox and one text zone per recipe zone', () => {
     const ThemeKits = loadThemeKits([]);
     const template = ThemeKits.buildKitTemplate('test', 'invito');

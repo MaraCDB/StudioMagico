@@ -77,7 +77,7 @@
       viewBox: [800, 533],
       pieces: [
         placement('ground', 25, 97, 50, 0, 0),
-        placement('garland', 50, 16, 96, 0, 1),
+        placement('garland', 50, 11, 96, 0, 1),
         placement('hero', 18, 75, 28, 0, 3),
         placement('sidekick', 36, 82.5, 18, 0, 4),
         placement('scatter-1', 8, 35, 8, -12, 2),
