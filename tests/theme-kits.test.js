@@ -274,9 +274,9 @@ describe('ThemeKits recipe frames', () => {
     }]);
   });
 
-  test('buildRecipeFrames returns [] for invito and for an unknown kit', () => {
+  test('buildRecipeFrames returns [] for segnalibro and for an unknown kit', () => {
     const ThemeKits = loadThemeKits([]);
-    expect(ThemeKits.buildRecipeFrames('test', 'invito', () => 'x')).toEqual([]);
+    expect(ThemeKits.buildRecipeFrames('test', 'segnalibro', () => 'x')).toEqual([]);
     expect(ThemeKits.buildRecipeFrames('nope', 'biglietto', () => 'x')).toEqual([]);
   });
 
