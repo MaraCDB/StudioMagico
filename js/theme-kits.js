@@ -109,10 +109,13 @@
       viewBox: [267, 800],
       pieces: [
         placement('ground', 50, 97, 100, 0, 0),
-        placement('tall', 55, 69.5, 45, 0, 2),
-        placement('sidekick', 25, 85, 40, 0, 3),
-        placement('scatter-1', 85, 48, 14, -12, 1),
-        placement('scatter-2', 15, 55, 12, 10, 1)
+        placement('tall', 85, 61.2, 95, 0, 2),
+        placement('sidekick', 31.8, 89.8, 56.8, 0, 3),
+        placement('scatter-1', 33.6, 8, 22.3, -12, 1),
+        placement('scatter-2', 67.7, 7.3, 19.7, 258.2, 1),
+        placement('scatter-1', 36.8, 65, 22.2, 55.3, 4),
+        placement('scatter-1', 22.3, 53.5, 30, -28.6, 5),
+        placement('scatter-1', 23.6, 75.2, 17.1, 10.7, 6)
       ],
       zones: [{ fields: ['nome', 'frase'], x: 20, y: 120, width: 227, height: 220 }],
       badge: { xPct: 50, yPct: 8, widthPct: 30 }
