@@ -183,7 +183,9 @@ describe('ThemeKits recipes', () => {
     holder.innerHTML = template.svg;
     const zones = holder.querySelectorAll('rect[data-text-zone]');
     expect(zones).toHaveLength(ThemeKits.RECIPES.striscione.zones.length);
-    expect(zones[0].getAttribute('fill')).toBe('none');
+    expect(zones[0].getAttribute('fill')).toBe('#FFFFFF');
+    expect(zones[0].getAttribute('opacity')).toBe('0.42');
+    expect(zones[0].getAttribute('rx')).toBe('24');
   });
 
   test('buildKitTemplate and buildRecipePieces return null and [] for unknown input', () => {

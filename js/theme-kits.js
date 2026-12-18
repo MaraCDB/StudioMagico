@@ -197,7 +197,7 @@
     if (!kit || !recipe) return null;
     const [width, height] = recipe.viewBox;
     const zoneRects = recipe.zones
-      .map((zone) => `<rect data-text-zone="${zone.fields.join('|')}" x="${zone.x}" y="${zone.y}" width="${zone.width}" height="${zone.height}" fill="none"/>`)
+      .map((zone) => `<rect data-text-zone="${zone.fields.join('|')}" x="${zone.x}" y="${zone.y}" width="${zone.width}" height="${zone.height}" rx="24" fill="#FFFFFF" opacity="0.42"/>`)
       .join('');
     return {
       nome: kit.label,
