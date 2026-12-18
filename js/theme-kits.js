@@ -94,12 +94,13 @@
       viewBox: [566, 800],
       pieces: [
         placement('ground', 50, 98, 100, 0, 0),
-        placement('garland', 50, 9, 90, 0, 1),
-        placement('hero', 30, 82, 40, 0, 3),
-        placement('sidekick', 68, 86, 28, 0, 4),
-        placement('scatter-1', 10, 62, 8, -12, 2),
+        placement('garland', 49.8, 4.6, 95, 0, 1),
+        placement('hero', 73.8, 81, 40, 0, 3),
+        placement('sidekick', 51.7, 88.8, 28, 0, 4),
+        placement('scatter-1', 53.4, 70.9, 8, -12, 2),
         placement('scatter-2', 92, 80, 8, 10, 2),
-        placement('scatter-3', 50, 64, 7, -6, 2)
+        placement('scatter-1', 61.6, 63.4, 12.4, 34, 5),
+        placement('tall', 14, 74.1, 30, 0, 6)
       ],
       zones: [{ fields: ['premiato', 'motivazione', 'firmato_da'], x: 60, y: 150, width: 446, height: 300 }],
       badge: { xPct: 82, yPct: 64, widthPct: 16 }
