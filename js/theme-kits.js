@@ -120,12 +120,15 @@
       viewBox: [1200, 300],
       pieces: [
         placement('ground', 15, 98, 30, 0, 0),
-        placement('garland', 50, 20, 40, 0, 1),
+        placement('garland', 77.4, 22.7, 52.6, 8.4, 1),
         placement('hero', 11, 60, 18, 0, 3),
-        placement('sidekick', 25, 74, 11, 0, 4),
-        placement('scatter-1', 33, 22, 4, -12, 2),
-        placement('scatter-2', 78, 14, 4, 10, 2),
-        placement('scatter-3', 86, 84, 4, -6, 2)
+        placement('sidekick', 20.9, 72.7, 11, 0, 4),
+        placement('scatter-1', 32.4, 24.7, 4, -12, 2),
+        placement('scatter-2', 90.6, 11.8, 5, -49, 2),
+        placement('scatter-3', 88, 82.7, 4, -6, 2),
+        placement('corner', 74.2, 89.8, 14.2, 0, 5),
+        placement('scatter-1', 22.9, 19.3, 5.8, 16.5, 6),
+        placement('scatter-1', 41.2, 14.9, 5, 23.7, 7)
       ],
       zones: [{ fields: ['principale', 'secondario'], x: 360, y: 120, width: 520, height: 150 }],
       badge: { xPct: 92, yPct: 50, widthPct: 10 }
