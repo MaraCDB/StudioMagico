@@ -87,18 +87,22 @@ describe('choice dialog keyboard and focus', () => {
     const opener = document.createElement('button');
     document.body.appendChild(opener);
     opener.focus();
+    const focusSpy = jest.spyOn(opener, 'focus');
     openChoiceDialog(window);
     opener.remove();
     expect(() => pressKey(window, document.activeElement, { key: 'Escape' })).not.toThrow();
+    expect(focusSpy).not.toHaveBeenCalled();
     expect(document.activeElement).not.toBe(opener);
   });
 
-  test('dialog is described by its message', () => {
+  test('dialog is named by its message', () => {
     const { window, document } = boot();
     openChoiceDialog(window);
     const message = document.querySelector('#confirm-dialog .confirm-message');
+    const dialog = document.getElementById('confirm-dialog');
     expect(message.id).toBe('confirm-message');
-    expect(document.getElementById('confirm-dialog').getAttribute('aria-describedby')).toBe('confirm-message');
+    expect(dialog.getAttribute('aria-labelledby')).toBe('confirm-message');
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
   });
 
   test('confirm dialog keeps no/yes order and calls onYes', () => {

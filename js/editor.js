@@ -3363,7 +3363,7 @@ window.editor = {
     messageEl.className = 'confirm-message';
     messageEl.id = 'confirm-message';
     messageEl.textContent = message;
-    dialog.setAttribute('aria-describedby', messageEl.id);
+    dialog.setAttribute('aria-labelledby', messageEl.id);
     dialog.appendChild(messageEl);
 
     const actions = document.createElement('div');
@@ -3373,6 +3373,7 @@ window.editor = {
     const close = () => {
       overlay.remove();
       dialog.remove();
+      if (this._dismissOpenChoiceDialog === dismiss) this._dismissOpenChoiceDialog = null;
       if (opener && opener !== document.body && opener.isConnected) opener.focus();
     };
 
@@ -3380,6 +3381,7 @@ window.editor = {
       close();
       if (typeof onDismiss === 'function') onDismiss();
     };
+    this._dismissOpenChoiceDialog = dismiss;
 
     dialog.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {

@@ -123,6 +123,32 @@ describe('back navigation', () => {
     expect(window.BackNavigation.currentScreen()).toBe('menu');
   });
 
+  test('back with a confirm open returns focus to its opener and runs onDismiss', () => {
+    const { window, document } = loadApp(mobileViewport);
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+    const onDismiss = jest.fn();
+    window.editor._showChoiceDialog('Vuoi uscire?', [{ label: 'Resta', className: 'confirm-btn-no' }], onDismiss);
+    pressBack(window);
+    expect(document.getElementById('confirm-dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(window.editor._dismissOpenChoiceDialog).toBeNull();
+  });
+
+  test('back with the more menu open closes it and focuses the trigger', () => {
+    const { window, document } = loadApp(mobileViewport);
+    window.scrollTo = () => {};
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+    window.editor.init();
+    window.MobileShell.openMoreMenu();
+    pressBack(window);
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    expect(document.activeElement).toBe(document.getElementById('btn-more'));
+  });
+
   test('back with confirm and more menu open closes only the confirm', () => {
     const { window, document } = loadApp(mobileViewport);
     window.scrollTo = () => {};

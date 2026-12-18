@@ -39,11 +39,15 @@
    */
   function handleBack() {
     if (root.document.getElementById('confirm-dialog')) {
-      root.document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach((element) => element.remove());
+      if (root.editor && root.editor._dismissOpenChoiceDialog) {
+        root.editor._dismissOpenChoiceDialog();
+      } else {
+        root.document.querySelectorAll('#confirm-dialog, #confirm-overlay').forEach((element) => element.remove());
+      }
       return 'handled';
     }
     if (root.MobileShell && root.MobileShell.isMoreMenuOpen()) {
-      root.MobileShell.closeMoreMenu();
+      root.MobileShell.dismissMoreMenu();
       return 'handled';
     }
     const screen = currentScreen();

@@ -119,6 +119,15 @@
   }
 
   /**
+   * Closes the overflow menu and returns focus to its trigger.
+   */
+  function dismissMoreMenu() {
+    closeMoreMenu();
+    const trigger = root.document.getElementById('btn-more');
+    if (trigger) trigger.focus();
+  }
+
+  /**
    * Writes the current format in the editor header chip.
    * @param {string} cardType - format id such as 'biglietto', 'colora' or 'libero'
    */
@@ -149,22 +158,22 @@
     if (menu) {
       menu.addEventListener('click', (event) => {
         if (event.target !== menu) return;
-        closeMoreMenu();
-        if (trigger) trigger.focus();
+        dismissMoreMenu();
       });
     }
     if (menuItems) {
       menuItems.addEventListener('click', (event) => {
         if (!event.target.closest('button')) return;
-        closeMoreMenu();
-        if (trigger) trigger.focus();
+        dismissMoreMenu();
       }, true);
-      menuItems.addEventListener('keydown', moveMenuFocus);
+      menuItems.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') dismissMoreMenu();
+        else moveMenuFocus(event);
+      });
     }
     doc.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !isMoreMenuOpen()) return;
-      closeMoreMenu();
-      if (trigger) trigger.focus();
+      dismissMoreMenu();
     });
   }
 
@@ -336,6 +345,7 @@
     relocateActionButtons,
     openMoreMenu,
     closeMoreMenu,
+    dismissMoreMenu,
     isMoreMenuOpen,
     setModeChip,
     decorateSheet,

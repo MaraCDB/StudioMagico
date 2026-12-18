@@ -93,6 +93,32 @@ describe('overflow menu accessibility', () => {
     expect(visited.size).toBe(availableItems(document).length);
   });
 
+  test('tab closes the menu and focuses the trigger without blocking the browser', () => {
+    const { window, document } = openEditor();
+    window.MobileShell.openMoreMenu();
+    const tabEvent = pressKey(window, document.activeElement, 'Tab');
+    expect(document.getElementById('more-menu').hidden).toBe(true);
+    expect(document.activeElement).toBe(document.getElementById('btn-more'));
+    expect(tabEvent.defaultPrevented).toBe(false);
+  });
+
+  test('dismissMoreMenu closes the menu and focuses the trigger', () => {
+    const { window, document } = openEditor();
+    window.MobileShell.openMoreMenu();
+    window.MobileShell.dismissMoreMenu();
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    expect(document.activeElement).toBe(document.getElementById('btn-more'));
+  });
+
+  test('closeMoreMenu leaves focus alone', () => {
+    const { window, document } = openEditor();
+    window.MobileShell.openMoreMenu();
+    const focusedItem = document.activeElement;
+    window.MobileShell.closeMoreMenu();
+    expect(window.MobileShell.isMoreMenuOpen()).toBe(false);
+    expect(document.activeElement).toBe(focusedItem);
+  });
+
   test('item click closes and returns focus to the trigger', () => {
     const { window, document } = openEditor();
     window.MobileShell.openMoreMenu();
