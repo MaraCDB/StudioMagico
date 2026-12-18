@@ -108,7 +108,8 @@
 .photo-rotate-handle,
 .shape-el,
 .shape-handle,
-.shape-rotate-handle {
+.shape-rotate-handle,
+.shape-delete-btn {
   touch-action: none;
 }
 
@@ -372,6 +373,7 @@
   cursor: crosshair;
 }
 
+#card-canvas.bucket-tab-active .shape-el:has(.shape-hit:hover) .colorable,
 #card-canvas.bucket-tab-active .colorable:hover {
   opacity: 0.8;
   filter: brightness(1.1)
@@ -658,45 +660,54 @@
 .shape-svg .shape-hit {
   pointer-events: stroke;
 }
-/* maniglie/bottoni nascosti finché non selezionata */
+/* Selection layer: sopra il foglio, mai ritagliato dal suo overflow.
+   Maniglie a dimensione costante sullo schermo (il layer non è scalato). */
+#selection-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#selection-layer[hidden] {
+  display: none;
+}
+.selection-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed rgba(199, 125, 255, 0.85);
+  pointer-events: none;
+}
+
 .shape-handle,
 .shape-rotate-handle,
 .shape-delete-btn {
-  display: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
   pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  box-shadow: var(--ui-shadow-press);
 }
-.shape-el.selected {
-  outline: 2px dashed rgba(199, 125, 255, 0.85);
-  outline-offset: 6px;
-}
-.shape-el.selected .shape-handle,
-.shape-el.selected .shape-rotate-handle,
-.shape-el.selected .shape-delete-btn {
-  display: block;
+.shape-handle::after,
+.shape-rotate-handle::after,
+.shape-delete-btn::after {
+  content: '';
+  position: absolute;
 }
 
-/* Maniglie di resize agli angoli */
+/* Maniglie di resize: angoli (proporzionale) e lati (un solo asse), 16px visibili, 44px di tocco */
 .shape-handle {
-  position: absolute;
+  box-sizing: border-box;
   width: 16px;
   height: 16px;
   background: #FFFFFF;
   border: 2px solid #C77DFF;
   border-radius: 50%;
-  box-shadow: var(--ui-shadow-press);
-  z-index: 6;
 }
-.shape-handle-tl { top: -9px;    left: -9px;   cursor: nwse-resize; }
-.shape-handle-tr { top: -9px;    right: -9px;  cursor: nesw-resize; }
-.shape-handle-bl { bottom: -9px; left: -9px;   cursor: nesw-resize; }
-.shape-handle-br { bottom: -9px; right: -9px;  cursor: nwse-resize; }
+.shape-handle::after { inset: -16px; }
 
 /* Maniglia di rotazione sopra la forma */
 .shape-rotate-handle {
-  position: absolute;
-  top: -40px;
-  left: 50%;
-  transform: translateX(-50%);
   width: 26px;
   height: 26px;
   background: var(--ui-purple);
@@ -707,17 +718,12 @@
   text-align: center;
   line-height: 26px;
   cursor: grab;
-  box-shadow: var(--ui-shadow-press);
-  z-index: 6;
-  user-select: none;
 }
+.shape-rotate-handle::after { inset: -9px; }
 .shape-rotate-handle:active { cursor: grabbing; }
 
 /* Bottone elimina in alto a destra */
 .shape-delete-btn {
-  position: absolute;
-  top: -13px;
-  right: -13px;
   width: 24px;
   height: 24px;
   background: #FF5252;
@@ -726,14 +732,13 @@
   font-size: 18px;
   font-weight: 700;
   text-align: center;
-  line-height: 22px;
+  line-height: 24px;
   cursor: pointer;
-  box-shadow: var(--ui-shadow-press);
-  z-index: 7;
 }
+.shape-delete-btn::after { inset: -10px; }
 .shape-delete-btn:hover {
   background: #D32F2F;
-  transform: scale(1.1);
+  transform: translate(-50%, -50%) scale(1.1);
 }
 
 .empty-zone {

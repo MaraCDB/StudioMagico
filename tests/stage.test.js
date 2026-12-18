@@ -737,3 +737,35 @@ describe('print layout', () => {
       .toMatchObject({ pageOrientation: 'landscape', widthMm: 297, heightMm: 210, cropMarks: false });
   });
 });
+
+describe('sheet stage view listeners and insets', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+    delete window.ResizeObserver;
+  });
+
+  test('onViewChange runs after every view change until it is removed', () => {
+    mountStage();
+    const listener = jest.fn();
+    const stopListening = SheetStage.onViewChange(listener);
+    SheetStage.zoomIn();
+    expect(listener).toHaveBeenCalledTimes(1);
+    SheetStage.resetToFit();
+    expect(listener).toHaveBeenCalledTimes(2);
+    SheetStage.setSheetSize({ width: 600, height: 400 });
+    expect(listener).toHaveBeenCalledTimes(3);
+    stopListening();
+    SheetStage.zoomIn();
+    expect(listener).toHaveBeenCalledTimes(3);
+  });
+
+  test('getInsets returns the bottom and right insets', () => {
+    mountStage();
+    SheetStage.setBottomInset(200);
+    SheetStage.setRightInset(320);
+    expect(SheetStage.getInsets()).toEqual({ bottom: 200, right: 320 });
+    SheetStage.setBottomInset(0);
+    SheetStage.setRightInset(0);
+    expect(SheetStage.getInsets()).toEqual({ bottom: 0, right: 0 });
+  });
+});

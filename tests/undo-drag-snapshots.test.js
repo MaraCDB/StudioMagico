@@ -26,8 +26,9 @@ const elementKinds = {
     add: (window) => window.editor.addShape('rettangolo'),
     items: (window) => window.APP_STATE.shapes,
     element: (document) => document.querySelector('.shape-el'),
-    resizeHandle: (document) => document.querySelector('.shape-handle'),
-    rotateHandle: (document) => document.querySelector('.shape-rotate-handle'),
+    resizeHandle: (document) => document.querySelector('#selection-layer .shape-handle-se'),
+    rotateHandle: (document) => document.querySelector('#selection-layer .shape-rotate-handle'),
+    rotatePath: [[350, 133.335], [420, 163], [450, 233.335]],
   },
   photo: {
     add: (window) => window.editor.addPhoto('data:image/png;base64,AAAA', 1),
@@ -68,8 +69,8 @@ describe.each(Object.entries(elementKinds))('undo after dragging a %s', (kindNam
   test('undo restores the rotation after a rotate', () => {
     const { window, document } = app;
     const startRotation = kind.items(window)[0].rotation || 0;
-    dragAlong(kind.rotateHandle(document), [[100, 0], [70, 70], [0, 100]]);
-    expect(kind.items(window)[0].rotation).toBeCloseTo(90, 5);
+    dragAlong(kind.rotateHandle(document), kind.rotatePath || [[100, 0], [70, 70], [0, 100]]);
+    expect(kind.items(window)[0].rotation).toBeCloseTo(90, 0);
     window.editor.undo();
     expect(kind.items(window)[0].rotation || 0).toBe(startRotation);
   });

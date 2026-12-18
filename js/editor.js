@@ -430,7 +430,9 @@ window.editor = {
     } else if (state.tipo !== 'libero') {
       canvas.classList.add(`ratio-${state.tipo}`);
     }
-    window.SheetStage.mount({ stageEl: document.getElementById('canvas-wrapper'), sheetEl: canvas });
+    const stageEl = document.getElementById('canvas-wrapper');
+    window.SheetStage.mount({ stageEl, sheetEl: canvas });
+    window.SelectionLayer.mount(stageEl, canvas);
     window.SheetStage.setSheetSize(
       window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
     );
@@ -2056,6 +2058,7 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     const el = canvas && canvas.querySelector(`.shape-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
     if (el) this._refreshShapeEl(el, current);
+    if (window.SelectionLayer.currentId() === id) window.SelectionLayer.refresh();
   },
 
   /** Ricrea tutti gli .shape-el dal DOM in base a APP_STATE.shapes. */
@@ -2069,12 +2072,17 @@ window.editor = {
     state.shapes.forEach(data => this._createShapeEl(data));
     // riapplica i colori salvati alle nuove forme (i loro id sono in coloredZones)
     this.applyColoredZones();
+    if (state.selectedShapeId && this.getShape(state.selectedShapeId)) {
+      this._selectShape(state.selectedShapeId);
+    } else {
+      state.selectedShapeId = null;
+      window.SelectionLayer.hide();
+    }
   },
 
   /**
    * Costruisce il div .shape-el (un wrapper posizionato) contenente un SVG
-   * con il path .colorable della forma + le maniglie di resize/rotate +
-   * bottone elimina.
+   * con il path .colorable della forma. Le maniglie stanno nel selection layer.
    * @private
    */
   _createShapeEl(data) {
@@ -2122,32 +2130,6 @@ window.editor = {
     svg.appendChild(hitPath);
     el.appendChild(svg);
     this._applyShapeGeometry(el, data);
-
-    // maniglie agli angoli (resize)
-    ['tl', 'tr', 'bl', 'br'].forEach(pos => {
-      const h = document.createElement('div');
-      h.className = 'shape-handle shape-handle-' + pos;
-      el.appendChild(h);
-      this._attachShapeResize(el, h, data);
-    });
-
-    // maniglia rotazione
-    const rotH = document.createElement('div');
-    rotH.className = 'shape-rotate-handle';
-    rotH.innerHTML = '⟳';
-    el.appendChild(rotH);
-    this._attachShapeRotate(el, rotH, data);
-
-    // bottone elimina
-    const delBtn = document.createElement('div');
-    delBtn.className = 'shape-delete-btn';
-    delBtn.textContent = '×';
-    delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    delBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._removeShape(data.id);
-    });
-    el.appendChild(delBtn);
 
     this._attachShapeMoveDrag(el, data);
 
@@ -2218,12 +2200,6 @@ window.editor = {
 
     PointerDrag.attach(el, {
       onStart: (event) => {
-        const target = event.target;
-        if (target.classList.contains('shape-handle') ||
-            target.classList.contains('shape-rotate-handle') ||
-            target.classList.contains('shape-delete-btn')) {
-          return false;
-        }
         const colorTool = window.tools && window.tools.color;
         if (colorTool && colorTool.active && colorTool.activeTab === 'bucket') {
           return false;
@@ -2245,82 +2221,14 @@ window.editor = {
         data.xPct = Math.max(0, Math.min(100, startX + dxPct));
         data.yPct = Math.max(0, Math.min(100, startY + dyPct));
         this._applyShapeStyle(el, data);
+        window.SelectionLayer.refresh();
         moved = true;
       },
       onCancel: () => {
         data.xPct = startX;
         data.yPct = startY;
         this._applyShapeStyle(el, data);
-      },
-    });
-  },
-
-  /** Resize uniforme da centro: stesso pattern delle foto. @private */
-  _attachShapeResize(el, handle, data) {
-    let centerX = 0, centerY = 0;
-    let startDistance = 1;
-    let startWidthPct = 0;
-    let startHeightPct = 0;
-    let moved = false;
-    const { minSize, maxSize } = window.ShapeGeometry.SHAPE_DEFAULTS;
-
-    PointerDrag.attach(handle, {
-      onStart: (event) => {
-        event.stopPropagation();
-        const elRect = el.getBoundingClientRect();
-        centerX = elRect.left + elRect.width / 2;
-        centerY = elRect.top + elRect.height / 2;
-        startDistance = Math.hypot(event.clientX - centerX, event.clientY - centerY) || 1;
-        startWidthPct = data.widthPct;
-        startHeightPct = data.heightPct;
-        moved = false;
-      },
-      onMove: (event) => {
-        if (!moved) this.saveSnapshot();
-        const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
-        const lowestFactor = minSize / Math.min(startWidthPct, startHeightPct);
-        const highestFactor = maxSize / Math.max(startWidthPct, startHeightPct);
-        const factor = Math.max(lowestFactor, Math.min(highestFactor, distance / startDistance));
-        data.widthPct = startWidthPct * factor;
-        data.heightPct = startHeightPct * factor;
-        this._refreshShapeEl(el, data);
-        moved = true;
-      },
-      onCancel: () => {
-        data.widthPct = startWidthPct;
-        data.heightPct = startHeightPct;
-        this._refreshShapeEl(el, data);
-      },
-    });
-  },
-
-  /** Rotazione attorno al centro: stesso pattern delle foto. @private */
-  _attachShapeRotate(el, handle, data) {
-    let centerX = 0, centerY = 0;
-    let startAngle = 0;
-    let startRotation = 0;
-    let moved = false;
-
-    PointerDrag.attach(handle, {
-      onStart: (event) => {
-        event.stopPropagation();
-        const elRect = el.getBoundingClientRect();
-        centerX = elRect.left + elRect.width / 2;
-        centerY = elRect.top + elRect.height / 2;
-        startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
-        startRotation = data.rotation || 0;
-        moved = false;
-      },
-      onMove: (event) => {
-        if (!moved) this.saveSnapshot();
-        const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
-        data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
-        this._applyShapeStyle(el, data);
-        moved = true;
-      },
-      onCancel: () => {
-        data.rotation = startRotation;
-        this._applyShapeStyle(el, data);
+        window.SelectionLayer.refresh();
       },
     });
   },
@@ -2333,11 +2241,13 @@ window.editor = {
     canvas.querySelectorAll('.shape-el').forEach(el => {
       el.classList.toggle('selected', el.dataset.id === id);
     });
+    window.SelectionLayer.showShape(id);
   },
 
   /** Deseleziona tutte le forme. @private */
   _deselectAllShapes() {
     window.APP_STATE.selectedShapeId = null;
+    window.SelectionLayer.hide();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     canvas.querySelectorAll('.shape-el.selected').forEach(el => {
@@ -2362,6 +2272,7 @@ window.editor = {
     if (window.APP_STATE.selectedShapeId === id) {
       window.APP_STATE.selectedShapeId = null;
     }
+    if (window.SelectionLayer.currentId() === id) window.SelectionLayer.hide();
   },
 
   /* =====================================================

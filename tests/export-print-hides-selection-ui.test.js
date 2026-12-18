@@ -6,9 +6,6 @@ const selectionUiClasses = [
   'photo-handle',
   'photo-rotate-handle',
   'photo-delete-btn',
-  'shape-handle',
-  'shape-rotate-handle',
-  'shape-delete-btn',
 ];
 
 const selectedElementClasses = ['photo-el', 'shape-el'];
@@ -57,5 +54,19 @@ describe('print hides photo and shape selection UI', () => {
 
   test.each(selectionUiClasses)('body.printing hides .%s', className => {
     expect(hasRule(allRules, `body.printing .${className}`, hidden)).toBe(true);
+  });
+});
+
+describe('the selection layer never shows in print or export', () => {
+  test('PNG export hides #selection-layer', () => {
+    expect(hasRule(allRules, 'body.exporting-png #selection-layer', hidden)).toBe(true);
+  });
+
+  test('body.printing hides #selection-layer', () => {
+    expect(hasRule(allRules, 'body.printing #selection-layer', hidden)).toBe(true);
+  });
+
+  test('@media print hides #selection-layer', () => {
+    expect(hasRule(printRules, '#selection-layer', hidden)).toBe(true);
   });
 });

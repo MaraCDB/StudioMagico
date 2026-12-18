@@ -50,4 +50,10 @@ describe('touch-action on the sheet stage', () => {
     expect(ruleBody(css, '.sticker-el')).toMatch(/touch-action:\s*none/);
     expect(ruleBody(css, '.text-el')).toMatch(/touch-action:\s*none/);
   });
+
+  test('shape handles in the selection layer keep touch-action none', () => {
+    ['.shape-handle', '.shape-rotate-handle', '.shape-delete-btn'].forEach((selector) => {
+      expect(ruleBody(css, selector)).toMatch(/touch-action:\s*none/);
+    });
+  });
 });

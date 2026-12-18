@@ -1,0 +1,248 @@
+const { loadApp } = require('./helpers/load-app');
+const { firePointer } = require('./helpers/pointer');
+
+const sheetRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
+const stageRect = { left: 0, top: 0, right: 700, bottom: 500, width: 700, height: 500 };
+const edgeMargin = 22;
+
+function openEditor() {
+  const app = loadApp();
+  const { window } = app;
+  window.HTMLCanvasElement.prototype.getContext = () => null;
+  window.scrollTo = () => {};
+  window.APP_STATE.tipo = 'biglietto';
+  window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+  window.editor.init();
+  const document = window.document;
+  const canvas = document.getElementById('card-canvas');
+  canvas.getBoundingClientRect = () => sheetRect;
+  document.getElementById('canvas-wrapper').getBoundingClientRect = () => stageRect;
+  return { ...app, canvas, document, layer: document.getElementById('selection-layer') };
+}
+
+function handle(layer, name) {
+  return layer.querySelector(`.shape-handle-${name}`);
+}
+
+function dragHandle(target, from, to) {
+  firePointer(target, 'pointerdown', { clientX: from.x, clientY: from.y });
+  firePointer(target, 'pointermove', { clientX: to.x, clientY: to.y });
+  firePointer(target, 'pointerup');
+}
+
+function centreOf(element) {
+  return { x: parseFloat(element.style.left), y: parseFloat(element.style.top) };
+}
+
+function allPlacedElements(layer) {
+  return [
+    ...layer.querySelectorAll('.shape-handle'),
+    layer.querySelector('.shape-rotate-handle'),
+    layer.querySelector('.shape-delete-btn'),
+  ];
+}
+
+describe('selection layer', () => {
+  let app;
+
+  beforeEach(() => {
+    app = openEditor();
+  });
+
+  afterEach(() => {
+    app.window.PointerDrag.cancelActive();
+  });
+
+  test('a new shape shows 8 handles, a rotate handle and a delete button outside the shape', () => {
+    const { window, layer, canvas } = app;
+    expect(layer.hidden).toBe(true);
+    window.editor.addShape('rettangolo');
+    expect(layer.hidden).toBe(false);
+    expect(layer.querySelectorAll('.shape-handle')).toHaveLength(8);
+    expect(layer.querySelectorAll('.shape-rotate-handle')).toHaveLength(1);
+    expect(layer.querySelectorAll('.shape-delete-btn')).toHaveLength(1);
+    const shapeEl = canvas.querySelector('.shape-el');
+    expect(shapeEl.querySelector('.shape-handle, .shape-rotate-handle, .shape-delete-btn')).toBeNull();
+    expect(layer.parentElement.id).toBe('canvas-wrapper');
+  });
+
+  test('the east handle stretches one axis and keeps the west edge fixed with one undo step', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const steps = window.APP_STATE.undoStack.length;
+    const east = window.ShapeGeometry.handlePoints(data, sheetRect).e;
+    dragHandle(handle(layer, 'e'), east, { x: east.x + 70, y: east.y });
+    expect(data.widthPct).toBeCloseTo(50, 5);
+    expect(data.heightPct).toBeCloseTo(20, 5);
+    expect(data.xPct - data.widthPct / 2).toBeCloseTo(30, 5);
+    expect(window.APP_STATE.undoStack.length).toBe(steps + 1);
+  });
+
+  test('a rotated side handle keeps the opposite side fixed on screen', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { rotation: 30 }, { snapshot: false });
+    const before = window.ShapeGeometry.handlePoints(data, sheetRect);
+    dragHandle(handle(layer, 'e'), before.e, { x: before.e.x + 40, y: before.e.y + 10 });
+    const after = window.ShapeGeometry.handlePoints(data, sheetRect);
+    expect(after.w.x).toBeCloseTo(before.w.x, 3);
+    expect(after.w.y).toBeCloseTo(before.w.y, 3);
+    expect(data.widthPct).not.toBeCloseTo(40, 1);
+  });
+
+  test('a corner handle keeps the proportion', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const ratio = data.widthPct / data.heightPct;
+    const southEast = window.ShapeGeometry.handlePoints(data, sheetRect).se;
+    dragHandle(handle(layer, 'se'), southEast, { x: southEast.x + 60, y: southEast.y + 20 });
+    expect(data.widthPct).toBeGreaterThan(40);
+    expect(data.widthPct / data.heightPct).toBeCloseTo(ratio, 5);
+  });
+
+  test.each(['e', 'se'])('grabbing the %s handle 5 px off its centre does not move the shape', (name) => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const before = { ...data };
+    const point = window.ShapeGeometry.handlePoints(data, sheetRect)[name];
+    const grabbed = { x: point.x + 5, y: point.y + 5 };
+    dragHandle(handle(layer, name), grabbed, grabbed);
+    expect(data.widthPct).toBeCloseTo(before.widthPct, 5);
+    expect(data.heightPct).toBeCloseTo(before.heightPct, 5);
+    expect(data.xPct).toBeCloseTo(before.xPct, 5);
+    expect(data.yPct).toBeCloseTo(before.yPct, 5);
+  });
+
+  test('a tap on a handle records no undo step and cancelling a drag restores the shape', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const east = window.ShapeGeometry.handlePoints(data, sheetRect).e;
+    const steps = window.APP_STATE.undoStack.length;
+    firePointer(handle(layer, 'e'), 'pointerdown', { clientX: east.x, clientY: east.y });
+    firePointer(handle(layer, 'e'), 'pointerup');
+    expect(window.APP_STATE.undoStack.length).toBe(steps);
+    firePointer(handle(layer, 'e'), 'pointerdown', { clientX: east.x, clientY: east.y });
+    firePointer(handle(layer, 'e'), 'pointermove', { clientX: east.x + 60, clientY: east.y });
+    expect(data.widthPct).toBeGreaterThan(40);
+    firePointer(handle(layer, 'e'), 'pointercancel');
+    expect(data.widthPct).toBeCloseTo(40, 5);
+  });
+
+  test('the rotate handle turns the shape by the angle swept around its centre', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    const rotate = window.ShapeGeometry.handlePoints(data, sheetRect).rotate;
+    const centre = { x: 350, y: sheetRect.height / 2 };
+    dragHandle(layer.querySelector('.shape-rotate-handle'), rotate, { x: centre.x + 100, y: centre.y });
+    expect(data.rotation).toBeCloseTo(90, 0);
+  });
+
+  test('a shape at the right edge keeps every handle inside the stage margin', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { xPct: 100 }, { snapshot: false });
+    allPlacedElements(layer).forEach((element) => {
+      const { x } = centreOf(element);
+      expect(x).toBeGreaterThanOrEqual(edgeMargin);
+      expect(x).toBeLessThanOrEqual(stageRect.width - edgeMargin);
+    });
+  });
+
+  test('a bottom inset keeps the handles above the docked panel', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { yPct: 100 }, { snapshot: false });
+    window.SheetStage.setBottomInset(200);
+    allPlacedElements(layer).forEach((element) => {
+      expect(centreOf(element).y).toBeLessThanOrEqual(stageRect.height - 200 - edgeMargin);
+    });
+  });
+
+  test('a view change moves the handles with the sheet', () => {
+    const { window, layer, canvas } = app;
+    window.editor.addShape('rettangolo');
+    const before = centreOf(handle(layer, 'e'));
+    canvas.getBoundingClientRect = () => ({
+      ...sheetRect,
+      left: 100,
+      right: 800,
+    });
+    window.SheetStage.setBottomInset(1);
+    expect(centreOf(handle(layer, 'e')).x).toBeCloseTo(before.x + 100, 5);
+  });
+
+  test('undo that removes the selected shape hides the layer', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    window.editor.undo();
+    expect(window.APP_STATE.shapes).toHaveLength(0);
+    expect(layer.hidden).toBe(true);
+    expect(window.SelectionLayer.currentId()).toBeNull();
+  });
+
+  test('undo that keeps the selected shape keeps its handles', () => {
+    const { window, layer } = app;
+    window.editor.addShape('rettangolo');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { strokeWidth: 6 });
+    window.editor.undo();
+    expect(layer.hidden).toBe(false);
+    expect(window.SelectionLayer.currentId()).toBe(data.id);
+  });
+
+  test('clear all leaves the layer hidden', () => {
+    const { window, document, layer } = app;
+    window.editor.addShape('rettangolo');
+    window.editor.clearAll();
+    document.querySelector('#confirm-dialog .confirm-btn-yes').click();
+    expect(window.APP_STATE.shapes).toHaveLength(0);
+    expect(layer.hidden).toBe(true);
+  });
+
+  test('a tap on the bare canvas hides the layer', () => {
+    const { window, canvas, layer } = app;
+    window.editor.addShape('rettangolo');
+    canvas.click();
+    expect(layer.hidden).toBe(true);
+    expect(window.APP_STATE.selectedShapeId).toBeNull();
+  });
+
+  test('the delete button removes the shape with one undo step', () => {
+    const { window, layer, canvas } = app;
+    window.editor.addShape('rettangolo');
+    const steps = window.APP_STATE.undoStack.length;
+    layer.querySelector('.shape-delete-btn').click();
+    expect(window.APP_STATE.shapes).toHaveLength(0);
+    expect(canvas.querySelector('.shape-el')).toBeNull();
+    expect(layer.hidden).toBe(true);
+    expect(window.APP_STATE.undoStack.length).toBe(steps + 1);
+  });
+
+  test('with the bucket active a press on the shape does not select it', () => {
+    const { window, canvas, layer } = app;
+    window.editor.addShape('rettangolo');
+    canvas.click();
+    window.tools.color.active = true;
+    window.tools.color.activeTab = 'bucket';
+    firePointer(canvas.querySelector('.shape-hit'), 'pointerdown', { clientX: 350, clientY: 233 });
+    expect(window.APP_STATE.selectedShapeId).toBeNull();
+    expect(layer.hidden).toBe(true);
+  });
+
+  test('moving the shape body moves the handles', () => {
+    const { window, canvas, layer } = app;
+    window.editor.addShape('rettangolo');
+    const before = centreOf(handle(layer, 'e'));
+    const hit = canvas.querySelector('.shape-hit');
+    dragHandle(hit, { x: 350, y: 233 }, { x: 420, y: 233 });
+    expect(centreOf(handle(layer, 'e')).x).toBeCloseTo(before.x + 70, 5);
+  });
+});

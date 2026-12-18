@@ -13,14 +13,14 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="css/base.css?v=033eed38" />
-  <link rel="stylesheet" href="css/canvas.css?v=f70da2a0" />
+  <link rel="stylesheet" href="css/canvas.css?v=445ebd0c" />
   <link rel="stylesheet" href="css/home.css?v=fa36f351" />
   <link rel="stylesheet" href="css/wizard.css?v=c13fca52" />
   <link rel="stylesheet" href="css/gallery.css?v=67ed3b75" />
   <link rel="stylesheet" href="css/editor.css?v=3485e54b" />
   <link rel="stylesheet" href="css/mobile.css?v=c88514f8" />
   <link rel="stylesheet" href="css/frame.css?v=d6d92b07" />
-  <link rel="stylesheet" href="css/print.css?v=9c65bab9" />
+  <link rel="stylesheet" href="css/print.css?v=944ea88e" />
 </head>
 <body>
   <div id="app-frame" class="app-frame">
@@ -233,6 +233,7 @@
       <div id="toolbar" aria-label="Strumenti"></div>
       <div id="canvas-wrapper">
         <div id="card-canvas"></div>
+        <div id="selection-layer" hidden></div>
         <div class="zoom-controls">
           <span class="zoom-indicator" hidden></span>
           <button type="button" class="zoom-button ui-sticker ui-sticker-icon-only" data-zoom-action="out" aria-label="Rimpicciolisci" title="Rimpicciolisci"><span data-icon="minus" aria-hidden="true"></span></button>
@@ -415,10 +416,11 @@
   <script src="js/shape-geometry.js?v=4a5df4b9"></script>
   <script src="js/zoom-math.js?v=911c65c7"></script>
   <script src="js/layout-mode.js?v=27538e8d"></script>
-  <script src="js/stage.js?v=98ad7bdd"></script>
+  <script src="js/stage.js?v=3a7aabac"></script>
+  <script src="js/selection-layer.js?v=3126dc0b"></script>
   <script src="js/fullscreen.js?v=7938d8ba"></script>
   <script src="js/mobile-shell.js?v=0beed420"></script>
-  <script src="js/editor.js?v=7a713606"></script>
+  <script src="js/editor.js?v=93cef0a7"></script>
   <script src="js/tools.js?v=15e4683b"></script>
   <script src="js/back-navigation.js?v=351dfa7b"></script>
 </body>

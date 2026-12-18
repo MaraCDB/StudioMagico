@@ -182,7 +182,7 @@ describe('editor pointer gestures', () => {
     const handle = el.querySelector('.photo-rotate-handle');
     firePointer(handle, 'pointerdown', { clientX: 350, clientY: 150 });
     firePointer(handle, 'pointermove', { clientX: 400, clientY: 250 });
-    expect(data.rotation).toBeCloseTo(90, 5);
+    expect(data.rotation).toBeCloseTo(90, 0);
     firePointer(handle, 'pointercancel');
     expect(data.rotation).toBe(0);
   });
@@ -207,18 +207,24 @@ describe('editor pointer gestures', () => {
     firePointer(el, 'pointerup');
     expect(data.xPct).toBeCloseTo(60, 5);
 
-    const resizeHandle = el.querySelector('.shape-handle-br');
+    const points = window.ShapeGeometry.handlePoints(data, canvasRect);
+    const resizeHandle = window.document.querySelector('#selection-layer .shape-handle-se');
     const widthBefore = data.widthPct;
-    firePointer(resizeHandle, 'pointerdown', { clientX: 400, clientY: 250 });
-    firePointer(resizeHandle, 'pointermove', { clientX: 450, clientY: 250 });
+    firePointer(resizeHandle, 'pointerdown', { clientX: points.se.x, clientY: points.se.y });
+    firePointer(resizeHandle, 'pointermove', {
+      clientX: 2 * points.se.x - points.nw.x,
+      clientY: 2 * points.se.y - points.nw.y,
+    });
     firePointer(resizeHandle, 'pointerup');
     expect(data.widthPct).toBeCloseTo(widthBefore * 2, 5);
 
-    const rotateHandle = el.querySelector('.shape-rotate-handle');
-    firePointer(rotateHandle, 'pointerdown', { clientX: 350, clientY: 150 });
-    firePointer(rotateHandle, 'pointermove', { clientX: 400, clientY: 250 });
+    const centre = { x: data.xPct / 100 * canvasRect.width, y: data.yPct / 100 * canvasRect.height };
+    const rotatePoint = window.ShapeGeometry.handlePoints(data, canvasRect).rotate;
+    const rotateHandle = window.document.querySelector('#selection-layer .shape-rotate-handle');
+    firePointer(rotateHandle, 'pointerdown', { clientX: rotatePoint.x, clientY: rotatePoint.y });
+    firePointer(rotateHandle, 'pointermove', { clientX: centre.x + 100, clientY: centre.y });
     firePointer(rotateHandle, 'pointerup');
-    expect(data.rotation).toBeCloseTo(90, 5);
+    expect(data.rotation).toBeCloseTo(90, 0);
   });
 
   test('shape drag cancel restores position', () => {

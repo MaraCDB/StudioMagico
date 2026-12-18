@@ -63,11 +63,12 @@ body.exporting-png #card-canvas .tape-el.selected .tape-strip {
 body.exporting-png #card-canvas .photo-handle,
 body.exporting-png #card-canvas .photo-rotate-handle,
 body.exporting-png #card-canvas .photo-delete-btn,
-body.exporting-png #card-canvas .shape-handle,
-body.exporting-png #card-canvas .shape-rotate-handle,
-body.exporting-png #card-canvas .shape-delete-btn,
 body.exporting-png #card-canvas .frame-placeholder,
 body.exporting-png #card-canvas .photo-change-btn {
+  display: none !important;
+}
+
+body.exporting-png #selection-layer {
   display: none !important;
 }
 
@@ -97,9 +98,7 @@ body.printing .photo-el img { box-shadow: none; }
 body.printing .photo-el.is-recipe-frame.selected { z-index: auto !important; }
 
 /* In stampa: nascondi maniglie e selezione */
-body.printing .shape-handle,
-body.printing .shape-rotate-handle,
-body.printing .shape-delete-btn { display: none !important; }
+body.printing #selection-layer { display: none !important; }
 body.printing .shape-el.selected { outline: none; }
 
 /* =======================================================
@@ -264,9 +263,7 @@ body.printing .shape-el.selected { outline: none; }
   .photo-handle,
   .photo-rotate-handle,
   .photo-delete-btn,
-  .shape-handle,
-  .shape-rotate-handle,
-  .shape-delete-btn,
+  #selection-layer,
   .frame-placeholder,
   .photo-change-btn {
     display: none !important;

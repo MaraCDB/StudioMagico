@@ -54,6 +54,7 @@
   let bottomInset = 0;
   let rightInset = 0;
   let unbindStageListeners = null;
+  const viewListeners = new Set();
   let pinch = null;
   const touchPoints = new Map();
 
@@ -69,6 +70,7 @@
       indicatorEl.hidden = isAtFit();
     }
     stageEl.classList.toggle('is-zoomed', !isAtFit());
+    viewListeners.forEach(listener => listener());
   }
 
   function isAtFit() {
@@ -409,6 +411,24 @@
   }
 
   /**
+   * Registers a callback run after every change of the sheet view (zoom, pan, fit, refit).
+   * @param {() => void} callback
+   * @returns {() => void} removes the callback
+   */
+  function onViewChange(callback) {
+    viewListeners.add(callback);
+    return () => viewListeners.delete(callback);
+  }
+
+  /**
+   * Space the stage gives up to panels docked at its bottom and right edge.
+   * @returns {{bottom: number, right: number}}
+   */
+  function getInsets() {
+    return { bottom: bottomInset, right: rightInset };
+  }
+
+  /**
    * @returns {number}
    */
   function getFitScale() {
@@ -476,6 +496,8 @@
     refitKeepingZoom,
     getView,
     getFitScale,
+    onViewChange,
+    getInsets,
     isAtFit,
     zoomIn,
     zoomOut,

@@ -255,10 +255,10 @@ describe('shapes render in tight boxes', () => {
 
   test('the corner handle scales width and height together', () => {
     const { data, el } = addAndFind(app, 'rettangolo');
-    el.getBoundingClientRect = () => ({ left: 300, top: 200, right: 400, bottom: 300, width: 100, height: 100 });
-    const handle = el.querySelector('.shape-handle-br');
-    firePointer(handle, 'pointerdown', { clientX: 400, clientY: 250 });
-    firePointer(handle, 'pointermove', { clientX: 450, clientY: 250 });
+    const { nw, se } = app.window.ShapeGeometry.handlePoints(data, canvasRect);
+    const handle = app.window.document.querySelector('#selection-layer .shape-handle-se');
+    firePointer(handle, 'pointerdown', { clientX: se.x, clientY: se.y });
+    firePointer(handle, 'pointermove', { clientX: 2 * se.x - nw.x, clientY: 2 * se.y - nw.y });
     firePointer(handle, 'pointerup');
     expect(data.widthPct).toBeCloseTo(80, 5);
     expect(data.heightPct).toBeCloseTo(40, 5);
@@ -271,9 +271,10 @@ describe('shapes render in tight boxes', () => {
 });
 
 describe('shape CSS', () => {
-  test('the box ignores pointer events and the handles take them back', () => {
+  test('the box and the selection layer ignore pointer events and only the handles take them', () => {
     const css = readCss('canvas');
     expect(css).toMatch(/\.shape-el\s*\{[^}]*pointer-events:\s*none;/);
+    expect(css).toMatch(/#selection-layer\s*\{[^}]*pointer-events:\s*none;/);
     expect(css).toMatch(/\.shape-handle,\s*\.shape-rotate-handle,\s*\.shape-delete-btn\s*\{[^}]*pointer-events:\s*auto;/);
     expect(css).toMatch(/\.shape-svg \.shape-hit\s*\{[^}]*pointer-events:\s*stroke;/);
   });
@@ -283,5 +284,12 @@ describe('shape CSS', () => {
     const hover = css.match(/\.bucket-tab-active \.colorable:hover\s*\{([^}]*)\}/)[1];
     expect(hover).not.toMatch(/stroke/);
     expect(hover).toMatch(/opacity:\s*0?\.8/);
+  });
+
+  test('the bucket hover also shows when the pointer is on the painted border', () => {
+    const css = readCss('canvas');
+    expect(css).toMatch(
+      /\.bucket-tab-active \.shape-el:has\(\.shape-hit:hover\) \.colorable,\s*#card-canvas\.bucket-tab-active \.colorable:hover\s*\{/
+    );
   });
 });
