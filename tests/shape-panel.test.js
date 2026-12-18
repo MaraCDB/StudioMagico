@@ -112,6 +112,7 @@ describe('Forme panel: selected shape controls', () => {
     const id = window.APP_STATE.selectedShapeId;
     const steps = window.APP_STATE.undoStack.length;
     const widthSlider = slider(panel, 'strokeWidth');
+    fireSlider(widthSlider, 'pointerdown');
     fireSlider(widthSlider, 'input', 4);
     fireSlider(widthSlider, 'input', 6);
     fireSlider(widthSlider, 'input', 9);
@@ -127,11 +128,79 @@ describe('Forme panel: selected shape controls', () => {
     panel.querySelector('.shape-pick[data-shape="rettangolo"]').click();
     const steps = window.APP_STATE.undoStack.length;
     const cornerSlider = slider(panel, 'cornerRadius');
+    fireSlider(cornerSlider, 'pointerdown');
     fireSlider(cornerSlider, 'input', 10);
     fireSlider(cornerSlider, 'change');
+    fireSlider(cornerSlider, 'pointerdown');
     fireSlider(cornerSlider, 'input', 30);
     fireSlider(cornerSlider, 'change');
     expect(window.APP_STATE.undoStack.length).toBe(steps + 2);
+  });
+
+  test('a drag that ends on its starting value sends no change and the next gesture still records one step', () => {
+    const { window } = app;
+    panel.querySelector('.shape-pick[data-shape="rettangolo"]').click();
+    const id = window.APP_STATE.selectedShapeId;
+    const steps = window.APP_STATE.undoStack.length;
+    const widthSlider = slider(panel, 'strokeWidth');
+    fireSlider(widthSlider, 'pointerdown');
+    fireSlider(widthSlider, 'input', 7);
+    fireSlider(widthSlider, 'input', 2);
+    fireSlider(widthSlider, 'pointerdown');
+    fireSlider(widthSlider, 'input', 5);
+    fireSlider(widthSlider, 'input', 8);
+    fireSlider(widthSlider, 'change');
+    expect(window.APP_STATE.undoStack.length).toBe(steps + 2);
+    window.editor.undo();
+    expect(window.editor.getShape(id).strokeWidth).toBe(2);
+  });
+
+  test('a keyboard step after an unfinished gesture records its own undo step', () => {
+    const { window } = app;
+    panel.querySelector('.shape-pick[data-shape="rettangolo"]').click();
+    const steps = window.APP_STATE.undoStack.length;
+    const widthSlider = slider(panel, 'strokeWidth');
+    fireSlider(widthSlider, 'pointerdown');
+    fireSlider(widthSlider, 'input', 7);
+    fireSlider(widthSlider, 'keydown');
+    fireSlider(widthSlider, 'input', 8);
+    expect(window.APP_STATE.undoStack.length).toBe(steps + 2);
+  });
+
+  test('a gesture left open on one shape never swallows the undo step of another shape', () => {
+    const { window } = app;
+    panel.querySelector('.shape-pick[data-shape="rettangolo"]').click();
+    const widthSlider = slider(panel, 'strokeWidth');
+    fireSlider(widthSlider, 'pointerdown');
+    fireSlider(widthSlider, 'input', 7);
+    panel.querySelector('.shape-pick[data-shape="cerchio"]').click();
+    const secondId = window.APP_STATE.selectedShapeId;
+    const steps = window.APP_STATE.undoStack.length;
+    fireSlider(widthSlider, 'input', 9);
+    expect(window.APP_STATE.undoStack.length).toBe(steps + 1);
+    window.editor.undo();
+    expect(window.editor.getShape(secondId).strokeWidth).toBe(2);
+  });
+
+  test('clicking the swatch that is already selected records no undo step', () => {
+    const { window } = app;
+    panel.querySelector('.shape-pick[data-shape="cerchio"]').click();
+    const swatch = group(panel, 'fill').querySelector('.color-swatch-big[data-color="#FF3B5C"]');
+    swatch.click();
+    const steps = window.APP_STATE.undoStack.length;
+    swatch.click();
+    expect(window.APP_STATE.undoStack.length).toBe(steps);
+  });
+
+  test('a shape selected before the panel opens shows the block and hides the corner slider for a circle', () => {
+    const { window, document } = app;
+    document.querySelector('#toolbar .tool-btn[data-tool="shape"]').click();
+    expect(panel.hidden).toBe(true);
+    window.editor.addShape('cerchio');
+    openShapePanel(document);
+    expect(panel.hidden).toBe(false);
+    expect(panel.querySelector('.shape-selected-block').hidden).toBe(false);
+    expect(slider(panel, 'cornerRadius').closest('.panel-section').hidden).toBe(true);
   });
 
   test('deleting the shape hides the block', () => {

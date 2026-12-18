@@ -2926,6 +2926,7 @@ window.editor = {
     if (!elementId || !color || !window.SafeValues.isSafeShapeColor(color)) return;
     const shape = this.getShape(elementId);
     if (shape && color === 'none' && shape.stroke === 'none') return;
+    if (!silent && window.APP_STATE.coloredZones && window.APP_STATE.coloredZones[elementId] === color) return;
     if (!silent) this.saveSnapshot();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;

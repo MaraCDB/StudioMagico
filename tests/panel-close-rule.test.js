@@ -55,6 +55,15 @@ describe('panel close rule on mobile', () => {
     expect(panelOf(document, tool).hidden).toBe(true);
   });
 
+  test('picking a shape in the grid keeps the shape panel open, while a tap on the sheet still closes it', () => {
+    const { document } = app;
+    toolButton(document, 'shape').click();
+    document.querySelector('#panel-shape .shape-pick[data-shape="cerchio"]').click();
+    expect(panelOf(document, 'shape').hidden).toBe(false);
+    document.getElementById('card-canvas').click();
+    expect(panelOf(document, 'shape').hidden).toBe(true);
+  });
+
   test('tap on an existing sticker with the sticker panel open closes it without adding stickers', () => {
     const { window, document } = app;
     window.editor.addSticker('A');

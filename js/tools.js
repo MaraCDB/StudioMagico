@@ -2312,6 +2312,9 @@ window.tools.shape = {
     const panel = this.panelEl;
     if (!panel || !window.editor) return;
     const shape = window.editor.getShape(window.APP_STATE.selectedShapeId);
+    if (this._sliderGesture && (!shape || this._sliderGesture.shapeId !== shape.id)) {
+      this._sliderGesture.open = false;
+    }
     panel.querySelector('.shape-selected-block').hidden = !shape;
     panel.querySelector('.shape-grid-title').textContent = shape ? 'Aggiungi una forma' : 'Scegli una forma';
     if (!shape) return;
@@ -2355,6 +2358,7 @@ window.tools.shape = {
 
   _bindPanelEvents() {
     if (!this.panelEl) return;
+    this._sliderGesture = { open: false, shapeId: null };
     this.panelEl.querySelectorAll('.shape-pick').forEach(b => {
       b.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2376,20 +2380,24 @@ window.tools.shape = {
     });
     this.panelEl.querySelectorAll('input[type="range"][data-shape-control]').forEach(slider => {
       const control = slider.dataset.shapeControl;
-      let gestureOpen = false;
+      const startGesture = () => { this._sliderGesture.open = false; };
+      slider.addEventListener('pointerdown', startGesture);
+      slider.addEventListener('keydown', startGesture);
       slider.addEventListener('input', () => {
         const id = window.APP_STATE.selectedShapeId;
         const shape = id && window.editor.getShape(id);
         if (!shape) return;
         const value = Number(slider.value);
-        if (!gestureOpen && shape[control] !== value) {
+        const gesture = this._sliderGesture;
+        if (!(gesture.open && gesture.shapeId === id) && shape[control] !== value) {
           window.editor.saveSnapshot();
-          gestureOpen = true;
+          gesture.open = true;
+          gesture.shapeId = id;
         }
         window.editor.updateShape(id, { [control]: value }, { snapshot: false });
         this.syncPanel();
       });
-      slider.addEventListener('change', () => { gestureOpen = false; });
+      slider.addEventListener('change', startGesture);
     });
   }
 };
