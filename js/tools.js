@@ -2021,7 +2021,7 @@ window.tools.photo = {
 
     const grid = this.panelEl.querySelector('.frame-grid');
     grid.textContent = '';
-    if (selectedPhoto && selectedPhoto.src) {
+    if (selectedPhoto && window.SafeValues.isSafeRasterDataUri(selectedPhoto.src)) {
       const noneButton = document.createElement('button');
       noneButton.type = 'button';
       noneButton.className = 'photo-panel-btn frame-grid-none';

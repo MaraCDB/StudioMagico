@@ -1245,7 +1245,7 @@ window.editor = {
   setPhotoFrame(id, frameId) {
     const data = (window.APP_STATE.photos || []).find(photo => photo.id === id);
     if (!data) return;
-    if (frameId === null ? !data.src : !window.PhotoFrames.getFrame(frameId)) return;
+    if (frameId === null ? !window.SafeValues.isSafeRasterDataUri(data.src) : !window.PhotoFrames.getFrame(frameId)) return;
     if (data.frame === (frameId === null ? undefined : frameId)) return;
     this.saveSnapshot();
     if (frameId === null) {

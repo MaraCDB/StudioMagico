@@ -372,6 +372,20 @@ describe('editor frame switching from the Foto panel', () => {
     expect(frameButton(document, 'puzzle')).not.toBeNull();
   });
 
+  test('a framed photo with an unsafe source keeps its frame and never becomes a plain img', () => {
+    const { window, document, editor } = startCardEditor();
+    window.APP_STATE.photos = [plainPhoto({ id: 'u1', frame: 'polaroid', src: 'data:image/svg+xml,<svg/>' })];
+    editor.renderPhotos();
+    editor._selectPhoto('u1');
+
+    openFotoPanel(document);
+    expect(frameButton(document, '')).toBeNull();
+
+    editor.setPhotoFrame('u1', null);
+    expect(window.APP_STATE.photos.find(photo => photo.id === 'u1').frame).toBe('polaroid');
+    expect(document.querySelector('.photo-el[data-id="u1"] img')).toBeNull();
+  });
+
   test('switching an empty frame keeps it empty and in place', () => {
     const { window, document, editor } = startCardEditor();
     const id = editor.addEmptyFrame('stamp');
