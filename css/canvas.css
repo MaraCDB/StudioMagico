@@ -367,8 +367,9 @@
   transition: filter 0.15s, stroke-width 0.15s;
 }
 
-#card-canvas.bucket-tab-active .colorable {
-  cursor: pointer;
+#card-canvas.bucket-tab-active,
+#card-canvas.bucket-tab-active * {
+  cursor: crosshair;
 }
 
 #card-canvas.bucket-tab-active .colorable:hover {
