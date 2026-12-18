@@ -245,4 +245,34 @@ describe('selection layer', () => {
     dragHandle(hit, { x: 350, y: 233 }, { x: 420, y: 233 });
     expect(centreOf(handle(layer, 'e')).x).toBeCloseTo(before.x + 70, 5);
   });
+
+  describe('selecting another element hides the shape handles', () => {
+    function expectShapeDeselected(window, canvas, layer) {
+      expect(window.APP_STATE.selectedShapeId).toBeNull();
+      expect(canvas.querySelector('.shape-el.selected')).toBeNull();
+      expect(layer.hidden).toBe(true);
+    }
+
+    test('selecting a photo', () => {
+      const { window, canvas, layer } = app;
+      window.editor.addShape('rettangolo');
+      expect(layer.hidden).toBe(false);
+      window.editor.addPhoto('data:image/png;base64,AAAA', 1);
+      expectShapeDeselected(window, canvas, layer);
+    });
+
+    test('selecting a badge', () => {
+      const { window, canvas, layer } = app;
+      window.editor.addShape('rettangolo');
+      window.editor.addAgeBadge(5);
+      expectShapeDeselected(window, canvas, layer);
+    });
+
+    test('selecting a text element', () => {
+      const { window, canvas, layer } = app;
+      window.editor.addShape('rettangolo');
+      window.editor.addTextElement(50, 50);
+      expectShapeDeselected(window, canvas, layer);
+    });
+  });
 });

@@ -1482,6 +1482,7 @@ window.editor = {
    */
   _selectPhoto(id, collectionKey = 'photos') {
     const { selectedKey, selector } = EDITABLE_COLLECTIONS[collectionKey];
+    this._deselectAllShapes();
     window.APP_STATE[selectedKey] = id;
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2356,6 +2357,7 @@ window.editor = {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     this._styleSnapshotTextId = null;
+    this._deselectAllShapes();
     window.APP_STATE.selectedTextId = id;
     canvas.querySelectorAll('.text-el').forEach(el => {
       const isSel = el.dataset.id === id;

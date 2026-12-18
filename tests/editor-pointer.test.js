@@ -182,7 +182,7 @@ describe('editor pointer gestures', () => {
     const handle = el.querySelector('.photo-rotate-handle');
     firePointer(handle, 'pointerdown', { clientX: 350, clientY: 150 });
     firePointer(handle, 'pointermove', { clientX: 400, clientY: 250 });
-    expect(data.rotation).toBeCloseTo(90, 0);
+    expect(data.rotation).toBeCloseTo(90, 5);
     firePointer(handle, 'pointercancel');
     expect(data.rotation).toBe(0);
   });

@@ -70,7 +70,7 @@ describe.each(Object.entries(elementKinds))('undo after dragging a %s', (kindNam
     const { window, document } = app;
     const startRotation = kind.items(window)[0].rotation || 0;
     dragAlong(kind.rotateHandle(document), kind.rotatePath || [[100, 0], [70, 70], [0, 100]]);
-    expect(kind.items(window)[0].rotation).toBeCloseTo(90, 0);
+    expect(kind.items(window)[0].rotation).toBeCloseTo(90, kind.rotatePath ? 0 : 5);
     window.editor.undo();
     expect(kind.items(window)[0].rotation || 0).toBe(startRotation);
   });
