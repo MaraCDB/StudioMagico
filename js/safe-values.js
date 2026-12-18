@@ -134,7 +134,16 @@
     return typeof value === 'string' && rasterDataUriPattern.test(value);
   }
 
-  const api = { escapeSelectorValue, sanitizeBackground, sanitizeFontFamily, buildSafeSvg, isSafeRasterDataUri };
+  /**
+   * Tells whether a value is allowed as a shape fill or stroke: 'none' or a hex colour.
+   * @param {*} value any value
+   * @returns {boolean} true for 'none' or a #hex colour
+   */
+  function isSafeShapeColor(value) {
+    return value === 'none' || (typeof value === 'string' && hexColorPattern.test(value));
+  }
+
+  const api = { escapeSelectorValue, sanitizeBackground, sanitizeFontFamily, buildSafeSvg, isSafeRasterDataUri, isSafeShapeColor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SafeValues = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -441,3 +441,15 @@ describe('sanitizeFontFamily', () => {
     expect(MiniSheet.fontStack(hostileFont)).toBe("'Baloo 2', 'Baloo 2', sans-serif");
   });
 });
+
+describe('isSafeShapeColor', () => {
+  const { isSafeShapeColor } = require('../js/safe-values');
+
+  test('accepts none and hex colours', () => {
+    ['none', '#abc', '#AABBCC', '#aabbccdd'].forEach(value => expect(isSafeShapeColor(value)).toBe(true));
+  });
+
+  test('rejects names, functions, broken hex and non-strings', () => {
+    ['red', 'url(x)', '#abcd"', 'rgb(1,2,3)', '', null, undefined, 5, {}].forEach(value => expect(isSafeShapeColor(value)).toBe(false));
+  });
+});
