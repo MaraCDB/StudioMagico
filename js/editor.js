@@ -4,6 +4,7 @@
 
 const SHAPE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const SHAPE_HIT_WIDTH = 14;
+let tapePatternSeed = 0;
 
 /**
  * Catalogo delle forme inseribili dal tool Forme.
@@ -3029,7 +3030,7 @@ window.editor = {
     // svg posizionato in alto a sinistra del wrapper, traslato in alto di TAPE_THICKNESS_PX/2
     // così che la linea A-B passi al centro verticale della striscia
     const svgNS = 'http://www.w3.org/2000/svg';
-    const patternId = `tape-pat-${tapeObj.id}`;
+    const patternId = `tape-pat-${++tapePatternSeed}`;
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('width',  String(length));
     svg.setAttribute('height', String(TAPE_THICKNESS_PX));
