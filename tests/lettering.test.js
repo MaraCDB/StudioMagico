@@ -126,17 +126,18 @@ describe('lettering stickers', () => {
     expect(longText.getAttribute('lengthAdjust')).toBe('spacingAndGlyphs');
   });
 
-  test('the lettering is stored with its geometry and a z above the sticker base', () => {
+  test('the lettering is stored with its geometry and a z on top of the sheet', () => {
     const { window } = app;
+    const expectedZ = window.LayerOrder.nextZ(window.APP_STATE);
     const lettering = window.editor.addLettering('Evviva!', 'ribbon', 1);
     expect(lettering).toEqual(expect.objectContaining({
-      text: 'Evviva!', style: 'ribbon', colorIndex: 1, xPct: 50, yPct: 50, rotation: 0, z: 41
+      text: 'Evviva!', style: 'ribbon', colorIndex: 1, xPct: 50, yPct: 50, rotation: 0, z: expectedZ
     }));
     expect(lettering.widthPct).toBeGreaterThan(0);
     expect(window.APP_STATE.letterings).toEqual([lettering]);
   });
 
-  test('a new lettering stacks above stickers and badges together', () => {
+  test('a new lettering stacks above every element', () => {
     const { window, canvas } = app;
     window.editor.addSticker('A');
     window.APP_STATE.badges = [{ id: 'bd_1', z: 60 }];
@@ -144,7 +145,7 @@ describe('lettering stickers', () => {
     expect(first.z).toBe(61);
     const second = window.editor.addLettering('Due', 'bubble', 0);
     expect(second.z).toBe(62);
-    expect(canvas.querySelector(`.lettering-el[data-id="${second.id}"]`).style.getPropertyValue('--sticker-z')).toBe('62');
+    expect(canvas.querySelector(`.lettering-el[data-id="${second.id}"]`).style.zIndex).toBe('62');
   });
 
   test('a new lettering is selected and shows the corner handles in the selection layer', () => {

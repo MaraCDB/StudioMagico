@@ -58,7 +58,7 @@ describe('colouring page background and layers', () => {
     const { document } = openColoringPage();
     const canvas = document.getElementById('card-canvas');
     expect(canvas.classList.contains('coloring-page')).toBe(true);
-    expect(canvas.querySelector('svg.template-svg').style.zIndex).toBe('2');
+    expect(canvas.querySelector('svg.template-svg').style.zIndex).toBe('1');
   });
 
   test('shows the template background on the sheet', () => {
@@ -161,7 +161,7 @@ describe('colouring page stylesheet', () => {
   const canvasCss = readCss('canvas');
 
   test('brush canvas sits below the line drawing on colouring pages', () => {
-    expect(canvasCss).toMatch(/#card-canvas\.coloring-page #brush-canvas\s*\{[^}]*z-index:\s*1;/);
+    expect(canvasCss).toMatch(/#card-canvas\.coloring-page #brush-canvas\s*\{[^}]*z-index:\s*0;/);
   });
 
   test('photos and shapes ignore pointer events while painting', () => {

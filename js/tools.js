@@ -1177,6 +1177,7 @@ window.tools.color = {
         }
         window.APP_STATE.brushStrokes = [];
         if (window.editor && typeof window.editor.redrawBrush === 'function') {
+          window.editor._patchLayerArrays();
           window.editor.redrawBrush();
         }
       });
@@ -1464,6 +1465,7 @@ window.tools.color = {
         points: [p]
       };
       this._drawing = true;
+      window.editor._previewBrushOnTop();
     };
 
     const addPoint = (clientX, clientY) => {
@@ -1500,6 +1502,8 @@ window.tools.color = {
           if (ctx) window.editor._drawBrushStroke(ctx, this._currentStroke);
         }
         window.APP_STATE.brushStrokes.push(this._currentStroke);
+      } else {
+        window.editor._applyBrushZ();
       }
       this._currentStroke = null;
     };
@@ -1520,6 +1524,7 @@ window.tools.color = {
         this._currentStroke = null;
         if (window.editor && typeof window.editor.redrawBrush === 'function') {
           window.editor.redrawBrush();
+          window.editor._applyBrushZ();
         }
       },
     });

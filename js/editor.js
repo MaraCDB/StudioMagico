@@ -238,6 +238,12 @@ const SELECTION_NODE_SELECTORS = {
   textElements: '.text-el',
   stickers: '.sticker-el'
 };
+const LAYER_NODE_SELECTORS = {
+  ...SELECTION_NODE_SELECTORS,
+  shapes: '.shape-el',
+  tapes: '.tape-el'
+};
+const KINDS_PAINTED_ABOVE_TEXT = new Set(['stickers', 'badges', 'letterings']);
 const TAPE_THICKNESS_PX = 28;
 const TAP_SLOP_PX = 5;
 const TEXT_EL_SIDE_CHROME_PX = 10;
@@ -307,6 +313,8 @@ window.editor = {
     }
     state.selectedKitPieceId = null;
     if (state.kitId && !state._restoredFromDraft && state.kitPieces.length === 0) {
+      delete state.layerOrderVersion;
+      delete state.brushLayerZ;
       state.kitPieces = window.ThemeKits.buildRecipePieces(state.kitId, state.tipo, () => this._newKitPieceId());
       if (!state.photos.some(photo => photo.fromRecipe)) {
         state.photos.push(...window.ThemeKits.buildRecipeFrames(state.kitId, state.tipo, () => this._newPhotoId()));
@@ -378,6 +386,8 @@ window.editor = {
       state.badges       = JSON.parse(JSON.stringify(snap.badges       || []));
       state.letterings   = JSON.parse(JSON.stringify(snap.letterings   || []));
       state.filledZoneFields = JSON.parse(JSON.stringify(snap.filledZoneFields || []));
+      state.layerOrderVersion = snap.layerOrderVersion;
+      state.brushLayerZ = snap.brushLayerZ;
       state.testi = {};
       state.selectedTextId = null;
       state.tapeInProgress = null;
@@ -387,11 +397,11 @@ window.editor = {
     }
     // consuma il flag (non deve persistere oltre questa init)
     delete state._restoredFromDraft;
+    window.LayerOrder.normalize(state);
 
     // intercetta i push diretti su tapes e brushStrokes (fatti da tools.js)
     // per registrare uno snapshot prima della mutazione
-    this._patchArrayPush(state.tapes);
-    this._patchArrayPush(state.brushStrokes);
+    this._patchLayerArrays();
 
     // classe sul body per ricetta @page stampa + iniezione regola @page
     Array.from(document.body.classList).filter(name => name.startsWith('print-')).forEach(name => document.body.classList.remove(name));
@@ -590,6 +600,10 @@ window.editor = {
 
     const defaultFont = state.font || 'Baloo 2';
     const scale = canvas.offsetWidth ? canvasRect.width / canvas.offsetWidth : 1;
+    const layerOrder = window.LayerOrder.currentOrder(state);
+    const firstAboveTextIndex = layerOrder.findIndex(entry => KINDS_PAINTED_ABOVE_TEXT.has(entry.kind));
+    const zoneTextInsertIndex = firstAboveTextIndex === -1 ? layerOrder.length : firstAboveTextIndex;
+    const zoneTextEntries = [];
 
     canvasTexts.forEach((el, idx) => {
       const cs = window.getComputedStyle(el);
@@ -624,7 +638,10 @@ window.editor = {
         bold,
         italic
       });
+      zoneTextEntries.push({ kind: 'textElements', id });
     });
+    layerOrder.splice(zoneTextInsertIndex, 0, ...zoneTextEntries);
+    window.LayerOrder.applyOrder(state, layerOrder);
 
     // rimuovi i .canvas-text statici: ora i loro contenuti vivono
     // in state.textElements e verranno renderizzati come .text-el
@@ -940,7 +957,7 @@ window.editor = {
         svg.style.inset = '0';
         svg.style.width = '100%';
         svg.style.height = '100%';
-        svg.style.zIndex = tpl.isColoringPage ? '2' : '0';
+        svg.style.zIndex = tpl.isColoringPage ? '1' : '0';
         svg.style.pointerEvents = 'none';
         // le forme .colorable devono comunque catturare il click
         svg.querySelectorAll('.colorable').forEach(el => {
@@ -981,17 +998,66 @@ window.editor = {
     }
     const id = 'sk_' + Date.now().toString(36) + '_' +
                Math.random().toString(36).slice(2, 7);
-    const data = { id, emoji, x: 45, y: 45, z: this._nextStickerLayerZ() };
+    const data = { id, emoji, x: 45, y: 45, z: window.LayerOrder.nextZ(window.APP_STATE) };
     window.APP_STATE.stickers.push(data);
     this._createStickerEl(data);
   },
 
-  _nextStickerLayerZ() {
+  /**
+   * Paints an element at its saved layer number.
+   * @param {HTMLElement} el element on the sheet
+   * @param {{z: number}} data the element's state entry
+   */
+  _applyLayerZ(el, data) {
+    el.style.zIndex = String(data.z);
+  },
+
+  /**
+   * Paints the brush sheet at its saved layer number; on a colouring page the stylesheet keeps it under the drawing.
+   */
+  _applyBrushZ() {
+    const canvas = document.getElementById('card-canvas');
+    const brushCanvas = document.getElementById('brush-canvas');
+    if (!canvas || !brushCanvas) return;
+    const brushLayerZ = window.APP_STATE && window.APP_STATE.brushLayerZ;
+    brushCanvas.style.zIndex = canvas.classList.contains('coloring-page') || typeof brushLayerZ !== 'number'
+      ? ''
+      : String(brushLayerZ);
+  },
+
+  /**
+   * Lifts the brush sheet above every element while a stroke is being drawn, without touching the state.
+   */
+  _previewBrushOnTop() {
+    const canvas = document.getElementById('card-canvas');
+    const brushCanvas = document.getElementById('brush-canvas');
+    if (!canvas || !brushCanvas || canvas.classList.contains('coloring-page')) return;
+    brushCanvas.style.zIndex = String(window.LayerOrder.nextZ(window.APP_STATE));
+  },
+
+  /**
+   * Re-applies the saved layer number to every element on the sheet and to the brush sheet.
+   */
+  _applyLayerOrder() {
+    const canvas = document.getElementById('card-canvas');
     const state = window.APP_STATE;
-    const layerElements = [state.stickers, state.badges, state.letterings]
-      .filter(Array.isArray)
-      .flat();
-    return Math.max(40, ...layerElements.map(element => element.z || 0)) + 1;
+    if (!canvas || !state) return;
+    Object.entries(LAYER_NODE_SELECTORS).forEach(([kind, selector]) => {
+      const dataById = new Map((Array.isArray(state[kind]) ? state[kind] : []).map(item => [item.id, item]));
+      canvas.querySelectorAll(selector).forEach(el => {
+        const data = dataById.get(el.dataset.id || el.dataset.tapeId);
+        if (data) this._applyLayerZ(el, data);
+      });
+    });
+    this._applyBrushZ();
+  },
+
+  _raiseBrushLayer() {
+    const state = window.APP_STATE;
+    const layerOrder = window.LayerOrder.currentOrder(state);
+    const topEntry = layerOrder[layerOrder.length - 1];
+    if (!topEntry || topEntry.kind !== 'brush') state.brushLayerZ = window.LayerOrder.nextZ(state);
+    this._applyBrushZ();
   },
 
   /**
@@ -1023,7 +1089,7 @@ window.editor = {
     el.style.fontSize = '48px';
     el.style.left = data.x + '%';
     el.style.top = data.y + '%';
-    if (data.z) el.style.setProperty('--sticker-z', data.z);
+    this._applyLayerZ(el, data);
     el.textContent = data.emoji;
 
     // drag
@@ -1162,7 +1228,8 @@ window.editor = {
       // x,y posizione del CENTRO della foto in % del canvas
       xPct: 50,
       yPct: 50,
-      rotation: 0
+      rotation: 0,
+      z: window.LayerOrder.nextZ(window.APP_STATE)
     };
     window.APP_STATE.photos.push(data);
     this._createPhotoEl(data);
@@ -1192,7 +1259,8 @@ window.editor = {
       widthPct: 35,
       xPct: 50,
       yPct: 50,
-      rotation: 0
+      rotation: 0,
+      z: window.LayerOrder.nextZ(window.APP_STATE)
     };
     window.APP_STATE.photos.push(data);
     this._createPhotoEl(data);
@@ -1228,6 +1296,7 @@ window.editor = {
     el.className = 'photo-el';
     el.dataset.id = data.id;
     this._applyPhotoStyle(el, data);
+    this._applyLayerZ(el, data);
 
     if (frame) {
       this._appendFramedContent(el, frame, data);
@@ -1672,7 +1741,6 @@ window.editor = {
     const state = window.APP_STATE;
     if (!Array.isArray(state.kitPieces)) state.kitPieces = [];
     this.saveSnapshot();
-    const topZ = state.kitPieces.reduce((max, existing) => Math.max(max, existing.z || 0), 0);
     const data = {
       id: this._newKitPieceId(),
       kitId,
@@ -1681,7 +1749,7 @@ window.editor = {
       yPct: 50,
       widthPct: 30,
       rotation: 0,
-      z: topZ + 1,
+      z: window.LayerOrder.nextZ(state),
       childAdded: true
     };
     state.kitPieces.push(data);
@@ -1717,6 +1785,7 @@ window.editor = {
     el.className = 'kitpiece-el';
     el.dataset.id = data.id;
     this._applyPhotoStyle(el, data);
+    this._applyLayerZ(el, data);
 
     const img = document.createElement('img');
     img.draggable = false;
@@ -1800,7 +1869,7 @@ window.editor = {
       yPct: placement.yPct,
       widthPct: placement.widthPct,
       rotation: 0,
-      z: this._nextStickerLayerZ(),
+      z: window.LayerOrder.nextZ(window.APP_STATE),
       createdAt,
       editedAt: createdAt
     };
@@ -1816,7 +1885,7 @@ window.editor = {
     el.className = 'badge-el';
     el.dataset.id = data.id;
     this._applyPhotoStyle(el, data);
-    el.style.setProperty('--sticker-z', data.z);
+    this._applyLayerZ(el, data);
 
     el.innerHTML =
       '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">' +
@@ -1951,7 +2020,7 @@ window.editor = {
       yPct: 50,
       widthPct: LETTERING_DEFAULT_WIDTH_PCT,
       rotation: 0,
-      z: this._nextStickerLayerZ()
+      z: window.LayerOrder.nextZ(state)
     };
     state.letterings.push(data);
     this._createLetteringEl(data);
@@ -1985,7 +2054,7 @@ window.editor = {
     el.dataset.id = data.id;
     el.dataset.style = data.style;
     this._applyPhotoStyle(el, data);
-    el.style.setProperty('--sticker-z', data.z);
+    this._applyLayerZ(el, data);
 
     el.innerHTML =
       `<svg viewBox="${shape.viewBox}" xmlns="http://www.w3.org/2000/svg">` +
@@ -2122,7 +2191,8 @@ window.editor = {
       yPct: 50,
       widthPct,
       heightPct,
-      rotation: 0
+      rotation: 0,
+      z: window.LayerOrder.nextZ(window.APP_STATE)
     });
     window.APP_STATE.shapes.push(data);
     this._createShapeEl(data);
@@ -2161,10 +2231,12 @@ window.editor = {
     const id = typeof raw.id === 'string' && SHAPE_ID_PATTERN.test(raw.id) ? raw.id : this._newShapeId();
     const zones = state.coloredZones && typeof state.coloredZones === 'object' ? state.coloredZones : {};
     const isSafeColor = window.SafeValues.isSafeShapeColor;
-    return window.ShapeGeometry.normalizeShape({ ...raw, id }, SHAPES, isSafeColor, {
+    const shape = window.ShapeGeometry.normalizeShape({ ...raw, id }, SHAPES, isSafeColor, {
       sheetAspect: this._sheetAspect(),
       fill: window.ShapeGeometry.normalizeFill(zones[id], isSafeColor),
     });
+    if (shape && Number.isFinite(raw.z)) shape.z = raw.z;
+    return shape;
   },
 
   /**
@@ -2243,6 +2315,7 @@ window.editor = {
     el.className = 'shape-el';
     el.dataset.id = data.id;
     this._applyShapeStyle(el, data);
+    this._applyLayerZ(el, data);
 
     // SVG con il path .colorable. L'id sul path è quello che coloredZones
     // userà, così salva-bozza/template/undo del color tool funzionano subito.
@@ -2456,7 +2529,8 @@ window.editor = {
       size: settings.size,
       color: settings.color,
       bold: !!settings.bold,
-      italic: !!settings.italic
+      italic: !!settings.italic,
+      z: window.LayerOrder.nextZ(window.APP_STATE)
     };
     window.APP_STATE.textElements.push(data);
     this._createTextEl(data);
@@ -2600,6 +2674,7 @@ window.editor = {
     el.style.position = 'absolute';
     el.style.left = data.x + '%';
     el.style.top = data.y + '%';
+    this._applyLayerZ(el, data);
 
     const content = document.createElement('div');
     content.className = 'text-content';
@@ -2822,6 +2897,7 @@ window.editor = {
     wrapper.style.transformOrigin = '0 0';
     wrapper.style.transform = `rotate(${angle}deg)`;
     wrapper.style.pointerEvents = 'none';
+    this._applyLayerZ(wrapper, tapeObj);
 
     // svg posizionato in alto a sinistra del wrapper, traslato in alto di TAPE_H/2
     // così che la linea A-B passi al centro verticale della striscia
@@ -2966,6 +3042,7 @@ window.editor = {
     if (Array.isArray(window.APP_STATE.tapes)) {
       window.APP_STATE.tapes =
         window.APP_STATE.tapes.filter(t => t.id !== id);
+      this._patchLayerArrays();
     }
     if (window.tools && window.tools.tape && window.tools.tape.selectedTapeId === id) {
       this.clearSelection();
@@ -3100,6 +3177,7 @@ window.editor = {
     const brushCanvas = document.createElement('canvas');
     brushCanvas.id = 'brush-canvas';
     cardCanvas.appendChild(brushCanvas);
+    this._applyBrushZ();
 
     // adatta subito le dimensioni se il canvas è già stato layoutato
     const setSize = () => {
@@ -3211,9 +3289,11 @@ window.editor = {
    * Patcha il push() di un array per chiamare saveSnapshot()
    * prima di ogni mutazione. Usato per tapes e brushStrokes
    * che vengono modificati direttamente da tools.js.
+   * @param {Array} arr array to patch
+   * @param {function(object): void} [onPush] runs on each pushed item after the snapshot, before the push
    * @private
    */
-  _patchArrayPush(arr) {
+  _patchArrayPush(arr, onPush) {
     if (!Array.isArray(arr) || arr._undoPatched) return;
     Object.defineProperty(arr, '_undoPatched', {
       value: true, writable: true, configurable: true, enumerable: false
@@ -3223,12 +3303,21 @@ window.editor = {
     Object.defineProperty(arr, 'push', {
       value: function (...items) {
         self.saveSnapshot();
+        if (onPush) items.forEach(onPush);
         return origPush.apply(this, items);
       },
       writable: true,
       configurable: true,
       enumerable: false
     });
+  },
+
+  _patchLayerArrays() {
+    const state = window.APP_STATE;
+    this._patchArrayPush(state.tapes, tape => {
+      if (typeof tape.z !== 'number') tape.z = window.LayerOrder.nextZ(window.APP_STATE);
+    });
+    this._patchArrayPush(state.brushStrokes, () => this._raiseBrushLayer());
   },
 
   /**
@@ -3299,8 +3388,7 @@ window.editor = {
         if (state.redoStack.length > 30) state.redoStack.shift();
       }
       // re-patcha gli array ricostruiti dal JSON
-      this._patchArrayPush(state.tapes);
-      this._patchArrayPush(state.brushStrokes);
+      this._patchLayerArrays();
       this.renderAll();
     } finally {
       this._suppressSnapshot = false;
@@ -3335,8 +3423,7 @@ window.editor = {
         state.undoStack.push(currentSnap);
         if (state.undoStack.length > 30) state.undoStack.shift();
       }
-      this._patchArrayPush(state.tapes);
-      this._patchArrayPush(state.brushStrokes);
+      this._patchLayerArrays();
       this.renderAll();
     } finally {
       this._suppressSnapshot = false;
@@ -3409,6 +3496,7 @@ window.editor = {
         this.initBrushCanvas();
       }
       this.redrawBrush();
+      this._applyLayerOrder();
       this._restoreSelectionLayer();
     } finally {
       this._suppressSnapshot = false;
@@ -3496,9 +3584,10 @@ window.editor = {
     state.selectedLetteringId = null;
     state.selectedStickerId = null;
     state.tapeInProgress = null;
+    delete state.layerOrderVersion;
+    window.LayerOrder.normalize(state);
     // i nuovi array sono "puliti": ri-patcha il push
-    this._patchArrayPush(state.tapes);
-    this._patchArrayPush(state.brushStrokes);
+    this._patchLayerArrays();
     this.renderAll();
   },
 
@@ -4629,6 +4718,8 @@ window.editor = {
     tpl.snapshot.badges = JSON.parse(JSON.stringify(state.badges || []));
     tpl.snapshot.letterings = JSON.parse(JSON.stringify(state.letterings || []));
     tpl.snapshot.filledZoneFields = JSON.parse(JSON.stringify(state.filledZoneFields || []));
+    tpl.snapshot.layerOrderVersion = state.layerOrderVersion;
+    tpl.snapshot.brushLayerZ = state.brushLayerZ;
     if (state.kitId) tpl.kitId = state.kitId;
 
     const ok = (typeof window.saveUserTemplate === 'function') &&

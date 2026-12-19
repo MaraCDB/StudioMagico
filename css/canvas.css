@@ -51,6 +51,7 @@
   border-radius: 20px;
   box-shadow: var(--ui-shadow-rest);
   overflow: hidden;
+  isolation: isolate;
   background: #FFF8F0;
 }
 
@@ -82,8 +83,6 @@
   user-select: none;
   -webkit-user-select: none;
   line-height: 1;
-  /* livello sticker nello stack: sfondo(0) > brush(10) > tape(20) > sticker(30) > testo(40) */
-  z-index: var(--sticker-z, 30);
   transition: transform 0.15s, filter 0.15s;
   /* lascio left/top in % impostati inline */
 }
@@ -97,7 +96,7 @@
   cursor: grabbing;
   transform: scale(1.12);
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.3));
-  z-index: 100;
+  z-index: 100000 !important;
   transition: none;
 }
 
@@ -128,8 +127,6 @@
   padding: 4px 8px;
   border: 2px dashed transparent;
   border-radius: 8px;
-  /* livello testo (più in alto dello stack) */
-  z-index: 40;
   box-sizing: border-box;
   transition: border-color 0.15s;
   max-width: 92%;
@@ -141,12 +138,12 @@
 
 .text-el.editing {
   background: rgba(255, 255, 255, 0.08);
-  z-index: 100;
+  z-index: 100000 !important;
 }
 
 .text-el.dragging {
   opacity: 0.92;
-  z-index: 100;
+  z-index: 100000 !important;
 }
 
 .text-el .text-content {
@@ -186,8 +183,6 @@
 .tape-el {
   position: absolute;
   pointer-events: none;
-  /* sopra al brush-canvas, sotto agli sticker (e al testo) */
-  z-index: 20;
   touch-action: none;
 }
 
@@ -205,7 +200,7 @@
 
 .tape-el.dragging {
   opacity: 0.9;
-  z-index: 100;
+  z-index: 100000 !important;
 }
 
 .tape-el:hover .tape-strip {
@@ -230,7 +225,7 @@
   transform: translate(-50%, -50%);
   box-shadow: var(--ui-shadow-press);
   pointer-events: none;
-  z-index: 50;
+  z-index: 100000;
   animation: tape-dot-pulse 0.9s ease-in-out infinite;
 }
 
@@ -253,12 +248,11 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 10;
   touch-action: none;
 }
 
 #card-canvas.coloring-page #brush-canvas {
-  z-index: 1;
+  z-index: 0;
 }
 
 #brush-canvas.brush-tab-active {
@@ -307,15 +301,12 @@
 .photo-el {
   /* left/top puntano al CENTRO della foto (vedi _applyPhotoStyle) */
   /* width è in %, height = auto preserva l'aspect ratio dell'<img> */
-  z-index: 5;
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
 }
 .photo-el:active { cursor: grabbing; }
-.photo-el.is-recipe-frame { z-index: auto; }
-.photo-el.is-recipe-frame.selected { z-index: 1; }
 
 .photo-el img {
   display: block;
@@ -370,7 +361,6 @@
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  z-index: var(--sticker-z, 41);
 }
 .badge-el:active { cursor: grabbing; }
 
@@ -385,7 +375,7 @@
 
 .badge-input {
   position: absolute;
-  z-index: 200;
+  z-index: 100001;
   width: 72px;
   transform: translate(-50%, -50%);
   font-size: 20px;
@@ -397,7 +387,6 @@
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  z-index: var(--sticker-z, 41);
 }
 .lettering-el:active { cursor: grabbing; }
 
@@ -412,7 +401,7 @@
 
 .lettering-input {
   position: absolute;
-  z-index: 200;
+  z-index: 100001;
   width: 200px;
   transform: translate(-50%, -50%);
   font-size: 18px;
@@ -435,7 +424,6 @@
 .shape-el {
   /* left/top puntano al CENTRO (translate(-50%,-50%) nello style inline) */
   /* width in %, aspect-ratio = widthPct / heightPct → height segue */
-  z-index: 4;
   pointer-events: none;       /* solo l'area dipinta (path) e le maniglie ricevono i tocchi */
   cursor: grab;
   user-select: none;
@@ -562,7 +550,7 @@
 
 .empty-zone {
   position: absolute;
-  z-index: 90;
+  z-index: 100000;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

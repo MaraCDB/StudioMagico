@@ -184,48 +184,17 @@ describe('recipe frame released by removing its frame', () => {
   });
 });
 
-describe('recipe frame stacking while selected', () => {
-  function zIndexOf(css, selector) {
-    const escapedSelector = selector.replace(/[.]/g, '\\.');
-    const rule = css.match(new RegExp(`(?:^|\\})\\s*${escapedSelector}\\s*\\{([^}]*)\\}`));
-    const declaration = rule && rule[1].match(/z-index:\s*(-?\d+|auto)/);
-    return declaration ? declaration[1] : null;
-  }
-
-  test('selected recipe frame paints above kit pieces and below text', () => {
-    const css = readCss('canvas');
-    const selectedFrameZ = zIndexOf(css, '.photo-el.is-recipe-frame.selected');
-    const kitPieceZ = zIndexOf(css, '.kitpiece-el');
-
-    expect(selectedFrameZ).not.toBeNull();
-    expect(Number(selectedFrameZ)).toBeGreaterThan(kitPieceZ === null || kitPieceZ === 'auto' ? 0 : Number(kitPieceZ));
-    expect(Number(selectedFrameZ)).toBeLessThan(40);
+describe('recipe frame stacking', () => {
+  test('no stylesheet lifts or resets a recipe frame z-index', () => {
+    const recipeFrameZRule = /\.photo-el\.is-recipe-frame[^{]*\{[^}]*z-index/;
+    expect(readCss('canvas')).not.toMatch(recipeFrameZRule);
+    expect(readCss('print')).not.toMatch(recipeFrameZRule);
   });
 
-  test('unselected recipe frame keeps z-index auto so kit pieces paint over it', () => {
-    expect(zIndexOf(readCss('canvas'), '.photo-el.is-recipe-frame')).toBe('auto');
-  });
-
-  describe('print and export drop the selected lift', () => {
-    const resetsZIndex = (source, selectorPattern) => source.split('}').some(rule => {
-      const open = rule.lastIndexOf('{');
-      return open >= 0
-        && selectorPattern.test(rule.slice(0, open).trim())
-        && /z-index:\s*auto\s*!important/.test(rule.slice(open + 1));
-    });
-    const printCss = readCss('print');
-    const printMediaStart = printCss.indexOf('@media print');
-
-    test('body.printing resets the z-index of a selected recipe frame', () => {
-      expect(resetsZIndex(printCss.slice(0, printMediaStart), /^body\.printing \.photo-el\.is-recipe-frame\.selected$/)).toBe(true);
-    });
-
-    test('body.exporting-png resets the z-index of a selected recipe frame', () => {
-      expect(resetsZIndex(printCss.slice(0, printMediaStart), /^body\.exporting-png #card-canvas \.photo-el\.is-recipe-frame\.selected$/)).toBe(true);
-    });
-
-    test('@media print resets the z-index of a selected recipe frame', () => {
-      expect(resetsZIndex(printCss.slice(printMediaStart), /\.photo-el\.is-recipe-frame\.selected$/)).toBe(true);
-    });
+  test('a recipe frame paints at its saved layer number', () => {
+    const { window, document } = startKitEditor();
+    const recipeFrame = window.APP_STATE.photos.find(photo => photo.fromRecipe);
+    const element = document.querySelector(`.photo-el[data-id="${recipeFrame.id}"]`);
+    expect(element.style.zIndex).toBe(String(recipeFrame.z));
   });
 });

@@ -73,10 +73,6 @@ body.exporting-png #card-canvas .shape-el.selected {
   outline: none !important;
 }
 
-body.exporting-png #card-canvas .photo-el.is-recipe-frame.selected {
-  z-index: auto !important;
-}
-
 /* In stampa: nascondi maniglie e selezione */
 body.printing .frame-placeholder,
 body.printing .photo-change-btn { display: none !important; }
@@ -85,7 +81,6 @@ body.printing .kitpiece-el.selected,
 body.printing .badge-el.selected,
 body.printing .lettering-el.selected { outline: none; }
 body.printing .photo-el img { box-shadow: none; }
-body.printing .photo-el.is-recipe-frame.selected { z-index: auto !important; }
 
 /* In stampa: nascondi maniglie e selezione */
 body.printing #selection-layer { display: none !important; }
@@ -260,9 +255,5 @@ body.printing .shape-el.selected { outline: none; }
   .lettering-el.selected,
   .shape-el.selected {
     outline: none !important;
-  }
-
-  .photo-el.is-recipe-frame.selected {
-    z-index: auto !important;
   }
 }

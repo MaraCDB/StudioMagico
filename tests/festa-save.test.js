@@ -202,7 +202,7 @@ describe('festa draft restore', () => {
     expect(savedBadge).toBeDefined();
     window.editor._useDraft(window.getDrafts()[0]);
     expect(window.APP_STATE.festaId).toBe(festaId);
-    expect(window.APP_STATE.badges).toEqual([savedBadge]);
+    expect(window.APP_STATE.badges).toEqual([{ ...savedBadge, z: expect.any(Number) }]);
     expect(window.APP_STATE.kitPieces).toEqual([]);
     expect(window.APP_STATE._openDraftId).toBe(window.getDrafts()[0].id);
     expect(document.querySelectorAll('#card-canvas .badge-el')).toHaveLength(1);
@@ -305,7 +305,7 @@ describe('user templates from kit pieces', () => {
     const badge = window.APP_STATE.badges[0];
     window.editor._useUserTemplate(window.getUserTemplates()[0]);
     expect(window.APP_STATE.kitPieces).toEqual([]);
-    expect(window.APP_STATE.badges).toEqual([badge]);
+    expect(window.APP_STATE.badges).toEqual([{ ...badge, z: expect.any(Number) }]);
   });
 
   test('a template of an old base card has no kit and no festa', () => {

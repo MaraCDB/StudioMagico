@@ -99,18 +99,19 @@ describe('age badge element', () => {
     expect(canvas.querySelectorAll('.badge-el text')[1].getAttribute('font-size')).toBe('21');
   });
 
-  test('the badge is stored with its geometry, a z above the sticker base and an edit time', () => {
+  test('the badge is stored with its geometry, a z on top of the sheet and an edit time', () => {
     const { window } = app;
     const before = Date.now();
+    const expectedZ = window.LayerOrder.nextZ(window.APP_STATE);
     const badge = window.editor.addAgeBadge(5, { xPct: 20, yPct: 30, widthPct: 18 });
     expect(badge).toEqual(expect.objectContaining({
-      value: 5, xPct: 20, yPct: 30, widthPct: 18, rotation: 0, z: 41
+      value: 5, xPct: 20, yPct: 30, widthPct: 18, rotation: 0, z: expectedZ
     }));
     expect(badge.editedAt).toBeGreaterThanOrEqual(before);
     expect(window.APP_STATE.badges).toEqual([badge]);
   });
 
-  test('a new badge stacks above stickers, badges and letterings together', () => {
+  test('a new badge stacks above every element', () => {
     const { window } = app;
     window.editor.addSticker('A');
     window.APP_STATE.letterings = [{ id: 'lt_1', z: 60 }];
@@ -120,7 +121,7 @@ describe('age badge element', () => {
     expect(second.z).toBe(62);
     window.editor.addSticker('B');
     expect(window.APP_STATE.stickers[1].z).toBe(63);
-    expect(app.canvas.querySelector(`.badge-el[data-id="${second.id}"]`).style.getPropertyValue('--sticker-z')).toBe('62');
+    expect(app.canvas.querySelector(`.badge-el[data-id="${second.id}"]`).style.zIndex).toBe('62');
   });
 
   test('a selected badge shows the corner handles in the selection layer, none inside the badge', () => {
