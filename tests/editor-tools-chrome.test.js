@@ -116,8 +116,8 @@ describe('editor tool tray stylesheets', () => {
     expect(withoutMasks).not.toMatch(/gradient\(/);
   });
 
-  test('the editor rules use only --ui and --frame custom properties and no gradient', () => {
-    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-|toolbar-height\b)/);
+  test('the editor rules use only --ui, --frame and --toolbar-height custom properties and no gradient', () => {
+    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-|toolbar-height(?![\w-]))/);
     expect(editorCss).not.toMatch(/gradient\(/);
   });
 

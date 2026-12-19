@@ -160,8 +160,8 @@ describe('editor top bar stylesheet', () => {
     expect(ruleBody(editorCss, '.more-menu-separator')).toMatch(/grid-column:\s*1\s*\/\s*-1/);
   });
 
-  test('editor.css uses only --ui and --frame custom properties', () => {
-    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-)/);
+  test('editor.css uses only --ui, --frame and --toolbar-height custom properties', () => {
+    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-|toolbar-height(?![\w-]))/);
   });
 
   test('no rule left for the action divider', () => {
