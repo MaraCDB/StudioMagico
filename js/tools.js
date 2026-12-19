@@ -826,10 +826,8 @@ window.tools.tape = {
    */
   _selectTape(id, clientX, clientY) {
     this._closePopup();
+    window.editor._clearSelectionExcept('tapes');
     this.selectedTapeId = id;
-    if (window.editor && typeof window.editor._deselectAllShapes === 'function') {
-      window.editor._deselectAllShapes();
-    }
 
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;

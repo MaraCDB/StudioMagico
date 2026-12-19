@@ -39,15 +39,6 @@ function drag(window, element) {
 }
 
 const actions = {
-  'sticker removal': {
-    setup({ window, canvas }) {
-      window.editor.addSticker('A');
-      return { element: canvas.querySelector('.sticker-el') };
-    },
-    performedCount({ window }) {
-      return 1 - window.APP_STATE.stickers.length;
-    },
-  },
   'text edit start': {
     setup({ window, canvas }) {
       window.editor.addTextElement(10, 10);
@@ -129,5 +120,20 @@ describe.each(Object.entries(actions))('double tap: %s', (_label, action) => {
     app.clock.now += 100;
     tap(app.window, context.element);
     expect(performed()).toBe(1);
+  });
+});
+
+describe('double tap on a sticker', () => {
+  test('two quick taps and a native double click leave the sticker in place', () => {
+    const app = openEditor();
+    app.window.editor.addSticker('A');
+    const sticker = app.canvas.querySelector('.sticker-el');
+    tap(app.window, sticker);
+    app.clock.now += 100;
+    tap(app.window, sticker);
+    nativeDoubleClick(app.window, sticker);
+    expect(app.window.APP_STATE.stickers).toHaveLength(1);
+    app.window.PointerDrag.cancelActive();
+    jest.restoreAllMocks();
   });
 });

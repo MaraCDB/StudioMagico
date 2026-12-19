@@ -276,6 +276,7 @@ window.editor = {
       };
     }
     state.selectedTextId = null;
+    state.selectedStickerId = null;
 
     // assicura che lo stato dei tape esista
     if (!Array.isArray(state.tapes)) {
@@ -373,6 +374,7 @@ window.editor = {
       state.tapeInProgress = null;
       state.selectedPhotoId = null;
       state.selectedShapeId = null;
+      state.selectedStickerId = null;
     }
     // consuma il flag (non deve persistere oltre questa init)
     delete state._restoredFromDraft;
@@ -781,6 +783,7 @@ window.editor = {
   },
 
   _openZonePanel(fields) {
+    this.clearSelection();
     const panel = document.getElementById('zone-text-panel');
     const overlay = document.getElementById('zone-text-overlay');
     const container = document.getElementById('zone-text-fields');
@@ -996,7 +999,7 @@ window.editor = {
   },
 
   /**
-   * Crea il div sticker e collega drag, hover-X e dblclick.
+   * Crea il div sticker e collega drag, tap-select e hover-X.
    * @private
    */
   _createStickerEl(data) {
@@ -1027,12 +1030,6 @@ window.editor = {
     // drag
     this._attachDrag(el, data);
 
-    // doppio click o doppio tap rimuove
-    DoubleTap.onDoubleTap(el, (e) => {
-      e.preventDefault();
-      this._removeSticker(data.id);
-    });
-
     canvas.appendChild(el);
     return el;
   },
@@ -1050,10 +1047,12 @@ window.editor = {
     let canvasWidth = 0, canvasHeight = 0;
     let stickerWidthPct = 0, stickerHeightPct = 0;
     let snapshotTaken = false;
+    let farthestTravel = 0;
 
     PointerDrag.attach(el, {
       onStart: () => {
         snapshotTaken = false;
+        farthestTravel = 0;
         const rect = canvas.getBoundingClientRect();
         canvasWidth = rect.width;
         canvasHeight = rect.height;
@@ -1065,6 +1064,8 @@ window.editor = {
         el.classList.add('dragging');
       },
       onMove: (event, { dx, dy }) => {
+        farthestTravel = Math.max(farthestTravel, Math.hypot(dx, dy));
+        if (!snapshotTaken && farthestTravel < TAP_SLOP_PX) return;
         if (!snapshotTaken) {
           this.saveSnapshot();
           snapshotTaken = true;
@@ -1080,7 +1081,10 @@ window.editor = {
         data.x = newX;
         data.y = newY;
       },
-      onEnd: () => el.classList.remove('dragging'),
+      onEnd: () => {
+        el.classList.remove('dragging');
+        if (!snapshotTaken) this.selectElement('stickers', data.id);
+      },
       onCancel: () => {
         data.x = startX;
         data.y = startY;
@@ -1088,6 +1092,24 @@ window.editor = {
         el.style.top = startY + '%';
         el.classList.remove('dragging');
       },
+    });
+  },
+
+  _applyStickerSelection(id) {
+    window.APP_STATE.selectedStickerId = id;
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.sticker-el').forEach(el => {
+      el.classList.toggle('selected', el.dataset.id === id);
+    });
+  },
+
+  _deselectAllStickers() {
+    window.APP_STATE.selectedStickerId = null;
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return;
+    canvas.querySelectorAll('.sticker-el.selected').forEach(el => {
+      el.classList.remove('selected');
     });
   },
 
@@ -1104,6 +1126,9 @@ window.editor = {
     }
     if (Array.isArray(window.APP_STATE.stickers)) {
       window.APP_STATE.stickers = window.APP_STATE.stickers.filter(s => s.id !== id);
+    }
+    if (window.APP_STATE.selectedStickerId === id) {
+      window.APP_STATE.selectedStickerId = null;
     }
   },
 
@@ -1495,18 +1520,80 @@ window.editor = {
   },
 
   /**
-   * Mostra le maniglie sulla foto selezionata e nasconde sulle altre.
-   * @private
+   * Selects one element of any type and clears every other selection.
+   * @param {string} kind state array name: photos, kitPieces, badges, letterings, shapes, textElements, stickers or tapes
+   * @param {string} id element id
    */
-  _selectPhoto(id, collectionKey = 'photos') {
+  selectElement(kind, id) {
+    if (kind === 'tapes') {
+      window.tools.tape._selectTape(id, 0, 0);
+      return;
+    }
+    this._clearSelectionExcept(kind);
+    if (EDITABLE_COLLECTIONS[kind]) this._applyCollectionSelection(kind, id);
+    else if (kind === 'shapes') this._applyShapeSelection(id);
+    else if (kind === 'textElements') this._applyTextSelection(id);
+    else if (kind === 'stickers') this._applyStickerSelection(id);
+  },
+
+  /** Clears the selection of every element type, including the tape popup. */
+  clearSelection() {
+    this._clearSelectionExcept(null);
+  },
+
+  /**
+   * Reads the current selection from the state fields.
+   * @returns {{kind: string, id: string}|null} the selected element or null
+   */
+  selectedElement() {
+    const state = window.APP_STATE;
+    const tapeId = window.tools && window.tools.tape ? window.tools.tape.selectedTapeId : null;
+    const selections = [
+      ['photos', state.selectedPhotoId],
+      ['kitPieces', state.selectedKitPieceId],
+      ['badges', state.selectedBadgeId],
+      ['letterings', state.selectedLetteringId],
+      ['shapes', state.selectedShapeId],
+      ['textElements', state.selectedTextId],
+      ['stickers', state.selectedStickerId],
+      ['tapes', tapeId]
+    ];
+    const selected = selections.find(([, id]) => id);
+    return selected ? { kind: selected[0], id: selected[1] } : null;
+  },
+
+  _clearSelectionExcept(keptKind) {
+    const clearers = {
+      photos: () => this._deselectAllPhotos(),
+      kitPieces: () => this._deselectAllKitPieces(),
+      badges: () => this._deselectAllBadges(),
+      letterings: () => this._deselectAllLetterings(),
+      shapes: () => this._deselectAllShapes(),
+      textElements: () => this.deselectAllTextElements(),
+      stickers: () => this._deselectAllStickers(),
+      tapes: () => window.tools.tape._closePopup()
+    };
+    Object.entries(clearers).forEach(([kind, clear]) => {
+      if (kind !== keptKind) clear();
+    });
+  },
+
+  _applyCollectionSelection(collectionKey, id) {
     const { selectedKey, selector } = EDITABLE_COLLECTIONS[collectionKey];
-    this._deselectAllShapes();
     window.APP_STATE[selectedKey] = id;
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     canvas.querySelectorAll(selector).forEach(el => {
       el.classList.toggle('selected', el.dataset.id === id);
     });
+  },
+
+  /**
+   * Mostra le maniglie sulla foto selezionata e nasconde sulle altre.
+   * @private
+   */
+  _selectPhoto(id, collectionKey = 'photos') {
+    this.selectElement(collectionKey, id);
   },
 
   /**
@@ -2265,6 +2352,10 @@ window.editor = {
 
   /** Mostra le maniglie sulla forma selezionata. @private */
   _selectShape(id) {
+    this.selectElement('shapes', id);
+  },
+
+  _applyShapeSelection(id) {
     window.APP_STATE.selectedShapeId = id;
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2386,10 +2477,13 @@ window.editor = {
    * sincronizza currentTextSettings e il pannello.
    */
   selectTextElement(id) {
+    this.selectElement('textElements', id);
+  },
+
+  _applyTextSelection(id) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
     this._styleSnapshotTextId = null;
-    this._deselectAllShapes();
     window.APP_STATE.selectedTextId = id;
     canvas.querySelectorAll('.text-el').forEach(el => {
       const isSel = el.dataset.id === id;
@@ -2663,12 +2757,7 @@ window.editor = {
         const y = rect.height ? ((e.clientY - rect.top)  / rect.height) * 100 : 50;
         this.addTextElement(x, y);
       } else {
-        this.deselectAllTextElements();
-        this._deselectAllPhotos();
-        this._deselectAllKitPieces();
-        this._deselectAllBadges();
-        this._deselectAllLetterings();
-        this._deselectAllShapes();
+        this.clearSelection();
       }
     });
   },
@@ -3385,6 +3474,7 @@ window.editor = {
     state.selectedPhotoId = null;
     state.selectedShapeId = null;
     state.selectedLetteringId = null;
+    state.selectedStickerId = null;
     state.tapeInProgress = null;
     // i nuovi array sono "puliti": ri-patcha il push
     this._patchArrayPush(state.tapes);
