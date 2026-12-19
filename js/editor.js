@@ -938,10 +938,13 @@ window.editor = {
     }
 
     if (tpl.isColoringPage && !tpl.transparentLines && window.ColoringLines) {
-      window.ColoringLines.convertColoringSvg(tpl.svg).then((convertedSvg) => {
-        if (!convertedSvg || !window.APP_STATE || window.APP_STATE.template !== tpl) return;
-        tpl.svg = convertedSvg;
-        tpl.transparentLines = true;
+      const sourceSvg = tpl.svg;
+      window.ColoringLines.convertColoringSvg(sourceSvg).then((convertedSvg) => {
+        const current = window.APP_STATE && window.APP_STATE.template;
+        if (!convertedSvg || !current || !current.isColoringPage || current.svg !== sourceSvg) return;
+        if (!window.SafeValues.buildSafeSvg(convertedSvg, document)) return;
+        current.svg = convertedSvg;
+        current.transparentLines = true;
         this._installTemplateBackground();
       });
     }

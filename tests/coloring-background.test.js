@@ -87,10 +87,33 @@ describe('colouring page background and layers', () => {
   });
 
   test('keeps the drawing when the conversion fails', async () => {
-    const { window } = openColoringPage({ convertResult: null });
+    const { window, document } = openColoringPage({ convertResult: null });
     await flushPromises();
     expect(window.APP_STATE.template.svg).toContain('AAAA');
     expect(window.APP_STATE.template.transparentLines).toBeUndefined();
+    expect(document.querySelector('#card-canvas svg.template-svg image').getAttribute('href')).toContain('AAAA');
+  });
+
+  test('keeps the drawing when the converted svg is unsafe', async () => {
+    const { window, document } = openColoringPage({ convertResult: '<div>not a drawing</div>' });
+    await flushPromises();
+    expect(window.APP_STATE.template.svg).toContain('AAAA');
+    expect(window.APP_STATE.template.transparentLines).toBeUndefined();
+    expect(document.querySelector('#card-canvas svg.template-svg image').getAttribute('href')).toContain('AAAA');
+  });
+
+  test('applies the conversion after the background changes', async () => {
+    let resolveConversion;
+    const pendingConversion = new Promise((resolve) => {
+      resolveConversion = resolve;
+    });
+    const { window } = openColoringPage({ convertResult: pendingConversion });
+    window.APP_STATE.template = Object.assign({}, window.APP_STATE.template, { background: 'rgb(170, 230, 200)' });
+    resolveConversion(CONVERTED_SVG);
+    await flushPromises();
+    expect(window.APP_STATE.template.svg).toContain('BBBB');
+    expect(window.APP_STATE.template.transparentLines).toBe(true);
+    expect(window.APP_STATE.template.background).toBe('rgb(170, 230, 200)');
   });
 
   test('drops a stale conversion', async () => {
