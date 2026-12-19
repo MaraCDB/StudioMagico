@@ -74,6 +74,51 @@ describe('Porta su / Porta giù', () => {
     expect(window.editor.selectedElement()).toEqual({ kind: 'photos', id: 'ph_1' });
   });
 
+  test('the button that turns disabled under the keyboard hands its focus to the other one', () => {
+    const { window, document } = openDraft({ photos: [photo('ph_1', 2)], shapes: [shape('sh_1', 3)] });
+    stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'shapes:sh_1': [box(150, 150)], 'brush:brush': [] });
+    window.editor.selectElement('photos', 'ph_1');
+    const up = layerButton(document, 'up');
+    up.focus();
+    click(window, up);
+    expect(up.disabled).toBe(true);
+    expect(document.activeElement).toBe(layerButton(document, 'down'));
+  });
+
+  test('with both buttons disabled the focus goes to the fit button', () => {
+    const { window, document } = openDraft({ photos: [photo('ph_1', 2)], shapes: [shape('sh_1', 3)] });
+    stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'shapes:sh_1': [box(150, 150)], 'brush:brush': [] });
+    window.editor.selectElement('photos', 'ph_1');
+    layerButton(document, 'up').focus();
+    stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'shapes:sh_1': [box(400, 400)], 'brush:brush': [] });
+    window.editor._updateLayerButtons();
+    expect(document.activeElement).toBe(document.querySelector('.zoom-controls [data-zoom-action="fit"]'));
+  });
+
+  test('a new brush stroke over the selected photo turns Porta su on', () => {
+    const { window, document } = openDraft({ photos: [photo('ph_1', 2)] });
+    stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'brush:brush': [box(120, 120)] });
+    window.editor.selectElement('photos', 'ph_1');
+    const up = layerButton(document, 'up');
+    expect(up.disabled).toBe(true);
+    window.APP_STATE.brushStrokes.push({ color: '#000', size: 4, points: [{ x: 0.1, y: 0.1 }] });
+    expect(up.disabled).toBe(false);
+  });
+
+  test('a font size change on the selected text refreshes the buttons', () => {
+    const { window, document } = openDraft({
+      textElements: [{ id: 'tx_1', x: 5, y: 5, testo: 'Ciao', font: 'Baloo 2', size: 24, color: '#2A2438', z: 2 }],
+      shapes: [shape('sh_1', 3)]
+    });
+    stubBoxes(window, { 'textElements:tx_1': [box(100, 100)], 'shapes:sh_1': [box(400, 400)], 'brush:brush': [] });
+    window.editor.selectElement('textElements', 'tx_1');
+    const up = layerButton(document, 'up');
+    expect(up.disabled).toBe(true);
+    stubBoxes(window, { 'textElements:tx_1': [box(380, 380)], 'shapes:sh_1': [box(400, 400)], 'brush:brush': [] });
+    window.editor.updateSelectedTextElement({ size: 60 });
+    expect(up.disabled).toBe(false);
+  });
+
   test('one tap skips elements that do not overlap', () => {
     const { window } = openDraft({ shapes: [shape('sh_a', 2), shape('sh_b', 3), shape('sh_c', 4)] });
     stubBoxes(window, {

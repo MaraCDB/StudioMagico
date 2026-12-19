@@ -134,11 +134,11 @@ describe('age badge element', () => {
     expect(canvas.querySelector('.badge-el .layer-handle, .badge-el .layer-delete-btn')).toBeNull();
   });
 
-  test('print and export drop the outline of a selected badge', () => {
+  test('print and export show no selection mark on a badge: only the hidden selection layer draws it', () => {
     const printCss = readCss('print');
-    expect(printCss).toMatch(/body\.exporting-png #card-canvas \.badge-el\.selected/);
-    expect(printCss).toMatch(/body\.printing \.badge-el\.selected/);
-    expect(printCss).toMatch(/\n\s+\.badge-el\.selected,/);
+    expect(readCss('canvas')).not.toMatch(/\.badge-el\.selected/);
+    expect(printCss).toMatch(/body\.exporting-png #selection-layer\s*\{\s*display:\s*none\s*!important/);
+    expect(printCss).toMatch(/body\.printing #selection-layer\s*\{\s*display:\s*none\s*!important/);
   });
 
   test('the delete button removes the badge from the state and the canvas', () => {

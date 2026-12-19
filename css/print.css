@@ -42,9 +42,7 @@ body.exporting-png #card-canvas .tape-el {
   background: transparent !important;
 }
 
-body.exporting-png #card-canvas .text-el.selected,
-body.exporting-png #card-canvas .text-el.editing,
-body.exporting-png #card-canvas .tape-el.selected {
+body.exporting-png #card-canvas .text-el.editing {
   border-color: transparent !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -65,26 +63,13 @@ body.exporting-png #selection-layer {
   display: none !important;
 }
 
-body.exporting-png #card-canvas .photo-el.selected,
-body.exporting-png #card-canvas .kitpiece-el.selected,
-body.exporting-png #card-canvas .badge-el.selected,
-body.exporting-png #card-canvas .lettering-el.selected,
-body.exporting-png #card-canvas .shape-el.selected {
-  outline: none !important;
-}
-
 /* In stampa: nascondi maniglie e selezione */
 body.printing .frame-placeholder,
 body.printing .photo-change-btn { display: none !important; }
-body.printing .photo-el.selected,
-body.printing .kitpiece-el.selected,
-body.printing .badge-el.selected,
-body.printing .lettering-el.selected { outline: none; }
 body.printing .photo-el img { box-shadow: none; }
 
 /* In stampa: nascondi maniglie e selezione */
 body.printing #selection-layer { display: none !important; }
-body.printing .shape-el.selected { outline: none; }
 
 /* =======================================================
    Print stylesheet — solo #card-canvas a tutta pagina
@@ -225,9 +210,7 @@ body.printing .shape-el.selected { outline: none; }
     background: transparent !important;
   }
 
-  .text-el.selected,
-  .text-el.editing,
-  .tape-el.selected {
+  .text-el.editing {
     border-color: transparent !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -247,13 +230,5 @@ body.printing .shape-el.selected { outline: none; }
   .frame-placeholder,
   .photo-change-btn {
     display: none !important;
-  }
-
-  .photo-el.selected,
-  .kitpiece-el.selected,
-  .badge-el.selected,
-  .lettering-el.selected,
-  .shape-el.selected {
-    outline: none !important;
   }
 }

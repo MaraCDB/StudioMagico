@@ -245,6 +245,16 @@ const LAYER_NODE_SELECTORS = {
 };
 const KINDS_PAINTED_ABOVE_TEXT = new Set(['stickers', 'badges', 'letterings']);
 const TAPE_THICKNESS_PX = 28;
+const UNSAVED_SELECTION_KEYS = new Set([
+  'selectedPhotoId',
+  'selectedKitPieceId',
+  'selectedBadgeId',
+  'selectedLetteringId',
+  'selectedShapeId',
+  'selectedTextId',
+  'selectedStickerId',
+  'tapeInProgress'
+]);
 const TAP_SLOP_PX = 5;
 const TEXT_EL_SIDE_CHROME_PX = 10;
 const TEXT_EL_MIN_WIDTH_PX = 80;
@@ -1010,6 +1020,7 @@ window.editor = {
    * @param {{z: number}} data the element's state entry
    */
   _applyLayerZ(el, data) {
+    if (!Number.isFinite(data.z)) data.z = window.LayerOrder.nextZ(window.APP_STATE);
     el.style.zIndex = String(data.z);
   },
 
@@ -1059,6 +1070,7 @@ window.editor = {
     const topEntry = layerOrder[layerOrder.length - 1];
     if (!topEntry || topEntry.kind !== 'brush') state.brushLayerZ = window.LayerOrder.nextZ(state);
     this._applyBrushZ();
+    this._updateLayerButtons();
   },
 
   _isColoringPage() {
@@ -1144,10 +1156,16 @@ window.editor = {
     if (buttons.length === 0) return;
     const hasSelection = Boolean(window.APP_STATE && this.selectedElement());
     const boxes = hasSelection ? this._layerBoxes() : null;
+    const focusedButton = [...buttons].find((button) => button === document.activeElement);
     buttons.forEach((button) => {
       button.hidden = !hasSelection;
       button.disabled = !hasSelection || !this._layerStep(button.dataset.layerAction, boxes);
     });
+    if (focusedButton && focusedButton.disabled) {
+      const enabledButton = [...buttons].find((button) => !button.disabled);
+      const focusTarget = enabledButton || document.querySelector('[data-zoom-action="fit"]');
+      if (focusTarget) focusTarget.focus();
+    }
   },
 
   _bindLayerButtons() {
@@ -1779,8 +1797,10 @@ window.editor = {
   _restoreSelectionLayer() {
     const selected = this.selectedElement();
     if (!selected) window.SelectionLayer.hide();
-    else if (this._elementData(selected.kind, selected.id)) window.SelectionLayer.show(selected.kind, selected.id);
-    else this.clearSelection();
+    else if (this._elementData(selected.kind, selected.id)) {
+      this._clearSelectionExcept(selected.kind);
+      window.SelectionLayer.show(selected.kind, selected.id);
+    } else this.clearSelection();
   },
 
   _applyCollectionSelection(collectionKey, id) {
@@ -2679,6 +2699,7 @@ window.editor = {
     const content = el.querySelector('.text-content');
     if (content) this._applyTextStyles(content, data);
     window.SelectionLayer.refresh();
+    this._updateLayerButtons();
   },
 
   /**
@@ -2822,7 +2843,6 @@ window.editor = {
       updateEmptyState();
     });
 
-    // click su tutto l'elemento → seleziona
     el.addEventListener('click', (e) => {
       e.stopPropagation();
       this.selectTextElement(data.id);
@@ -2992,8 +3012,6 @@ window.editor = {
     const length = Math.sqrt(dx * dx + dy * dy);
     const angle  = Math.atan2(dy, dx) * 180 / Math.PI;
 
-    const TAPE_H = TAPE_THICKNESS_PX;
-
     // wrapper ruotato con origine sul punto A
     const wrapper = document.createElement('div');
     wrapper.className = 'tape-el';
@@ -3008,17 +3026,17 @@ window.editor = {
     wrapper.style.pointerEvents = 'none';
     this._applyLayerZ(wrapper, tapeObj);
 
-    // svg posizionato in alto a sinistra del wrapper, traslato in alto di TAPE_H/2
+    // svg posizionato in alto a sinistra del wrapper, traslato in alto di TAPE_THICKNESS_PX/2
     // così che la linea A-B passi al centro verticale della striscia
     const svgNS = 'http://www.w3.org/2000/svg';
     const patternId = `tape-pat-${tapeObj.id}`;
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('width',  String(length));
-    svg.setAttribute('height', String(TAPE_H));
-    svg.setAttribute('viewBox', `0 0 ${length} ${TAPE_H}`);
+    svg.setAttribute('height', String(TAPE_THICKNESS_PX));
+    svg.setAttribute('viewBox', `0 0 ${length} ${TAPE_THICKNESS_PX}`);
     svg.style.position = 'absolute';
     svg.style.left = '0';
-    svg.style.top  = (-TAPE_H / 2) + 'px';
+    svg.style.top  = (-TAPE_THICKNESS_PX / 2) + 'px';
     svg.style.overflow = 'visible';
     svg.style.pointerEvents = 'none';
 
@@ -3026,7 +3044,7 @@ window.editor = {
       <defs>${this._buildTapePatternDef(patternId, tapeObj.tipo)}</defs>
       <rect class="tape-strip"
             x="0" y="0"
-            width="${length}" height="${TAPE_H}"
+            width="${length}" height="${TAPE_THICKNESS_PX}"
             fill="url(#${patternId})" />
     `;
 
@@ -3694,8 +3712,7 @@ window.editor = {
     state.selectedLetteringId = null;
     state.selectedStickerId = null;
     state.tapeInProgress = null;
-    delete state.layerOrderVersion;
-    window.LayerOrder.normalize(state);
+    window.LayerOrder.resetBrushLayer(state);
     // i nuovi array sono "puliti": ri-patcha il push
     this._patchLayerArrays();
     this.renderAll();
@@ -5096,7 +5113,7 @@ window.editor = {
     const snap = {};
     Object.keys(state).forEach(k => {
       if (k === 'undoStack' || k === 'redoStack') return;
-      if (k.charAt(0) === '_') return;
+      if (k.charAt(0) === '_' || UNSAVED_SELECTION_KEYS.has(k)) return;
       try {
         snap[k] = JSON.parse(JSON.stringify(state[k]));
       } catch {}

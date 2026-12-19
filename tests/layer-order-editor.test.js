@@ -1,5 +1,6 @@
 const { loadApp } = require('./helpers/load-app');
 const { readCss } = require('./helpers/read-css');
+const { firePointer } = require('./helpers/pointer');
 
 const css = readCss('canvas');
 const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
@@ -260,5 +261,154 @@ describe('editor layer order', () => {
     window.editor._useUserTemplate(template);
     expect(window.APP_STATE.layerOrderVersion).toBe(1);
     expect(window.LayerOrder.currentOrder(window.APP_STATE).map(entry => entry.kind)).toEqual(savedOrder);
+  });
+});
+
+function openUserTemplateEditor(snapshot) {
+  return openEditor((state, appWindow) => {
+    state.template = {
+      ...appWindow.TEMPLATES.biglietto[0],
+      isUserTemplate: true,
+      id: 'utpl_layers',
+      snapshot: {
+        stickers: [],
+        textElements: [],
+        tapes: [],
+        coloredZones: {},
+        photos: [],
+        shapes: [],
+        kitPieces: [],
+        badges: [],
+        letterings: [],
+        filledZoneFields: [],
+        ...snapshot
+      }
+    };
+  });
+}
+
+function openBrushEditor() {
+  const app = openEditor();
+  const { window, document } = app;
+  const sheetRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
+  const brushCanvas = document.getElementById('brush-canvas');
+  brushCanvas.getBoundingClientRect = () => sheetRect;
+  document.getElementById('card-canvas').getBoundingClientRect = () => sheetRect;
+  const context = ['clearRect', 'beginPath', 'moveTo', 'lineTo', 'stroke', 'arc', 'fill']
+    .reduce((stub, method) => ({ ...stub, [method]: () => {} }), { canvas: brushCanvas });
+  brushCanvas.getContext = () => context;
+  window.tools.color._setActive(true, 'brush');
+  return { ...app, brushCanvas };
+}
+
+describe('editor layer order after the final review', () => {
+  test('Cancella tutto keeps a user template\'s saved order and puts the brush back in its starting place', () => {
+    const { window, document } = openUserTemplateEditor({
+      stickers: [{ id: 'sk_tpl', emoji: 'A', x: 30, y: 30, z: 1 }],
+      photos: [{ id: 'ph_tpl', src: 'data:image/png;base64,AAAA', aspect: 1, widthPct: 30, xPct: 30, yPct: 30, rotation: 0, z: 2 }],
+      badges: [{ id: 'bd_tpl', value: 3, xPct: 80, yPct: 20, widthPct: 16, rotation: 0, z: 3 }],
+      layerOrderVersion: 1,
+      brushLayerZ: 4
+    });
+    const state = window.APP_STATE;
+    window.editor.addShape('cerchio');
+    state.brushStrokes.push({ color: '#000', size: 4, points: [{ x: 0.1, y: 0.1 }] });
+    expect(window.LayerOrder.currentOrder(state).at(-1)).toEqual({ kind: 'brush', id: 'brush' });
+
+    window.editor._doClearAll();
+
+    expect(state.layerOrderVersion).toBe(1);
+    expect(window.LayerOrder.currentOrder(state).map(entry => entry.id)).toEqual(['sk_tpl', 'ph_tpl', 'brush', 'bd_tpl']);
+    expect(inlineZ(document, '.sticker-el[data-id="sk_tpl"]')).toBeLessThan(inlineZ(document, '.photo-el[data-id="ph_tpl"]'));
+    expect(Number(document.getElementById('brush-canvas').style.zIndex)).toBe(state.brushLayerZ);
+  });
+
+  test('Cancella tutto on a plain card leaves the brush alone at layer 1', () => {
+    const { window } = openEditor();
+    const state = window.APP_STATE;
+    window.editor.addSticker('A');
+    state.brushStrokes.push({ color: '#000', size: 4, points: [{ x: 0.1, y: 0.1 }] });
+    window.editor._doClearAll();
+    expect(window.LayerOrder.currentOrder(state)).toEqual([{ kind: 'brush', id: 'brush' }]);
+    expect(state.brushLayerZ).toBe(1);
+  });
+
+  test('an element rendered without a layer number lands on top instead of painting "undefined"', () => {
+    const { window, document } = openEditor();
+    window.editor.addSticker('A');
+    const unnumbered = { id: 'sk_plain', emoji: 'B', x: 10, y: 10 };
+    window.APP_STATE.stickers.push(unnumbered);
+    const expectedZ = window.LayerOrder.nextZ(window.APP_STATE);
+    window.editor.renderStickers();
+    expect(unnumbered.z).toBe(expectedZ);
+    expect(document.querySelector('#card-canvas .sticker-el[data-id="sk_plain"]').style.zIndex).toBe(String(expectedZ));
+  });
+
+  test('a stroke with no points puts the brush sheet back at its saved layer number', () => {
+    const { window, brushCanvas } = openBrushEditor();
+    firePointer(brushCanvas, 'pointerdown', { clientX: 70, clientY: 47 });
+    expect(Number(brushCanvas.style.zIndex)).toBe(window.LayerOrder.nextZ(window.APP_STATE));
+    window.tools.color._currentStroke.points.length = 0;
+    firePointer(brushCanvas, 'pointerup', { clientX: 70, clientY: 47 });
+    expect(window.APP_STATE.brushStrokes).toEqual([]);
+    expect(brushCanvas.style.zIndex).toBe(String(window.APP_STATE.brushLayerZ));
+  });
+
+  test('a cancelled stroke puts the brush sheet back at its saved layer number', () => {
+    const { window, brushCanvas } = openBrushEditor();
+    firePointer(brushCanvas, 'pointerdown', { clientX: 70, clientY: 47 });
+    expect(brushCanvas.style.zIndex).not.toBe(String(window.APP_STATE.brushLayerZ));
+    window.PointerDrag.cancelActive();
+    expect(brushCanvas.style.zIndex).toBe(String(window.APP_STATE.brushLayerZ));
+  });
+
+  test('on a colouring page the brush sheet carries no inline layer number', () => {
+    const { window, document } = openEditor();
+    const brushCanvas = document.getElementById('brush-canvas');
+    brushCanvas.style.zIndex = '7';
+    document.getElementById('card-canvas').classList.add('coloring-page');
+    window.editor._applyBrushZ();
+    expect(brushCanvas.style.zIndex).toBe('');
+  });
+
+  test('a tape added after a tape removal still gets a layer number and an undo step', () => {
+    const { window } = openEditor();
+    const state = window.APP_STATE;
+    state.tapes.push({ id: 'tape_1', tipo: 0, x1: 5, y1: 5, x2: 30, y2: 5 });
+    window.editor.removeTape('tape_1');
+    const undoSteps = state.undoStack.length;
+    const expectedZ = window.LayerOrder.nextZ(state);
+    state.tapes.push({ id: 'tape_2', tipo: 0, x1: 5, y1: 10, x2: 30, y2: 10 });
+    expect(state.tapes[0].z).toBe(expectedZ);
+    expect(state.undoStack).toHaveLength(undoSteps + 1);
+  });
+
+  test('a stroke drawn after "clear strokes" still raises the brush and takes an undo step', () => {
+    const { window } = openEditor();
+    const state = window.APP_STATE;
+    window.editor.addSticker('A');
+    state.brushStrokes.push({ color: '#000', size: 4, points: [{ x: 0.1, y: 0.1 }] });
+    window.tools.color.panelEl.querySelector('.clear-strokes-btn').click();
+    window.editor.addSticker('B');
+    const undoSteps = state.undoStack.length;
+    const expectedZ = window.LayerOrder.nextZ(state);
+    state.brushStrokes.push({ color: '#000', size: 4, points: [{ x: 0.2, y: 0.2 }] });
+    expect(state.brushLayerZ).toBe(expectedZ);
+    expect(state.undoStack).toHaveLength(undoSteps + 1);
+  });
+
+  test('drafts never store a selection or a tape in progress', () => {
+    const { window } = openEditor();
+    window.editor.addPhoto('data:image/png;base64,AAAA', 1);
+    window.APP_STATE.selectedStickerId = 'sk_any';
+    window.APP_STATE.tapeInProgress = { x1: 1, y1: 1 };
+    expect(window.APP_STATE.selectedPhotoId).not.toBeNull();
+    expect(window.editor.saveAsDraft('Bozza')).toBe(true);
+    const savedState = window.getDrafts()[0].state;
+    expect(savedState.photos).toHaveLength(1);
+    ['selectedPhotoId', 'selectedKitPieceId', 'selectedBadgeId', 'selectedLetteringId', 'selectedShapeId',
+      'selectedTextId', 'selectedStickerId', 'tapeInProgress'].forEach(key => {
+      expect(savedState).not.toHaveProperty(key);
+    });
   });
 });

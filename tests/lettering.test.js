@@ -169,11 +169,11 @@ describe('lettering stickers', () => {
     expect(canvas.querySelector('.lettering-el.selected')).toBeNull();
   });
 
-  test('print and export drop the outline of a selected lettering', () => {
+  test('print and export show no selection mark on a lettering: only the hidden selection layer draws it', () => {
     const printCss = readCss('print');
-    expect(printCss).toMatch(/body\.exporting-png #card-canvas \.lettering-el\.selected/);
-    expect(printCss).toMatch(/body\.printing \.lettering-el\.selected/);
-    expect(printCss).toMatch(/\n\s+\.lettering-el\.selected,/);
+    expect(readCss('canvas')).not.toMatch(/\.lettering-el\.selected/);
+    expect(printCss).toMatch(/body\.exporting-png #selection-layer\s*\{\s*display:\s*none\s*!important/);
+    expect(printCss).toMatch(/body\.printing #selection-layer\s*\{\s*display:\s*none\s*!important/);
   });
 
   test('dragging the body moves the lettering and takes one undo snapshot', () => {

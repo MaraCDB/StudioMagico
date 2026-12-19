@@ -136,6 +136,19 @@ describe('one selection at a time', () => {
     expect(window.APP_STATE.selectedStickerId).toBeNull();
   });
 
+  test('an undo that brings back a selected photo closes the tape popup', () => {
+    window.HTMLCanvasElement.prototype.getContext = () => null;
+    const photoId = window.APP_STATE.photos[0].id;
+    window.editor.selectElement('photos', photoId);
+    window.editor.saveSnapshot();
+    window.tools.tape._selectTape('tp_1', 10, 10);
+    window.editor.undo();
+    expect(window.editor.selectedElement()).toEqual({ kind: 'photos', id: photoId });
+    expect(window.tools.tape.selectedTapeId).toBeNull();
+    expect(document.getElementById('tape-popup')).toBeNull();
+    expect(window.SelectionLayer.current()).toEqual({ kind: 'photos', id: photoId });
+  });
+
   test('selecting a tape clears a selected photo, and a photo closes the tape popup', () => {
     window.editor.selectElement('photos', window.APP_STATE.photos[0].id);
     window.tools.tape._selectTape('tp_1', 10, 10);

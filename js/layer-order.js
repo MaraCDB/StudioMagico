@@ -91,11 +91,17 @@
     });
     ranked.sort(
       (first, second) =>
-        (first.z === second.z ? 0 : first.z < second.z ? -1 : 1) ||
+        compareLayerNumbers(first.z, second.z) ||
         KIND_RANK.indexOf(first.kind) - KIND_RANK.indexOf(second.kind) ||
         first.index - second.index
     );
     return ranked.map((wrapped) => wrapped.entry);
+  }
+
+  function compareLayerNumbers(firstZ, secondZ) {
+    if (firstZ === secondZ) return 0;
+    if (firstZ < secondZ) return -1;
+    return 1;
   }
 
   /**
@@ -123,6 +129,26 @@
    */
   function normalize(state) {
     applyOrder(state, state.layerOrderVersion === ORDER_VERSION ? currentOrder(state) : legacyOrder(state));
+  }
+
+  /**
+   * Puts the brush layer back in its place of today's order, above every kit piece, shape and photo,
+   * keeping the saved order of the elements; a legacy state is migrated as a whole.
+   * @param {object} state document state, mutated
+   */
+  function resetBrushLayer(state) {
+    if (state.layerOrderVersion !== ORDER_VERSION) {
+      applyOrder(state, legacyOrder(state));
+      return;
+    }
+    const brushRank = KIND_RANK.indexOf(BRUSH_KIND);
+    const elements = currentOrder(state).filter((entry) => entry.kind !== BRUSH_KIND);
+    const brushSlot = elements.reduce(
+      (slot, entry, index) => (KIND_RANK.indexOf(entry.kind) < brushRank ? index + 1 : slot),
+      0
+    );
+    elements.splice(brushSlot, 0, { kind: BRUSH_KIND, id: BRUSH_ENTRY_ID });
+    applyOrder(state, elements);
   }
 
   /**
@@ -213,6 +239,7 @@
     currentOrder,
     applyOrder,
     normalize,
+    resetBrushLayer,
     nextZ,
     boxesOverlap,
     step,

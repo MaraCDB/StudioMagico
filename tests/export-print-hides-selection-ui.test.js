@@ -5,10 +5,10 @@ const css = readCss('print');
 const selectionUiClasses = ['photo-change-btn'];
 const retiredHandleClasses = ['photo-handle', 'photo-rotate-handle', 'photo-delete-btn', 'remove-btn', 'drag-handle'];
 
-const selectedElementClasses = ['photo-el', 'shape-el'];
+const selectedElementClasses = ['photo-el', 'kitpiece-el', 'badge-el', 'lettering-el', 'shape-el', 'text-el'];
+const sheetCss = ['base', 'canvas', 'editor', 'mobile', 'frame'].map(readCss).join('\n');
 
 const hidden = /display:\s*none\s*!important/;
-const noOutline = /outline:\s*none\s*!important/;
 
 function parseRules(source) {
   const rules = [];
@@ -34,19 +34,11 @@ describe('PNG export hides photo and shape selection UI', () => {
   test.each(selectionUiClasses)('hides .%s', className => {
     expect(hasRule(allRules, `body.exporting-png #card-canvas .${className}`, hidden)).toBe(true);
   });
-
-  test.each(selectedElementClasses)('removes the selection outline of .%s', className => {
-    expect(hasRule(allRules, `body.exporting-png #card-canvas .${className}.selected`, noOutline)).toBe(true);
-  });
 });
 
 describe('print hides photo and shape selection UI', () => {
   test.each(selectionUiClasses)('@media print hides .%s', className => {
     expect(hasRule(printRules, `.${className}`, hidden)).toBe(true);
-  });
-
-  test.each(selectedElementClasses)('@media print removes the selection outline of .%s', className => {
-    expect(hasRule(printRules, `.${className}.selected`, noOutline)).toBe(true);
   });
 
   test.each(selectionUiClasses)('body.printing hides .%s', className => {
@@ -55,6 +47,10 @@ describe('print hides photo and shape selection UI', () => {
 });
 
 describe('the selection layer never shows in print or export', () => {
+  test.each(selectedElementClasses)('no sheet stylesheet marks a selected .%s itself, the selection layer does', className => {
+    expect(sheetCss).not.toMatch(new RegExp(`\\.${className}\\.selected\\b`));
+  });
+
   test.each(retiredHandleClasses)('no rule names the retired in-element control .%s', className => {
     expect(css).not.toMatch(new RegExp(`\\.${className}\\b`));
   });

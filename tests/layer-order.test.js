@@ -91,6 +91,36 @@ describe('LayerOrder.normalize', () => {
   });
 });
 
+describe('LayerOrder.resetBrushLayer', () => {
+  test('keeps a saved order and puts the brush just above the last kit piece, shape or photo', () => {
+    const state = {
+      layerOrderVersion: 1,
+      brushLayerZ: 9,
+      photos: [{ id: 'photo', z: 3 }],
+      stickers: [{ id: 'sticker', z: 2 }],
+      kitPieces: [{ id: 'kit', z: 1 }],
+      badges: [{ id: 'badge', z: 7 }],
+    };
+    LayerOrder.resetBrushLayer(state);
+    expect(state.layerOrderVersion).toBe(1);
+    expect(idsOf(LayerOrder.currentOrder(state))).toEqual(['kit', 'sticker', 'photo', 'brush', 'badge']);
+    expect(state.brushLayerZ).toBe(4);
+  });
+
+  test('puts the brush at the bottom when no kit piece, shape or photo is left', () => {
+    const state = { layerOrderVersion: 1, brushLayerZ: 5, stickers: [{ id: 'sticker', z: 2 }] };
+    LayerOrder.resetBrushLayer(state);
+    expect(idsOf(LayerOrder.currentOrder(state))).toEqual(['brush', 'sticker']);
+  });
+
+  test('migrates a legacy state to today\'s order', () => {
+    const state = buildMixedState();
+    LayerOrder.resetBrushLayer(state);
+    expect(state.layerOrderVersion).toBe(1);
+    expect(idsOf(LayerOrder.currentOrder(state))).toEqual(expectedLegacyIds);
+  });
+});
+
 describe('LayerOrder.currentOrder', () => {
   test('breaks ties by kind rank then array index', () => {
     const state = {
