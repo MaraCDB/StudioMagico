@@ -16,12 +16,10 @@ function buildToolButtonContent(iconName, label) {
 }
 
 /**
- * Chiude tutti i pannelli/tool tranne quello indicato.
- * Garantisce la mutua esclusione: quando si apre un menu,
- * gli altri si chiudono automaticamente.
+ * Closes every tool panel except the given one, so opening a tool closes the others on every layout.
  *
- * @param {string} except — nome del tool da non toccare
- *                          ('sticker' | 'text' | 'tape' | 'color')
+ * @param {string} except name of the tool to leave untouched
+ *                        ('sticker' | 'text' | 'tape' | 'color' | 'background' | 'shape' | 'photo')
  */
 window.tools.closeAllExcept = function (except) {
   const t = window.tools;
@@ -47,8 +45,9 @@ window.tools.closeAllExcept = function (except) {
       typeof t.background._setOpen === 'function') {
     t.background._setOpen(false);
   }
-  if (except !== 'shape' && window.LayoutMode.isMobile() &&
-      t.shape && t.shape.panelEl && !t.shape.panelEl.hidden) {
+  if (except !== 'shape' && t.shape && t.shape.panelEl &&
+      !t.shape.panelEl.hidden &&
+      typeof t.shape._setOpen === 'function') {
     t.shape._setOpen(false);
   }
   if (except !== 'photo' && t.photo && t.photo.panelEl &&

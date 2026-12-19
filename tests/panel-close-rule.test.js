@@ -1,7 +1,7 @@
 const { loadApp } = require('./helpers/load-app');
 
-function openEditor() {
-  const app = loadApp({ width: 390, height: 844 });
+function openEditor(size) {
+  const app = loadApp(size);
   const { window } = app;
   window.scrollTo = () => {};
   window.APP_STATE.tipo = 'biglietto';
@@ -18,11 +18,14 @@ function panelOf(document, tool) {
   return document.getElementById(`panel-${tool}`);
 }
 
-describe('panel close rule on mobile', () => {
+describe.each([
+  ['phone', { width: 390, height: 844 }],
+  ['desktop', { width: 1280, height: 800 }],
+])('panel close rule (%s)', (_name, size) => {
   let app;
 
   beforeEach(() => {
-    app = openEditor();
+    app = openEditor(size);
   });
 
   const staysOpen = [
@@ -45,6 +48,7 @@ describe('panel close rule on mobile', () => {
     ['sticker', 'sticker'],
     ['background', 'background'],
     ['shape', 'shape'],
+    ['photo', 'photo'],
   ];
 
   test.each(closes)('%s panel closes on a tap on the sheet', (name, tool) => {
@@ -76,8 +80,8 @@ describe('panel close rule on mobile', () => {
     expect(document.querySelectorAll('#card-canvas .sticker-el')).toHaveLength(1);
   });
 
-  test.each(['sticker', 'text', 'tape', 'color', 'background'])(
-    'opening %s closes the open shape panel',
+  test.each(['sticker', 'text', 'tape', 'color', 'background', 'photo'])(
+    'opening %s closes the shape panel',
     (tool) => {
       const { document } = app;
       toolButton(document, 'shape').click();
@@ -88,7 +92,7 @@ describe('panel close rule on mobile', () => {
     }
   );
 
-  test.each(['sticker', 'text', 'tape', 'color', 'background', 'shape'])(
+  test.each(['sticker', 'text', 'tape', 'color', 'background', 'shape', 'photo'])(
     '%s panel closes with the close button',
     (tool) => {
       const { document } = app;
@@ -100,7 +104,7 @@ describe('panel close rule on mobile', () => {
     }
   );
 
-  test.each(['sticker', 'text', 'tape', 'color', 'background', 'shape'])(
+  test.each(['sticker', 'text', 'tape', 'color', 'background', 'shape', 'photo'])(
     '%s panel closes with a second tap on its tool button',
     (tool) => {
       const { document } = app;
