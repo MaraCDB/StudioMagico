@@ -50,7 +50,7 @@ A pure pixel function turns the image white into transparency while keeping exac
 
 The function is idempotent: applied to an already converted image it returns the same pixels. It works on a `Uint8ClampedArray` in RGBA order, so jest can test it without a real canvas.
 
-A browser wrapper draws the image on an offscreen canvas, applies the function and returns a new `data:image/png;base64,` URL (allowed by `SafeValues.buildSafeSvg`). The conversion runs in one place, `_installTemplateBackground`, for every colouring template without the flag `template.transparentLines: true`: gallery drawings, user uploads, old drafts and saved user templates all go through it. The drawing is shown at once as today, then swapped for the transparent one when the conversion is done (the default background is white, so the swap is not visible).
+A browser wrapper draws the image on an offscreen canvas, applies the function and returns a new `data:image/png;base64,` URL (allowed by `SafeValues.buildSafeSvg`). The conversion runs in one place, `_installTemplateBackground`, for every colouring template: gallery drawings, user uploads, old drafts and saved user templates all go through it. The converted drawing lives only on screen: `ColoringLines` keeps the last conversion in a module memo (`cachedColoringSvg(source)`), and `_installTemplateBackground` shows the memoized markup when there is one. The document state, undo snapshots and drafts keep the original drawing in `template.svg`. The drawing is shown at once as today, then swapped for the transparent one when the conversion is done (the default background is white, so the swap is not visible).
 
 ### Layers for colouring pages
 
@@ -71,13 +71,13 @@ The `multiply` line in `initBrushCanvas` goes away for colouring pages.
 
 ### Old drafts
 
-A colora draft saved before this change still holds the opaque PNG and has no flag, so `_installTemplateBackground` converts it when it opens. If the conversion fails, the drawing stays as today (opaque) and nothing is lost. If the user has already left that document when the conversion ends, the result is dropped.
+Every colora draft, old or new, holds the original opaque PNG, so `_installTemplateBackground` converts it on screen when it opens. If the conversion fails, the drawing stays as today (opaque) and nothing is lost. If the open template is no longer a colouring page with the same drawing when the conversion ends, the result is not shown.
 
 ## Constraints
 
 - Vanilla JS, no build, jest + jsdom, `canvas` npm package not installed: pixel logic must be testable on plain arrays; canvas calls are stubbed in tests.
 - `npm run stamp` after every change to `css/` or `js/`.
-- Draft size: the RGBA PNG is about 1.5x the palette PNG (measured with sharp: elefante 79 KB to 114 KB, bambini 139 KB to 207 KB). Drafts share one localStorage key; the browser PNG encoder may be larger. The implementation measures one real drawing in the browser and reports it.
+- Draft size: drafts are not affected, because the converted drawing is never stored (the browser PNG is ~3.4x the original, elefante 357k chars). The conversion canvas is capped at 1754 px on the long side (A4 at ~150 DPI, as `scripts/optimize-coloring-pages.mjs`), never upscaled, and gives up (keeps the drawing) if the image does not load within 10 s.
 - `js/theme-kits-ready.js` local edits are never committed.
 
 ## Left to the builder

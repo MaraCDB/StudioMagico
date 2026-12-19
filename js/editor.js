@@ -910,7 +910,11 @@ window.editor = {
     canvas.querySelectorAll('svg.template-svg').forEach(el => el.remove());
     canvas.classList.toggle('coloring-page', Boolean(tpl.isColoringPage));
 
-    const safeSvg = window.SafeValues.buildSafeSvg(tpl.svg, document);
+    const convertedSvg = tpl.isColoringPage && window.ColoringLines
+      ? window.ColoringLines.cachedColoringSvg(tpl.svg)
+      : null;
+    const safeSvg = (convertedSvg && window.SafeValues.buildSafeSvg(convertedSvg, document))
+      || window.SafeValues.buildSafeSvg(tpl.svg, document);
     if (safeSvg) {
       canvas.style.background = (tpl.kitId || tpl.isColoringPage)
         ? window.SafeValues.sanitizeBackground(tpl.background, '')
@@ -937,14 +941,12 @@ window.editor = {
       canvas.style.background = window.SafeValues.sanitizeBackground(tpl.background, '');
     }
 
-    if (tpl.isColoringPage && !tpl.transparentLines && window.ColoringLines) {
+    if (tpl.isColoringPage && !convertedSvg && window.ColoringLines) {
       const sourceSvg = tpl.svg;
-      window.ColoringLines.convertColoringSvg(sourceSvg).then((convertedSvg) => {
+      window.ColoringLines.convertColoringSvg(sourceSvg).then((resultSvg) => {
         const current = window.APP_STATE && window.APP_STATE.template;
-        if (!convertedSvg || !current || !current.isColoringPage || current.svg !== sourceSvg) return;
-        if (!window.SafeValues.buildSafeSvg(convertedSvg, document)) return;
-        current.svg = convertedSvg;
-        current.transparentLines = true;
+        if (!resultSvg || !current || !current.isColoringPage || current.svg !== sourceSvg) return;
+        if (!window.SafeValues.buildSafeSvg(resultSvg, document)) return;
         this._installTemplateBackground();
       });
     }

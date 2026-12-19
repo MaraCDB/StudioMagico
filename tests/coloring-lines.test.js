@@ -1,8 +1,4 @@
-const {
-  whiteToAlpha,
-  extractImageHref,
-  convertColoringSvg,
-} = require('../js/coloring-lines.js');
+const { whiteToAlpha, extractImageHref } = require('../js/coloring-lines.js');
 
 function convertPixels(values) {
   const pixels = new Uint8ClampedArray(values);
@@ -83,17 +79,49 @@ describe('convertColoringSvg', () => {
   const markup =
     '<svg class="template-svg"><image href="data:image/png;base64,AAAA" x="0" y="0"/></svg>';
 
-  function stubImage() {
+  let convertColoringSvg;
+  let cachedColoringSvg;
+
+  function stubImage(naturalWidth = 2, naturalHeight = 1) {
+    const createdImages = [];
     globalThis.Image = class {
+      constructor() {
+        createdImages.push(this);
+      }
+
       set src(value) {
-        this.naturalWidth = 2;
-        this.naturalHeight = 1;
+        this.naturalWidth = naturalWidth;
+        this.naturalHeight = naturalHeight;
         Promise.resolve().then(() => this.onload());
       }
     };
+    return createdImages;
   }
 
+  function stubCanvas() {
+    const drawImage = jest.fn();
+    globalThis.HTMLCanvasElement.prototype.getContext = function () {
+      const canvas = this;
+      return {
+        drawImage,
+        getImageData: () => ({ data: new Uint8ClampedArray(canvas.width * canvas.height * 4) }),
+        putImageData() {},
+      };
+    };
+    globalThis.HTMLCanvasElement.prototype.toDataURL = function () {
+      return 'data:image/png;base64,' + this.width + 'x' + this.height;
+    };
+    return drawImage;
+  }
+
+  beforeEach(() => {
+    jest.isolateModules(() => {
+      ({ convertColoringSvg, cachedColoringSvg } = require('../js/coloring-lines.js'));
+    });
+  });
+
   afterEach(() => {
+    jest.useRealTimers();
     globalThis.Image = originalImage;
     globalThis.HTMLCanvasElement.prototype.getContext = originalGetContext;
     globalThis.HTMLCanvasElement.prototype.toDataURL = originalToDataURL;
@@ -137,5 +165,50 @@ describe('convertColoringSvg', () => {
     };
 
     expect(await convertColoringSvg(markup)).toBeNull();
+  });
+
+  test('caps the long side of the converted drawing at 1754 px', async () => {
+    stubImage(4000, 3000);
+    const drawImage = stubCanvas();
+
+    const result = await convertColoringSvg(markup);
+
+    expect(result).toContain('base64,1754x1316');
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 1754, 1316);
+  });
+
+  test('never upscales a small drawing', async () => {
+    stubImage(2, 1);
+    const drawImage = stubCanvas();
+
+    const result = await convertColoringSvg(markup);
+
+    expect(result).toContain('base64,2x1');
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 2, 1);
+  });
+
+  test('resolves null when the image never loads', async () => {
+    jest.useFakeTimers();
+    globalThis.Image = class {
+      set src(value) {}
+    };
+
+    const conversion = convertColoringSvg(markup);
+    jest.advanceTimersByTime(10000);
+
+    expect(await conversion).toBeNull();
+  });
+
+  test('reuses the last conversion of the same drawing', async () => {
+    const createdImages = stubImage();
+    stubCanvas();
+
+    const first = await convertColoringSvg(markup);
+    const second = await convertColoringSvg(markup);
+
+    expect(second).toBe(first);
+    expect(createdImages).toHaveLength(1);
+    expect(cachedColoringSvg(markup)).toBe(first);
+    expect(cachedColoringSvg(markup.replace('AAAA', 'CCCC'))).toBeNull();
   });
 });

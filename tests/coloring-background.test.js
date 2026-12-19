@@ -16,10 +16,16 @@ function createApp(convertResult) {
   window.scrollTo = () => {};
   window.fetch = jest.fn(() => Promise.resolve({ ok: false }));
   window.localStorage.clear();
-  const convertStub = jest.fn(() =>
-    convertResult instanceof Promise ? convertResult : Promise.resolve(convertResult)
+  let lastConversion = null;
+  const convertStub = jest.fn((source) =>
+    Promise.resolve(convertResult).then((result) => {
+      if (result) lastConversion = { source, result };
+      return result;
+    })
   );
   window.ColoringLines.convertColoringSvg = convertStub;
+  window.ColoringLines.cachedColoringSvg = (source) =>
+    lastConversion && lastConversion.source === source ? lastConversion.result : null;
   return { ...app, convertStub };
 }
 
@@ -66,31 +72,39 @@ describe('colouring page background and layers', () => {
     expect(document.getElementById('brush-canvas').style.mixBlendMode).toBe('');
   });
 
-  test('swaps in the converted drawing once', async () => {
+  test('shows the converted drawing on screen once', async () => {
     const { window, document, convertStub } = openColoringPage({ convertResult: CONVERTED_SVG });
     await flushPromises();
-    expect(window.APP_STATE.template.svg).toContain('BBBB');
-    expect(window.APP_STATE.template.transparentLines).toBe(true);
     const templateSvgs = document.querySelectorAll('#card-canvas svg.template-svg');
     expect(templateSvgs).toHaveLength(1);
     expect(templateSvgs[0].querySelector('image').getAttribute('href')).toContain('BBBB');
+    expect(window.APP_STATE.template.svg).toContain('AAAA');
+    expect('transparentLines' in window.APP_STATE.template).toBe(false);
     expect(convertStub).toHaveBeenCalledTimes(1);
   });
 
-  test('skips the conversion when already done', async () => {
-    const { convertStub } = openColoringPage({
-      convertResult: CONVERTED_SVG,
-      templateOverrides: { transparentLines: true },
-    });
+  test('reinstalling uses the cached drawing without converting again', async () => {
+    const { window, document, convertStub } = openColoringPage({ convertResult: CONVERTED_SVG });
     await flushPromises();
-    expect(convertStub).not.toHaveBeenCalled();
+    window.editor._installTemplateBackground();
+    await flushPromises();
+    expect(document.querySelector('#card-canvas svg.template-svg image').getAttribute('href')).toContain('BBBB');
+    expect(convertStub).toHaveBeenCalledTimes(1);
+  });
+
+  test('a saved draft keeps the original drawing', async () => {
+    const { window } = openColoringPage({ convertResult: CONVERTED_SVG });
+    await flushPromises();
+    const savedSvg = window.editor._serializableState().template.svg;
+    expect(savedSvg).toContain('AAAA');
+    expect(savedSvg).not.toContain('BBBB');
   });
 
   test('keeps the drawing when the conversion fails', async () => {
     const { window, document } = openColoringPage({ convertResult: null });
     await flushPromises();
     expect(window.APP_STATE.template.svg).toContain('AAAA');
-    expect(window.APP_STATE.template.transparentLines).toBeUndefined();
+    expect('transparentLines' in window.APP_STATE.template).toBe(false);
     expect(document.querySelector('#card-canvas svg.template-svg image').getAttribute('href')).toContain('AAAA');
   });
 
@@ -98,7 +112,7 @@ describe('colouring page background and layers', () => {
     const { window, document } = openColoringPage({ convertResult: '<div>not a drawing</div>' });
     await flushPromises();
     expect(window.APP_STATE.template.svg).toContain('AAAA');
-    expect(window.APP_STATE.template.transparentLines).toBeUndefined();
+    expect('transparentLines' in window.APP_STATE.template).toBe(false);
     expect(document.querySelector('#card-canvas svg.template-svg image').getAttribute('href')).toContain('AAAA');
   });
 
@@ -107,12 +121,14 @@ describe('colouring page background and layers', () => {
     const pendingConversion = new Promise((resolve) => {
       resolveConversion = resolve;
     });
-    const { window } = openColoringPage({ convertResult: pendingConversion });
+    const { window, document } = openColoringPage({ convertResult: pendingConversion });
     window.APP_STATE.template = Object.assign({}, window.APP_STATE.template, { background: 'rgb(170, 230, 200)' });
     resolveConversion(CONVERTED_SVG);
     await flushPromises();
-    expect(window.APP_STATE.template.svg).toContain('BBBB');
-    expect(window.APP_STATE.template.transparentLines).toBe(true);
+    const canvas = document.getElementById('card-canvas');
+    expect(canvas.querySelector('svg.template-svg image').getAttribute('href')).toContain('BBBB');
+    expect(canvas.style.background).toContain('rgb(170, 230, 200)');
+    expect(window.APP_STATE.template.svg).toContain('AAAA');
     expect(window.APP_STATE.template.background).toBe('rgb(170, 230, 200)');
   });
 
