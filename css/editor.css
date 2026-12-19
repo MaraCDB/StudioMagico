@@ -1081,7 +1081,7 @@ body[class*="mode-editor-"] .editor-bar {
     position: fixed;
     top: 88px;
     right: 16px;
-    bottom: 128px;
+    bottom: calc(32px + var(--toolbar-height, 96px));
     left: auto;
     box-sizing: border-box;
     width: 360px;
@@ -1136,7 +1136,7 @@ body[class*="mode-editor-"] .editor-bar {
   #panel-sticker {
     top: calc(var(--frame-wall-top) + var(--frame-border) + var(--frame-menu-top));
     right: calc(var(--frame-wall-side) + var(--frame-border) + 16px);
-    bottom: calc(var(--frame-footer-height) + var(--frame-border) + 128px);
+    bottom: calc(var(--frame-footer-height) + var(--frame-border) + 32px + var(--toolbar-height, 96px));
   }
 }
 

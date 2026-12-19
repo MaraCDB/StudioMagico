@@ -66,7 +66,7 @@ describe('desktop workspace', () => {
     expect(ruleBody(framed, '.more-menu-items')).toMatch(/right:\s*calc\(var\(--frame-wall-side\)\s*\+\s*var\(--frame-border\)\s*\+\s*36px\)/);
     expect(ruleBody(framed, '#panel-sticker')).toMatch(/top:\s*calc\(var\(--frame-wall-top\)\s*\+\s*var\(--frame-border\)\s*\+\s*var\(--frame-menu-top\)\)/);
     expect(ruleBody(framed, '#panel-sticker')).toMatch(/right:\s*calc\(var\(--frame-wall-side\)\s*\+\s*var\(--frame-border\)\s*\+\s*16px\)/);
-    expect(ruleBody(framed, '#panel-sticker')).toMatch(/bottom:\s*calc\(var\(--frame-footer-height\)\s*\+\s*var\(--frame-border\)\s*\+\s*128px\)/);
+    expect(ruleBody(framed, '#panel-sticker')).toMatch(/bottom:\s*calc\(var\(--frame-footer-height\)\s*\+\s*var\(--frame-border\)\s*\+\s*32px\s*\+\s*var\(--toolbar-height,\s*96px\)\)/);
   });
 
   test('compact frame tightens the editor top padding and top bar', () => {

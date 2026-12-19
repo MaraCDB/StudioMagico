@@ -255,6 +255,18 @@ describe('mobile shell', () => {
       expect(wrapper.style.getPropertyValue('--sheet-inset-right')).toBe('');
     });
 
+    test('desktop publishes the real tray height as --toolbar-height and clears it on phones', () => {
+      const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
+      const toolbar = document.getElementById('toolbar');
+      Object.defineProperty(toolbar, 'offsetHeight', { configurable: true, value: 146 });
+      window.MobileShell.syncSheetInset();
+      expect(document.documentElement.style.getPropertyValue('--toolbar-height')).toBe('146px');
+      const phone = openEditor('biglietto', { width: 390, height: 844 });
+      Object.defineProperty(phone.document.getElementById('toolbar'), 'offsetHeight', { configurable: true, value: 146 });
+      phone.window.MobileShell.syncSheetInset();
+      expect(phone.document.documentElement.style.getPropertyValue('--toolbar-height')).toBe('');
+    });
+
     test('desktop ignores the tape popup', () => {
       const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
       const rightSpy = jest.spyOn(window.SheetStage, 'setRightInset');

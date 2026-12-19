@@ -117,7 +117,7 @@ describe('editor tool tray stylesheets', () => {
   });
 
   test('the editor rules use only --ui and --frame custom properties and no gradient', () => {
-    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-)/);
+    expect(editorCss).not.toMatch(/var\(--(?!ui-|frame-|toolbar-height\b)/);
     expect(editorCss).not.toMatch(/gradient\(/);
   });
 

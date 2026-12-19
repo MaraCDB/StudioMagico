@@ -180,6 +180,18 @@
   }
 
   /**
+   * Publishes the real height of the desktop tool tray as --toolbar-height on the root element, so the side panel column stops above it
+   * even when the tray wraps to several rows. Removed outside desktop and while the tray is not laid out.
+   */
+  function syncToolbarHeight() {
+    const rootStyle = root.document.documentElement.style;
+    const toolbar = root.document.getElementById('toolbar');
+    const height = toolbar && root.LayoutMode.getMode() === 'desktop' ? toolbar.offsetHeight : 0;
+    if (height > 0) rootStyle.setProperty('--toolbar-height', `${height}px`);
+    else rootStyle.removeProperty('--toolbar-height');
+  }
+
+  /**
    * Measures the open tool sheets and tells the stage how much of its edge they cover.
    * Portrait mobile: the tallest sheet covers the bottom edge. Landscape: the widest side column covers the right edge.
    * Desktop: the widest panel column covers the right edge, plus a 16px gap; the tape popup is not a column and is ignored.
@@ -188,6 +200,7 @@
    */
   function syncSheetInset() {
     if (!root.SheetStage) return;
+    syncToolbarHeight();
     const mode = root.LayoutMode.getMode();
     const isPortrait = mode === 'mobile';
     const isDesktop = mode === 'desktop';
@@ -331,6 +344,10 @@
     fullscreenController = wireFullscreen();
     wireFullscreenExitButton();
     relocateActionButtons();
+    const toolbar = root.document.getElementById('toolbar');
+    if (toolbar && typeof root.ResizeObserver === 'function') {
+      new root.ResizeObserver(syncSheetInset).observe(toolbar);
+    }
     root.LayoutMode.onChange((mode) => {
       relocateActionButtons();
       closeMoreMenu();
