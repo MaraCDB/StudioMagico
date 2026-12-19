@@ -125,14 +125,14 @@ describe('editor framed photos', () => {
     expect(element.classList.contains('is-framed')).toBe(false);
   });
 
-  test('an empty frame has the photo handles and the delete button removes it', () => {
+  test('an empty frame shows the corner handles in the selection layer and the delete button removes it', () => {
     const { window, document, editor } = startCardEditor();
     const id = editor.addEmptyFrame();
-    const element = document.querySelector(`.photo-el[data-id="${id}"]`);
+    const layer = document.getElementById('selection-layer');
 
-    expect(element.querySelectorAll('.photo-handle')).toHaveLength(4);
-    expect(element.querySelector('.photo-rotate-handle')).not.toBeNull();
-    const deleteButton = element.querySelector('.photo-delete-btn');
+    expect(layer.querySelectorAll('.layer-handle')).toHaveLength(4);
+    expect(layer.querySelector('.layer-rotate-handle')).not.toBeNull();
+    const deleteButton = layer.querySelector('.layer-delete-btn');
     expect(deleteButton).not.toBeNull();
 
     deleteButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -266,7 +266,7 @@ describe('editor fill and change a frame', () => {
     await app.chooseFile();
     window.tools.photo._compressImage = () => Promise.resolve({ src: 'data:image/png;base64,CCCC', aspect: 1 });
 
-    document.querySelector(`.photo-el[data-id="${id}"] .photo-change-btn`).dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    document.querySelector('#selection-layer .photo-change-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     await app.chooseFile();
 
     const entry = window.APP_STATE.photos.find(photo => photo.id === id);
@@ -274,14 +274,22 @@ describe('editor fill and change a frame', () => {
     expect(document.querySelectorAll(`.photo-el[data-id="${id}"]`)).toHaveLength(1);
   });
 
-  test('change button exists only on filled framed photos', () => {
-    const { window, document, editor } = startPicker();
+  test('change button shows only for a selected filled framed photo, never inside the photo', async () => {
+    const app = startPicker();
+    const { window, document, editor } = app;
     window.APP_STATE.photos = [plainPhoto()];
     editor.renderPhotos();
-    expect(document.querySelector('.photo-el[data-id="p1"] .photo-change-btn')).toBeNull();
+    editor.selectElement('photos', 'p1');
+    expect(document.querySelector('#selection-layer .photo-change-btn')).toBeNull();
 
-    const emptyId = editor.addEmptyFrame();
-    expect(document.querySelector(`.photo-el[data-id="${emptyId}"] .photo-change-btn`)).toBeNull();
+    const frameId = editor.addEmptyFrame();
+    expect(document.querySelector('#selection-layer .photo-change-btn')).toBeNull();
+
+    window.tools.photo.pickFor(frameId);
+    await app.chooseFile();
+    expect(window.SelectionLayer.current()).toEqual({ kind: 'photos', id: frameId });
+    expect(document.querySelector('#selection-layer .photo-change-btn')).not.toBeNull();
+    expect(document.querySelector('.photo-el .photo-change-btn')).toBeNull();
   });
 });
 

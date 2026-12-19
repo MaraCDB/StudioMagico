@@ -230,6 +230,15 @@ const LETTERING_SHAPES = {
     maxTextWidth: 164
   }
 };
+const SELECTION_NODE_SELECTORS = {
+  photos: '.photo-el',
+  kitPieces: '.kitpiece-el',
+  badges: '.badge-el',
+  letterings: '.lettering-el',
+  textElements: '.text-el',
+  stickers: '.sticker-el'
+};
+const TAPE_THICKNESS_PX = 28;
 const TAP_SLOP_PX = 5;
 const TEXT_EL_SIDE_CHROME_PX = 10;
 const TEXT_EL_MIN_WIDTH_PX = 80;
@@ -436,6 +445,7 @@ window.editor = {
     const stageEl = document.getElementById('canvas-wrapper');
     window.SheetStage.mount({ stageEl, sheetEl: canvas });
     window.SelectionLayer.mount(stageEl, canvas);
+    this._registerSelectionKinds();
     window.SheetStage.setSheetSize(
       window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
     );
@@ -551,7 +561,7 @@ window.editor = {
   /**
    * Converte i testi inseriti dal wizard (rendererizzati come
    * .canvas-text statici) in elementi testo liberi editabili
-   * (.text-el con drag-handle, contenteditable, font/size/color
+   * (.text-el con contenteditable, font/size/color
    * modificabili dal pannello).
    *
    * Idempotente: dopo la prima esecuzione svuota state.testi e
@@ -999,7 +1009,7 @@ window.editor = {
   },
 
   /**
-   * Crea il div sticker e collega drag, tap-select e hover-X.
+   * Builds the sticker element and attaches its drag, which selects it at pointer start.
    * @private
    */
   _createStickerEl(data) {
@@ -1015,17 +1025,6 @@ window.editor = {
     el.style.top = data.y + '%';
     if (data.z) el.style.setProperty('--sticker-z', data.z);
     el.textContent = data.emoji;
-
-    // bottone X (compare in hover via CSS)
-    const removeBtn = document.createElement('div');
-    removeBtn.className = 'remove-btn';
-    removeBtn.textContent = '×';
-    removeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    removeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._removeSticker(data.id);
-    });
-    el.appendChild(removeBtn);
 
     // drag
     this._attachDrag(el, data);
@@ -1051,6 +1050,8 @@ window.editor = {
 
     PointerDrag.attach(el, {
       onStart: () => {
+        this._blurActiveTextContent();
+        this.selectElement('stickers', data.id);
         snapshotTaken = false;
         farthestTravel = 0;
         const rect = canvas.getBoundingClientRect();
@@ -1080,10 +1081,10 @@ window.editor = {
         el.style.top = newY + '%';
         data.x = newX;
         data.y = newY;
+        window.SelectionLayer.refresh();
       },
       onEnd: () => {
         el.classList.remove('dragging');
-        if (!snapshotTaken) this.selectElement('stickers', data.id);
       },
       onCancel: () => {
         data.x = startX;
@@ -1091,6 +1092,7 @@ window.editor = {
         el.style.left = startX + '%';
         el.style.top = startY + '%';
         el.classList.remove('dragging');
+        window.SelectionLayer.refresh();
       },
     });
   },
@@ -1128,7 +1130,7 @@ window.editor = {
       window.APP_STATE.stickers = window.APP_STATE.stickers.filter(s => s.id !== id);
     }
     if (window.APP_STATE.selectedStickerId === id) {
-      window.APP_STATE.selectedStickerId = null;
+      this.clearSelection();
     }
   },
 
@@ -1237,11 +1239,7 @@ window.editor = {
       el.appendChild(img);
     }
 
-    this._appendPhotoControls(el, data, () => this._removePhoto(data.id));
-
     const isFilledFrame = Boolean(frame) && Boolean(el.querySelector('image'));
-    if (isFilledFrame) this._appendChangePhotoButton(el, data);
-
     const onTap = frame && !isFilledFrame ? () => window.tools.photo.pickFor(data.id) : null;
     this._attachPhotoMoveDrag(el, data, 'photos', onTap);
 
@@ -1312,21 +1310,6 @@ window.editor = {
     this._selectPhoto(id);
   },
 
-  _appendChangePhotoButton(el, data) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'photo-change-btn';
-    button.title = 'Cambia foto';
-    button.setAttribute('aria-label', 'Cambia foto');
-    button.innerHTML = window.UiIcons.svg('camera');
-    button.addEventListener('pointerdown', (e) => e.stopPropagation());
-    button.addEventListener('click', (e) => {
-      e.stopPropagation();
-      window.tools.photo.pickFor(data.id);
-    });
-    el.appendChild(button);
-  },
-
   _appendFramedContent(el, frame, data) {
     el.classList.add('is-framed');
     el.style.aspectRatio = frame.viewBox[0] + ' / ' + frame.viewBox[1];
@@ -1346,34 +1329,6 @@ window.editor = {
     label.textContent = 'Tocca per aggiungere una foto';
     placeholder.appendChild(label);
     el.appendChild(placeholder);
-  },
-
-  _appendPhotoControls(el, data, onRemove) {
-    // 4 maniglie agli angoli (resize uniforme da centro)
-    ['tl', 'tr', 'bl', 'br'].forEach(pos => {
-      const h = document.createElement('div');
-      h.className = 'photo-handle photo-handle-' + pos;
-      el.appendChild(h);
-      this._attachPhotoResize(el, h, data);
-    });
-
-    // maniglia rotazione (sopra la foto)
-    const rotH = document.createElement('div');
-    rotH.className = 'photo-rotate-handle';
-    rotH.innerHTML = '⟳';
-    el.appendChild(rotH);
-    this._attachPhotoRotate(el, rotH, data);
-
-    // bottone elimina (in alto a destra)
-    const delBtn = document.createElement('div');
-    delBtn.className = 'photo-delete-btn';
-    delBtn.textContent = '×';
-    delBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    delBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onRemove();
-    });
-    el.appendChild(delBtn);
   },
 
   /**
@@ -1410,12 +1365,6 @@ window.editor = {
 
     PointerDrag.attach(el, {
       onStart: (event) => {
-        const target = event.target;
-        if (target.classList.contains('photo-handle') ||
-            target.classList.contains('photo-rotate-handle') ||
-            target.classList.contains('photo-delete-btn')) {
-          return false;
-        }
         event.stopPropagation();
         this._blurActiveTextContent();
         this._selectPhoto(data.id, collectionKey);
@@ -1436,6 +1385,7 @@ window.editor = {
         data.xPct = Math.max(0, Math.min(100, startX + dxPct));
         data.yPct = Math.max(0, Math.min(100, startY + dyPct));
         this._applyPhotoStyle(el, data);
+        window.SelectionLayer.refresh();
         moved = true;
       },
       onEnd: () => {
@@ -1445,76 +1395,7 @@ window.editor = {
         data.xPct = startX;
         data.yPct = startY;
         this._applyPhotoStyle(el, data);
-      },
-    });
-  },
-
-  /**
-   * Aggancia il resize uniforme su una maniglia agli angoli.
-   * Il centro della foto resta fisso; il fattore di scala
-   * è il rapporto tra distanza corrente e iniziale dal centro.
-   * @private
-   */
-  _attachPhotoResize(el, handle, data) {
-    let centerX = 0, centerY = 0;
-    let startDistance = 1;
-    let startWidthPct = 0;
-    let moved = false;
-
-    PointerDrag.attach(handle, {
-      onStart: (event) => {
-        event.stopPropagation();
-        const elRect = el.getBoundingClientRect();
-        centerX = elRect.left + elRect.width / 2;
-        centerY = elRect.top + elRect.height / 2;
-        startDistance = Math.hypot(event.clientX - centerX, event.clientY - centerY) || 1;
-        startWidthPct = data.widthPct;
-        moved = false;
-      },
-      onMove: (event) => {
-        if (!moved) this.saveSnapshot();
-        const distance = Math.hypot(event.clientX - centerX, event.clientY - centerY);
-        data.widthPct = Math.max(5, Math.min(95, startWidthPct * (distance / startDistance)));
-        this._applyPhotoStyle(el, data);
-        moved = true;
-      },
-      onCancel: () => {
-        data.widthPct = startWidthPct;
-        this._applyPhotoStyle(el, data);
-      },
-    });
-  },
-
-  /**
-   * Aggancia il drag della maniglia di rotazione.
-   * @private
-   */
-  _attachPhotoRotate(el, handle, data) {
-    let centerX = 0, centerY = 0;
-    let startAngle = 0;
-    let startRotation = 0;
-    let moved = false;
-
-    PointerDrag.attach(handle, {
-      onStart: (event) => {
-        event.stopPropagation();
-        const elRect = el.getBoundingClientRect();
-        centerX = elRect.left + elRect.width / 2;
-        centerY = elRect.top + elRect.height / 2;
-        startAngle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
-        startRotation = data.rotation || 0;
-        moved = false;
-      },
-      onMove: (event) => {
-        if (!moved) this.saveSnapshot();
-        const angle = Math.atan2(event.clientY - centerY, event.clientX - centerX);
-        data.rotation = (startRotation + ((angle - startAngle) * 180) / Math.PI) % 360;
-        this._applyPhotoStyle(el, data);
-        moved = true;
-      },
-      onCancel: () => {
-        data.rotation = startRotation;
-        this._applyPhotoStyle(el, data);
+        window.SelectionLayer.refresh();
       },
     });
   },
@@ -1526,7 +1407,7 @@ window.editor = {
    */
   selectElement(kind, id) {
     if (kind === 'tapes') {
-      window.tools.tape._selectTape(id, 0, 0);
+      if (window.tools && window.tools.tape) window.tools.tape._selectTape(id, 0, 0);
       return;
     }
     this._clearSelectionExcept(kind);
@@ -1534,6 +1415,7 @@ window.editor = {
     else if (kind === 'shapes') this._applyShapeSelection(id);
     else if (kind === 'textElements') this._applyTextSelection(id);
     else if (kind === 'stickers') this._applyStickerSelection(id);
+    window.SelectionLayer.show(kind, id);
   },
 
   /** Clears the selection of every element type, including the tape popup. */
@@ -1571,11 +1453,162 @@ window.editor = {
       shapes: () => this._deselectAllShapes(),
       textElements: () => this.deselectAllTextElements(),
       stickers: () => this._deselectAllStickers(),
-      tapes: () => window.tools.tape._closePopup()
+      tapes: () => {
+        if (window.tools && window.tools.tape) window.tools.tape._closePopup();
+      }
     };
     Object.entries(clearers).forEach(([kind, clear]) => {
       if (kind !== keptKind) clear();
     });
+    const shown = window.SelectionLayer.current();
+    if (shown && shown.kind !== keptKind) window.SelectionLayer.hide();
+  },
+
+  _registerSelectionKinds() {
+    const layer = window.SelectionLayer;
+    const photoFamily = (kind, removeElement, extraButtons) => ({
+      getBox: (id) => this._photoFamilyBox(kind, id),
+      handles: 'corners',
+      resize: 'centre',
+      rotate: true,
+      remove: true,
+      update: (id, patch, options) => this._updatePhotoFamilyElement(kind, id, patch, options),
+      removeElement,
+      extraButtons
+    });
+    layer.registerKind('photos', photoFamily('photos', (id) => this._removePhoto(id), [{
+      className: 'photo-change-btn',
+      label: window.UiIcons.svg('camera'),
+      ariaLabel: 'Cambia foto',
+      visible: (id) => this._isFilledFrame(id),
+      onClick: (id) => window.tools.photo.pickFor(id)
+    }]));
+    layer.registerKind('kitPieces', photoFamily('kitPieces', (id) => this._removeKitPiece(id)));
+    layer.registerKind('badges', photoFamily('badges', (id) => this._removeBadge(id)));
+    layer.registerKind('letterings', photoFamily('letterings', (id) => this._removeLettering(id)));
+    layer.registerKind('shapes', {
+      getBox: (id) => {
+        const shape = this.getShape(id);
+        return shape && {
+          xPct: shape.xPct,
+          yPct: shape.yPct,
+          widthPct: shape.widthPct,
+          heightPct: shape.heightPct,
+          rotation: shape.rotation || 0
+        };
+      },
+      handles: 'sides',
+      resize: 'anchored',
+      rotate: true,
+      remove: true,
+      update: (id, patch, options) => this.updateShape(id, patch, options),
+      removeElement: (id) => this._removeShape(id)
+    });
+    layer.registerKind('textElements', {
+      getBox: (id) => this._topLeftElementBox('textElements', id),
+      handles: 'none',
+      rotate: false,
+      remove: true,
+      removeElement: (id) => this._removeTextElement(id)
+    });
+    layer.registerKind('stickers', {
+      getBox: (id) => this._topLeftElementBox('stickers', id),
+      handles: 'none',
+      rotate: false,
+      remove: true,
+      removeElement: (id) => this._removeSticker(id)
+    });
+    layer.registerKind('tapes', {
+      getBox: (id, sheetRect) => this._tapeBox(id, sheetRect),
+      handles: 'none',
+      rotate: false,
+      remove: false
+    });
+  },
+
+  _elementData(kind, id) {
+    const list = window.APP_STATE[kind];
+    return Array.isArray(list) ? list.find(element => element.id === id) : undefined;
+  },
+
+  _elementNode(kind, id) {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return null;
+    return [...canvas.querySelectorAll(SELECTION_NODE_SELECTORS[kind])].find(el => el.dataset.id === id) || null;
+  },
+
+  _isFilledFrame(id) {
+    const data = this._elementData('photos', id);
+    const el = data && this._elementNode('photos', id);
+    return Boolean(el && window.PhotoFrames.getFrame(data.frame) && el.querySelector('image'));
+  },
+
+  _photoFamilyBox(kind, id) {
+    const data = this._elementData(kind, id);
+    if (!data) return undefined;
+    let heightOverWidth = 1;
+    const frame = kind === 'photos' && window.PhotoFrames.getFrame(data.frame);
+    if (frame) {
+      heightOverWidth = frame.viewBox[1] / frame.viewBox[0];
+    } else if (kind === 'photos') {
+      heightOverWidth = 1 / (data.aspect || 1);
+    } else {
+      const el = this._elementNode(kind, id);
+      if (el && el.offsetWidth) heightOverWidth = el.offsetHeight / el.offsetWidth;
+    }
+    return {
+      xPct: data.xPct,
+      yPct: data.yPct,
+      widthPct: data.widthPct,
+      heightPct: data.widthPct * heightOverWidth,
+      rotation: data.rotation || 0
+    };
+  },
+
+  _updatePhotoFamilyElement(kind, id, patch, { snapshot = true } = {}) {
+    const data = this._elementData(kind, id);
+    if (!data) return false;
+    const changedKeys = ['xPct', 'yPct', 'widthPct', 'rotation']
+      .filter(key => key in patch && patch[key] !== data[key]);
+    if (changedKeys.length === 0) return false;
+    if (snapshot) this.saveSnapshot();
+    changedKeys.forEach(key => { data[key] = patch[key]; });
+    const el = this._elementNode(kind, id);
+    if (el) this._applyPhotoStyle(el, data);
+    return true;
+  },
+
+  _topLeftElementBox(kind, id) {
+    const data = this._elementData(kind, id);
+    const el = data && this._elementNode(kind, id);
+    if (!el) return undefined;
+    const sheetSize = window.SheetStage.layoutSize(document.getElementById('card-canvas'));
+    const widthPct = sheetSize.width ? el.offsetWidth / sheetSize.width * 100 : 0;
+    const heightPct = sheetSize.width ? el.offsetHeight / sheetSize.width * 100 : 0;
+    const heightOfSheetPct = sheetSize.height ? el.offsetHeight / sheetSize.height * 100 : 0;
+    return { xPct: data.x + widthPct / 2, yPct: data.y + heightOfSheetPct / 2, widthPct, heightPct, rotation: 0 };
+  },
+
+  _tapeBox(id, sheetRect) {
+    const tape = this._elementData('tapes', id);
+    if (!tape) return undefined;
+    const sheetSize = window.SheetStage.layoutSize(document.getElementById('card-canvas'));
+    const spanX = (tape.x2 - tape.x1) / 100 * sheetRect.width;
+    const spanY = (tape.y2 - tape.y1) / 100 * sheetRect.height;
+    return {
+      xPct: (tape.x1 + tape.x2) / 2,
+      yPct: (tape.y1 + tape.y2) / 2,
+      widthPct: sheetRect.width ? Math.hypot(spanX, spanY) / sheetRect.width * 100 : 0,
+      heightPct: sheetSize.width ? TAPE_THICKNESS_PX / sheetSize.width * 100 : 0,
+      rotation: Math.atan2(spanY, spanX) * 180 / Math.PI
+    };
+  },
+
+  _restoreSelectionLayer() {
+    const selected = this.selectedElement();
+    if (!selected) window.SelectionLayer.hide();
+    else if (this._elementData(selected.kind, selected.id)) window.SelectionLayer.show(selected.kind, selected.id);
+    else this.clearSelection();
   },
 
   _applyCollectionSelection(collectionKey, id) {
@@ -1624,7 +1657,7 @@ window.editor = {
       window.APP_STATE.photos = window.APP_STATE.photos.filter(p => p.id !== id);
     }
     if (window.APP_STATE.selectedPhotoId === id) {
-      window.APP_STATE.selectedPhotoId = null;
+      this.clearSelection();
     }
   },
 
@@ -1692,7 +1725,6 @@ window.editor = {
     img.addEventListener('error', () => el.classList.add('is-broken'));
     el.appendChild(img);
 
-    this._appendPhotoControls(el, data, () => this._removeKitPiece(data.id));
     this._attachPhotoMoveDrag(el, data, 'kitPieces');
 
     const pieces = canvas.querySelectorAll('.kitpiece-el');
@@ -1725,7 +1757,7 @@ window.editor = {
       window.APP_STATE.kitPieces = window.APP_STATE.kitPieces.filter(p => p.id !== id);
     }
     if (window.APP_STATE.selectedKitPieceId === id) {
-      window.APP_STATE.selectedKitPieceId = null;
+      this.clearSelection();
     }
   },
 
@@ -1802,7 +1834,6 @@ window.editor = {
     this._applyBadgeTextContrast(el, fillColor);
     el.querySelector('text').textContent = data.value;
 
-    this._appendPhotoControls(el, data, () => this._removeBadge(data.id));
     this._attachPhotoMoveDrag(el, data, 'badges', () => {
       if (!this._isBucketActive()) this._openBadgeEditor(data.id);
     });
@@ -1896,7 +1927,7 @@ window.editor = {
       window.APP_STATE.badges = window.APP_STATE.badges.filter(badge => badge.id !== id);
     }
     if (window.APP_STATE.selectedBadgeId === id) {
-      window.APP_STATE.selectedBadgeId = null;
+      this.clearSelection();
     }
   },
 
@@ -1970,7 +2001,6 @@ window.editor = {
     el.querySelector('text').style.fontFamily = "'Fredoka', 'Baloo 2', sans-serif";
     this._writeLetteringText(el.querySelector('text'), data.text, shape);
 
-    this._appendPhotoControls(el, data, () => this._removeLettering(data.id));
     this._attachPhotoMoveDrag(el, data, 'letterings', () => this._openLetteringEditor(data.id));
 
     canvas.appendChild(el);
@@ -2061,7 +2091,7 @@ window.editor = {
       window.APP_STATE.letterings = window.APP_STATE.letterings.filter(lettering => lettering.id !== id);
     }
     if (window.APP_STATE.selectedLetteringId === id) {
-      window.APP_STATE.selectedLetteringId = null;
+      this.clearSelection();
     }
   },
 
@@ -2185,7 +2215,8 @@ window.editor = {
       this._selectShape(state.selectedShapeId);
     } else {
       state.selectedShapeId = null;
-      window.SelectionLayer.hide();
+      const shown = window.SelectionLayer.current();
+      if (shown && shown.kind === 'shapes') window.SelectionLayer.hide();
     }
     this._syncShapePanel();
   },
@@ -2362,14 +2393,12 @@ window.editor = {
     canvas.querySelectorAll('.shape-el').forEach(el => {
       el.classList.toggle('selected', el.dataset.id === id);
     });
-    window.SelectionLayer.showShape(id);
     this._syncShapePanel();
   },
 
   /** Deseleziona tutte le forme. @private */
   _deselectAllShapes() {
     window.APP_STATE.selectedShapeId = null;
-    window.SelectionLayer.hide();
     this._syncShapePanel();
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
@@ -2393,9 +2422,8 @@ window.editor = {
       delete window.APP_STATE.coloredZones[id];
     }
     if (window.APP_STATE.selectedShapeId === id) {
-      window.APP_STATE.selectedShapeId = null;
+      this.clearSelection();
     }
-    if (window.SelectionLayer.currentId() === id) window.SelectionLayer.hide();
     this._syncShapePanel();
   },
 
@@ -2470,6 +2498,7 @@ window.editor = {
     if (!el) return;
     const content = el.querySelector('.text-content');
     if (content) this._applyTextStyles(content, data);
+    window.SelectionLayer.refresh();
   },
 
   /**
@@ -2557,8 +2586,8 @@ window.editor = {
   },
 
   /**
-   * Costruisce il div .text-el con drag-handle, remove-btn
-   * e contenteditable. Collega tutti gli handler.
+   * Builds the .text-el div with its contenteditable content
+   * and attaches every handler.
    * @private
    */
   _createTextEl(data) {
@@ -2571,23 +2600,6 @@ window.editor = {
     el.style.position = 'absolute';
     el.style.left = data.x + '%';
     el.style.top = data.y + '%';
-
-    const handle = document.createElement('div');
-    handle.className = 'drag-handle';
-    handle.textContent = '⠿';
-    handle.title = 'Trascina';
-    el.appendChild(handle);
-
-    const removeBtn = document.createElement('div');
-    removeBtn.className = 'remove-btn';
-    removeBtn.textContent = '×';
-    removeBtn.title = 'Elimina';
-    removeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    removeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this._removeTextElement(data.id);
-    });
-    el.appendChild(removeBtn);
 
     const content = document.createElement('div');
     content.className = 'text-content';
@@ -2619,6 +2631,7 @@ window.editor = {
       }
       data.testo = content.textContent;
       updateEmptyState();
+      window.SelectionLayer.refresh();
     });
 
     content.addEventListener('blur', () => {
@@ -2628,9 +2641,8 @@ window.editor = {
       updateEmptyState();
     });
 
-    // click su tutto l'elemento → seleziona (a parte X)
+    // click su tutto l'elemento → seleziona
     el.addEventListener('click', (e) => {
-      if (e.target && e.target.classList && e.target.classList.contains('remove-btn')) return;
       e.stopPropagation();
       this.selectTextElement(data.id);
     });
@@ -2661,8 +2673,8 @@ window.editor = {
   },
 
   /**
-   * Drag dalla maniglia ⠿. Aggiorna x%,y% in data e nel DOM
-   * con clamp ai bordi del canvas (stesso pattern degli sticker).
+   * Drags the text element from its body. Updates x%,y% in data and in the
+   * DOM, clamped to the canvas edges (same pattern as stickers).
    * @private
    */
   _attachTextDrag(el, data) {
@@ -2703,6 +2715,7 @@ window.editor = {
         el.style.top = newY + '%';
         data.x = newX;
         data.y = newY;
+        window.SelectionLayer.refresh();
       },
       onEnd: () => el.classList.remove('dragging'),
       onCancel: () => {
@@ -2711,6 +2724,7 @@ window.editor = {
         el.style.left = startX + '%';
         el.style.top = startY + '%';
         el.classList.remove('dragging');
+        window.SelectionLayer.refresh();
       },
     });
   },
@@ -2731,7 +2745,7 @@ window.editor = {
         window.APP_STATE.textElements.filter(t => t.id !== id);
     }
     if (window.APP_STATE.selectedTextId === id) {
-      window.APP_STATE.selectedTextId = null;
+      this.clearSelection();
     }
   },
 
@@ -2794,7 +2808,7 @@ window.editor = {
     const length = Math.sqrt(dx * dx + dy * dy);
     const angle  = Math.atan2(dy, dx) * 180 / Math.PI;
 
-    const TAPE_H = 28;
+    const TAPE_H = TAPE_THICKNESS_PX;
 
     // wrapper ruotato con origine sul punto A
     const wrapper = document.createElement('div');
@@ -2901,6 +2915,7 @@ window.editor = {
         tapeObj.x2 = startX2 + clampedDx;
         tapeObj.y2 = startY2 + clampedDy;
         applyTapePosition();
+        window.SelectionLayer.refresh();
       },
       onEnd: () => {
         wrapper.classList.remove('dragging');
@@ -2919,6 +2934,7 @@ window.editor = {
         tapeObj.y2 = startY2;
         applyTapePosition();
         wrapper.classList.remove('dragging');
+        window.SelectionLayer.refresh();
       },
     });
   },
@@ -2950,6 +2966,9 @@ window.editor = {
     if (Array.isArray(window.APP_STATE.tapes)) {
       window.APP_STATE.tapes =
         window.APP_STATE.tapes.filter(t => t.id !== id);
+    }
+    if (window.tools && window.tools.tape && window.tools.tape.selectedTapeId === id) {
+      this.clearSelection();
     }
   },
 
@@ -3390,6 +3409,7 @@ window.editor = {
         this.initBrushCanvas();
       }
       this.redrawBrush();
+      this._restoreSelectionLayer();
     } finally {
       this._suppressSnapshot = false;
     }
@@ -4571,8 +4591,6 @@ window.editor = {
     clone.style.height = sheetSize.height + 'px';
     clone.style.margin = '0';
     clone.style.boxShadow = 'none';
-    // disattiva eventuali interattività residue dei cloni
-    clone.querySelectorAll('.remove-btn, .drag-handle').forEach(el => el.remove());
 
     wrap.appendChild(clone);
     previewEl.appendChild(wrap);

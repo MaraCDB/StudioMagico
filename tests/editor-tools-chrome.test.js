@@ -98,8 +98,8 @@ describe('editor tool tray stylesheets', () => {
     expect(card).toMatch(/border-radius:\s*20px/);
   });
 
-  test('rotate handles have a flat fill', () => {
-    ['.photo-rotate-handle', '.shape-rotate-handle'].forEach((selector) => {
+  test('the rotate handle has a flat fill', () => {
+    ['.layer-rotate-handle'].forEach((selector) => {
       const body = ruleBody(canvasCss, selector);
       expect(body).not.toBeNull();
       expect(body).not.toMatch(/gradient\(/);

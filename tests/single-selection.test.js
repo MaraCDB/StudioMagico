@@ -59,7 +59,8 @@ describe('one selection at a time', () => {
     window.editor.addTextElement(20, 20);
     expect(window.APP_STATE.selectedShapeId).toBeNull();
     expect(window.APP_STATE.selectedTextId).not.toBeNull();
-    expect(document.getElementById('selection-layer').hidden).toBe(true);
+    expect(window.SelectionLayer.current()).toEqual({ kind: 'textElements', id: window.APP_STATE.selectedTextId });
+    expect(document.querySelector('#selection-layer .layer-handle')).toBeNull();
   });
 
   test('selecting a photo after a text clears the text selection', () => {
@@ -81,13 +82,28 @@ describe('one selection at a time', () => {
     expect(selected[0].dataset.id).toBe(second.id);
   });
 
-  test('a tap on a sticker selects it and a drag does not lose the move', () => {
+  test('a tap on a sticker selects it', () => {
     window.editor.addSticker('A');
     const sticker = document.querySelector('#card-canvas .sticker-el');
     firePointer(sticker, 'pointerdown', { clientX: 50, clientY: 50 });
     firePointer(sticker, 'pointerup', { clientX: 50, clientY: 50 });
     expect(window.APP_STATE.selectedStickerId).toBe(window.APP_STATE.stickers[0].id);
     expect(sticker.classList.contains('selected')).toBe(true);
+  });
+
+  test('a drag on an unselected sticker selects it and moves it', () => {
+    window.editor.addSticker('A');
+    const data = window.APP_STATE.stickers[0];
+    const sticker = document.querySelector('#card-canvas .sticker-el');
+    document.getElementById('card-canvas').getBoundingClientRect = () =>
+      ({ left: 0, top: 0, right: 400, bottom: 200, width: 400, height: 200 });
+    firePointer(sticker, 'pointerdown', { clientX: 50, clientY: 50 });
+    firePointer(sticker, 'pointermove', { clientX: 90, clientY: 70 });
+    firePointer(sticker, 'pointerup', { clientX: 90, clientY: 70 });
+    expect(window.APP_STATE.selectedStickerId).toBe(data.id);
+    expect(data.x).toBeCloseTo(55, 5);
+    expect(data.y).toBeCloseTo(55, 5);
+    expect(sticker.style.left).toBe('55%');
   });
 
   test('tapping a sticker does not take an undo snapshot, dragging does', () => {

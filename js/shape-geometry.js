@@ -189,14 +189,31 @@
   }
 
   /**
-   * Screen positions of the selection handles for a shape.
-   * @param {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation?: number}} shape
+   * Scales a box around its centre: the factor is the pointer distance from the centre
+   * over the distance at drag start. The width is clamped to the limits, the height keeps the start ratio.
+   * @param {{widthPct: number, heightPct: number}} startBox box at drag start
+   * @param {{x: number, y: number}} startPointer pointer at drag start
+   * @param {{x: number, y: number}} pointer current pointer, same space as startPointer
+   * @param {{x: number, y: number}} centre box centre, same space as the pointers
+   * @param {{min: number, max: number}} limits allowed widthPct range
+   * @returns {{widthPct: number, heightPct: number}}
+   */
+  function scaleFromCentre(startBox, startPointer, pointer, centre, limits) {
+    const startDistance = Math.hypot(startPointer.x - centre.x, startPointer.y - centre.y) || 1;
+    const distance = Math.hypot(pointer.x - centre.x, pointer.y - centre.y);
+    const widthPct = clamp(startBox.widthPct * distance / startDistance, limits.min, limits.max);
+    return { widthPct, heightPct: startBox.heightPct * widthPct / startBox.widthPct };
+  }
+
+  /**
+   * Screen positions of the selection handles for a box of any element type.
+   * @param {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation?: number}} box centre in sheet %, heightPct in sheet-width units
    * @param {{left: number, top: number, width: number, height: number}} sheetRect on-screen sheet rectangle, zoom included
    * @returns {{nw: object, n: object, ne: object, e: object, se: object, s: object, sw: object, w: object, rotate: object, remove: object, outline: object[]}}
    */
-  function handlePoints(shape, sheetRect) {
-    const pixels = toPixels(shape, { width: sheetRect.width, height: sheetRect.height });
-    const radians = finiteOr(shape.rotation, 0) * Math.PI / 180;
+  function handlePoints(box, sheetRect) {
+    const pixels = toPixels(box, { width: sheetRect.width, height: sheetRect.height });
+    const radians = finiteOr(box.rotation, 0) * Math.PI / 180;
     const halfWidth = pixels.width / 2;
     const halfHeight = pixels.height / 2;
     const toScreen = (localX, localY) => {
@@ -300,6 +317,7 @@
     normalizeFill,
     toPixels,
     resizeFromHandle,
+    scaleFromCentre,
     handlePoints,
     pinPoint,
     separatePoint,

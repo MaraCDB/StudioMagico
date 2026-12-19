@@ -21,7 +21,7 @@ function openEditor() {
 }
 
 function handle(layer, name) {
-  return layer.querySelector(`.shape-handle-${name}`);
+  return layer.querySelector(`.layer-handle-${name}`);
 }
 
 function dragHandle(target, from, to) {
@@ -36,9 +36,9 @@ function centreOf(element) {
 
 function allPlacedElements(layer) {
   return [
-    ...layer.querySelectorAll('.shape-handle'),
-    layer.querySelector('.shape-rotate-handle'),
-    layer.querySelector('.shape-delete-btn'),
+    ...layer.querySelectorAll('.layer-handle'),
+    layer.querySelector('.layer-rotate-handle'),
+    layer.querySelector('.layer-delete-btn'),
   ];
 }
 
@@ -58,11 +58,11 @@ describe('selection layer', () => {
     expect(layer.hidden).toBe(true);
     window.editor.addShape('rettangolo');
     expect(layer.hidden).toBe(false);
-    expect(layer.querySelectorAll('.shape-handle')).toHaveLength(8);
-    expect(layer.querySelectorAll('.shape-rotate-handle')).toHaveLength(1);
-    expect(layer.querySelectorAll('.shape-delete-btn')).toHaveLength(1);
+    expect(layer.querySelectorAll('.layer-handle')).toHaveLength(8);
+    expect(layer.querySelectorAll('.layer-rotate-handle')).toHaveLength(1);
+    expect(layer.querySelectorAll('.layer-delete-btn')).toHaveLength(1);
     const shapeEl = canvas.querySelector('.shape-el');
-    expect(shapeEl.querySelector('.shape-handle, .shape-rotate-handle, .shape-delete-btn')).toBeNull();
+    expect(shapeEl.querySelector('.layer-handle, .layer-rotate-handle, .layer-delete-btn')).toBeNull();
     expect(layer.parentElement.id).toBe('canvas-wrapper');
   });
 
@@ -139,7 +139,7 @@ describe('selection layer', () => {
     const data = window.APP_STATE.shapes[0];
     const rotate = window.ShapeGeometry.handlePoints(data, sheetRect).rotate;
     const centre = { x: 350, y: sheetRect.height / 2 };
-    dragHandle(layer.querySelector('.shape-rotate-handle'), rotate, { x: centre.x + 100, y: centre.y });
+    dragHandle(layer.querySelector('.layer-rotate-handle'), rotate, { x: centre.x + 100, y: centre.y });
     expect(data.rotation).toBeCloseTo(90, 0);
   });
 
@@ -202,7 +202,7 @@ describe('selection layer', () => {
     const steps = window.APP_STATE.undoStack.length;
     const points = window.ShapeGeometry.handlePoints(data, sheetRect);
     dragHandle(handle(layer, 'e'), points.e, { x: points.e.x, y: points.e.y + 30 });
-    dragHandle(layer.querySelector('.shape-rotate-handle'), points.rotate, { x: points.rotate.x, y: points.rotate.y - 30 });
+    dragHandle(layer.querySelector('.layer-rotate-handle'), points.rotate, { x: points.rotate.x, y: points.rotate.y - 30 });
     expect(window.APP_STATE.undoStack.length).toBe(steps);
     expect(data).toEqual(before);
   });
@@ -272,7 +272,7 @@ describe('selection layer', () => {
     const { window, layer, canvas } = app;
     window.editor.addShape('rettangolo');
     const steps = window.APP_STATE.undoStack.length;
-    layer.querySelector('.shape-delete-btn').click();
+    layer.querySelector('.layer-delete-btn').click();
     expect(window.APP_STATE.shapes).toHaveLength(0);
     expect(canvas.querySelector('.shape-el')).toBeNull();
     expect(layer.hidden).toBe(true);
@@ -299,11 +299,12 @@ describe('selection layer', () => {
     expect(centreOf(handle(layer, 'e')).x).toBeCloseTo(before.x + 70, 5);
   });
 
-  describe('selecting another element hides the shape handles', () => {
-    function expectShapeDeselected(window, canvas, layer) {
+  describe('selecting another element moves the layer off the shape', () => {
+    function expectShapeDeselected(window, canvas, layer, kind) {
       expect(window.APP_STATE.selectedShapeId).toBeNull();
       expect(canvas.querySelector('.shape-el.selected')).toBeNull();
-      expect(layer.hidden).toBe(true);
+      expect(window.SelectionLayer.current().kind).toBe(kind);
+      expect(layer.querySelector('.layer-handle-n')).toBeNull();
     }
 
     test('selecting a photo', () => {
@@ -311,21 +312,21 @@ describe('selection layer', () => {
       window.editor.addShape('rettangolo');
       expect(layer.hidden).toBe(false);
       window.editor.addPhoto('data:image/png;base64,AAAA', 1);
-      expectShapeDeselected(window, canvas, layer);
+      expectShapeDeselected(window, canvas, layer, 'photos');
     });
 
     test('selecting a badge', () => {
       const { window, canvas, layer } = app;
       window.editor.addShape('rettangolo');
       window.editor.addAgeBadge(5);
-      expectShapeDeselected(window, canvas, layer);
+      expectShapeDeselected(window, canvas, layer, 'badges');
     });
 
     test('selecting a text element', () => {
       const { window, canvas, layer } = app;
       window.editor.addShape('rettangolo');
       window.editor.addTextElement(50, 50);
-      expectShapeDeselected(window, canvas, layer);
+      expectShapeDeselected(window, canvas, layer, 'textElements');
     });
   });
 });

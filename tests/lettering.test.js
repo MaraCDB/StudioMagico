@@ -4,14 +4,6 @@ const { readCss } = require('./helpers/read-css');
 
 const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
 
-function stubRect(element, rect) {
-  element.getBoundingClientRect = () => ({
-    ...rect,
-    right: rect.left + rect.width,
-    bottom: rect.top + rect.height,
-  });
-}
-
 function openEditor() {
   const app = loadApp();
   const { window } = app;
@@ -23,6 +15,10 @@ function openEditor() {
   const canvas = window.document.getElementById('card-canvas');
   canvas.getBoundingClientRect = () => canvasRect;
   return { ...app, canvas };
+}
+
+function layerControl(window, selector) {
+  return window.document.querySelector(`#selection-layer ${selector}`);
 }
 
 function tap(element) {
@@ -151,15 +147,17 @@ describe('lettering stickers', () => {
     expect(canvas.querySelector(`.lettering-el[data-id="${second.id}"]`).style.getPropertyValue('--sticker-z')).toBe('62');
   });
 
-  test('a new lettering is selected and carries the photo handles', () => {
+  test('a new lettering is selected and shows the corner handles in the selection layer', () => {
     const { window, canvas } = app;
     const lettering = window.editor.addLettering('Uno', 'ribbon', 0);
     const element = canvas.querySelector('.lettering-el');
     expect(window.APP_STATE.selectedLetteringId).toBe(lettering.id);
     expect(element.classList.contains('selected')).toBe(true);
-    expect(element.querySelectorAll('.photo-handle')).toHaveLength(4);
-    expect(element.querySelector('.photo-rotate-handle')).not.toBeNull();
-    expect(element.querySelector('.photo-delete-btn')).not.toBeNull();
+    const layer = window.document.getElementById('selection-layer');
+    expect(layer.querySelectorAll('.layer-handle')).toHaveLength(4);
+    expect(layer.querySelector('.layer-rotate-handle')).not.toBeNull();
+    expect(layer.querySelector('.layer-delete-btn')).not.toBeNull();
+    expect(element.querySelector('.layer-handle, .layer-delete-btn')).toBeNull();
   });
 
   test('clicking the empty canvas deselects the lettering', () => {
@@ -194,12 +192,10 @@ describe('lettering stickers', () => {
   });
 
   test('the corner handle resizes the lettering', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     const lettering = window.editor.addLettering('Uno', 'ribbon', 0);
     const widthBefore = lettering.widthPct;
-    const element = canvas.querySelector('.lettering-el');
-    stubRect(element, { left: 245, top: 129, width: 210, height: 210 });
-    const handle = element.querySelector('.photo-handle-br');
+    const handle = layerControl(window, '.layer-handle-se');
     const snapshotsBefore = window.APP_STATE.undoStack.length;
     firePointer(handle, 'pointerdown', { clientX: 455, clientY: 339 });
     firePointer(handle, 'pointermove', { clientX: 560, clientY: 444 });
@@ -211,11 +207,9 @@ describe('lettering stickers', () => {
   });
 
   test('the rotate handle rotates the lettering', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addLettering('Uno', 'ribbon', 0);
-    const element = canvas.querySelector('.lettering-el');
-    stubRect(element, { left: 245, top: 129, width: 210, height: 210 });
-    const handle = element.querySelector('.photo-rotate-handle');
+    const handle = layerControl(window, '.layer-rotate-handle');
     firePointer(handle, 'pointerdown', { clientX: 350, clientY: 100 });
     firePointer(handle, 'pointermove', { clientX: 500, clientY: 234 });
     firePointer(handle, 'pointerup', { clientX: 500, clientY: 234 });
@@ -225,7 +219,7 @@ describe('lettering stickers', () => {
   test('the delete button removes the lettering and undo restores it', () => {
     const { window, canvas } = app;
     const lettering = window.editor.addLettering('Uno', 'ribbon', 0);
-    canvas.querySelector('.lettering-el .photo-delete-btn')
+    layerControl(window, '.layer-delete-btn')
       .dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(canvas.querySelectorAll('.lettering-el')).toHaveLength(0);
     expect(window.APP_STATE.letterings).toEqual([]);

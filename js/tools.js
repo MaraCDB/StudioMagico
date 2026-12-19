@@ -826,11 +826,12 @@ window.tools.tape = {
    */
   _selectTape(id, clientX, clientY) {
     this._closePopup();
-    window.editor._clearSelectionExcept('tapes');
+    if (window.editor) window.editor._clearSelectionExcept('tapes');
     this.selectedTapeId = id;
 
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return;
+    if (window.SelectionLayer) window.SelectionLayer.show('tapes', id);
 
     canvas.querySelectorAll('.tape-el').forEach(el => {
       el.classList.toggle('selected', el.dataset.tapeId === id);
@@ -917,6 +918,8 @@ window.tools.tape = {
       window.MobileShell.syncSheetInset();
     }
     this.selectedTapeId = null;
+    const shownSelection = window.SelectionLayer && window.SelectionLayer.current();
+    if (shownSelection && shownSelection.kind === 'tapes') window.SelectionLayer.hide();
     const canvas = document.getElementById('card-canvas');
     if (canvas) {
       canvas.querySelectorAll('.tape-el.selected')

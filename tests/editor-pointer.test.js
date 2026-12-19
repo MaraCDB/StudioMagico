@@ -3,6 +3,7 @@ const { firePointer } = require('./helpers/pointer');
 
 const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
 const photoSource = 'data:image/png;base64,AAAA';
+const photoCentre = { x: canvasRect.width / 2, y: canvasRect.height / 2 };
 
 function openEditor() {
   const app = loadApp();
@@ -79,11 +80,12 @@ describe('editor pointer gestures', () => {
     expect(el.classList.contains('dragging')).toBe(false);
   });
 
-  test('remove button pointerdown does not start a sticker drag', () => {
+  test('the layer delete button pointerdown does not start a sticker drag', () => {
     const { window, canvas } = app;
     window.editor.addSticker('A');
+    window.editor.selectElement('stickers', window.APP_STATE.stickers[0].id);
     const el = canvas.querySelector('.sticker-el');
-    firePointer(el.querySelector('.remove-btn'), 'pointerdown');
+    firePointer(window.document.querySelector('#selection-layer .layer-delete-btn'), 'pointerdown');
     expect(el.classList.contains('dragging')).toBe(false);
     expect(window.PointerDrag.isActive()).toBe(false);
   });
@@ -145,16 +147,14 @@ describe('editor pointer gestures', () => {
   });
 
   test('photo resize via handle works with touch', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addPhoto(photoSource, 1);
     const data = window.APP_STATE.photos[0];
-    const el = canvas.querySelector('.photo-el');
-    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
-    const handle = el.querySelector('.photo-handle-br');
+    const handle = window.document.querySelector('#selection-layer .layer-handle-se');
     const widthBefore = data.widthPct;
-    firePointer(handle, 'pointerdown', { clientX: 400, clientY: 250, pointerType: 'touch' });
-    firePointer(handle, 'pointermove', { clientX: 450, clientY: 250, pointerType: 'touch' });
-    expect(data.widthPct).toBeCloseTo(widthBefore * 2, 5);
+    firePointer(handle, 'pointerdown', { clientX: photoCentre.x + 50, clientY: photoCentre.y, pointerType: 'touch' });
+    firePointer(handle, 'pointermove', { clientX: photoCentre.x + 100, clientY: photoCentre.y, pointerType: 'touch' });
+    expect(data.widthPct).toBeCloseTo(widthBefore * 2, 2);
     firePointer(handle, 'pointerup', { pointerType: 'touch' });
   });
 
@@ -163,35 +163,31 @@ describe('editor pointer gestures', () => {
     window.editor.addPhoto(photoSource, 1);
     const data = window.APP_STATE.photos[0];
     const el = canvas.querySelector('.photo-el');
-    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
-    const handle = el.querySelector('.photo-handle-br');
+    const handle = window.document.querySelector('#selection-layer .layer-handle-se');
     const widthBefore = data.widthPct;
-    firePointer(handle, 'pointerdown', { clientX: 400, clientY: 250 });
-    firePointer(handle, 'pointermove', { clientX: 450, clientY: 250 });
+    firePointer(handle, 'pointerdown', { clientX: photoCentre.x + 50, clientY: photoCentre.y });
+    firePointer(handle, 'pointermove', { clientX: photoCentre.x + 100, clientY: photoCentre.y });
     firePointer(handle, 'pointercancel');
     expect(data.widthPct).toBe(widthBefore);
     expect(el.style.width).toBe(widthBefore + '%');
   });
 
   test('photo rotate follows the pointer angle and cancel restores it', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addPhoto(photoSource, 1);
     const data = window.APP_STATE.photos[0];
-    const el = canvas.querySelector('.photo-el');
-    stubRect(el, { left: 300, top: 200, width: 100, height: 100 });
-    const handle = el.querySelector('.photo-rotate-handle');
-    firePointer(handle, 'pointerdown', { clientX: 350, clientY: 150 });
-    firePointer(handle, 'pointermove', { clientX: 400, clientY: 250 });
-    expect(data.rotation).toBeCloseTo(90, 5);
+    const handle = window.document.querySelector('#selection-layer .layer-rotate-handle');
+    firePointer(handle, 'pointerdown', { clientX: photoCentre.x, clientY: photoCentre.y - 50 });
+    firePointer(handle, 'pointermove', { clientX: photoCentre.x + 50, clientY: photoCentre.y });
+    expect(data.rotation).toBeCloseTo(90, 0);
     firePointer(handle, 'pointercancel');
     expect(data.rotation).toBe(0);
   });
 
   test('photo delete button pointerdown does not start a photo drag', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addPhoto(photoSource, 1);
-    const el = canvas.querySelector('.photo-el');
-    firePointer(el.querySelector('.photo-delete-btn'), 'pointerdown');
+    firePointer(window.document.querySelector('#selection-layer .layer-delete-btn'), 'pointerdown');
     expect(window.PointerDrag.isActive()).toBe(false);
   });
 
@@ -208,7 +204,7 @@ describe('editor pointer gestures', () => {
     expect(data.xPct).toBeCloseTo(60, 5);
 
     const points = window.ShapeGeometry.handlePoints(data, canvasRect);
-    const resizeHandle = window.document.querySelector('#selection-layer .shape-handle-se');
+    const resizeHandle = window.document.querySelector('#selection-layer .layer-handle-se');
     const widthBefore = data.widthPct;
     firePointer(resizeHandle, 'pointerdown', { clientX: points.se.x, clientY: points.se.y });
     firePointer(resizeHandle, 'pointermove', {
@@ -220,7 +216,7 @@ describe('editor pointer gestures', () => {
 
     const centre = { x: data.xPct / 100 * canvasRect.width, y: data.yPct / 100 * canvasRect.height };
     const rotatePoint = window.ShapeGeometry.handlePoints(data, canvasRect).rotate;
-    const rotateHandle = window.document.querySelector('#selection-layer .shape-rotate-handle');
+    const rotateHandle = window.document.querySelector('#selection-layer .layer-rotate-handle');
     firePointer(rotateHandle, 'pointerdown', { clientX: rotatePoint.x, clientY: rotatePoint.y });
     firePointer(rotateHandle, 'pointermove', { clientX: centre.x + 100, clientY: centre.y });
     firePointer(rotateHandle, 'pointerup');

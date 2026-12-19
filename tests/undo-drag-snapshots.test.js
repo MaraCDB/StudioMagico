@@ -21,21 +21,20 @@ function dragAlong(target, points) {
   firePointer(target, 'pointerup');
 }
 
+const resizeHandle = (document) => document.querySelector('#selection-layer .layer-handle-se');
+const rotateHandle = (document) => document.querySelector('#selection-layer .layer-rotate-handle');
+const quarterTurnAroundCentre = [[350, 133.335], [420, 163], [450, 233.335]];
+
 const elementKinds = {
   shape: {
     add: (window) => window.editor.addShape('rettangolo'),
     items: (window) => window.APP_STATE.shapes,
     element: (document) => document.querySelector('.shape-el'),
-    resizeHandle: (document) => document.querySelector('#selection-layer .shape-handle-se'),
-    rotateHandle: (document) => document.querySelector('#selection-layer .shape-rotate-handle'),
-    rotatePath: [[350, 133.335], [420, 163], [450, 233.335]],
   },
   photo: {
     add: (window) => window.editor.addPhoto('data:image/png;base64,AAAA', 1),
     items: (window) => window.APP_STATE.photos,
     element: (document) => document.querySelector('.photo-el'),
-    resizeHandle: (document) => document.querySelector('.photo-handle'),
-    rotateHandle: (document) => document.querySelector('.photo-rotate-handle'),
   },
 };
 
@@ -60,7 +59,7 @@ describe.each(Object.entries(elementKinds))('undo after dragging a %s', (kindNam
   test('undo restores the size after a resize', () => {
     const { window, document } = app;
     const startWidth = kind.items(window)[0].widthPct;
-    dragAlong(kind.resizeHandle(document), [[100, 0], [150, 0], [200, 0]]);
+    dragAlong(resizeHandle(document), [[100, 0], [150, 0], [200, 0]]);
     expect(kind.items(window)[0].widthPct).not.toBe(startWidth);
     window.editor.undo();
     expect(kind.items(window)[0].widthPct).toBe(startWidth);
@@ -69,8 +68,8 @@ describe.each(Object.entries(elementKinds))('undo after dragging a %s', (kindNam
   test('undo restores the rotation after a rotate', () => {
     const { window, document } = app;
     const startRotation = kind.items(window)[0].rotation || 0;
-    dragAlong(kind.rotateHandle(document), kind.rotatePath || [[100, 0], [70, 70], [0, 100]]);
-    expect(kind.items(window)[0].rotation).toBeCloseTo(90, kind.rotatePath ? 0 : 5);
+    dragAlong(rotateHandle(document), quarterTurnAroundCentre);
+    expect(kind.items(window)[0].rotation).toBeCloseTo(90, 0);
     window.editor.undo();
     expect(kind.items(window)[0].rotation || 0).toBe(startRotation);
   });

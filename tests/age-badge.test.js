@@ -123,13 +123,14 @@ describe('age badge element', () => {
     expect(app.canvas.querySelector(`.badge-el[data-id="${second.id}"]`).style.getPropertyValue('--sticker-z')).toBe('62');
   });
 
-  test('the badge carries the photo handles so print rules hide them', () => {
+  test('a selected badge shows the corner handles in the selection layer, none inside the badge', () => {
     const { window, canvas } = app;
     window.editor.addAgeBadge(5);
-    const element = canvas.querySelector('.badge-el');
-    expect(element.querySelectorAll('.photo-handle')).toHaveLength(4);
-    expect(element.querySelector('.photo-rotate-handle')).not.toBeNull();
-    expect(element.querySelector('.photo-delete-btn')).not.toBeNull();
+    const layer = window.document.getElementById('selection-layer');
+    expect(layer.querySelectorAll('.layer-handle')).toHaveLength(4);
+    expect(layer.querySelector('.layer-rotate-handle')).not.toBeNull();
+    expect(layer.querySelector('.layer-delete-btn')).not.toBeNull();
+    expect(canvas.querySelector('.badge-el .layer-handle, .badge-el .layer-delete-btn')).toBeNull();
   });
 
   test('print and export drop the outline of a selected badge', () => {
@@ -142,7 +143,7 @@ describe('age badge element', () => {
   test('the delete button removes the badge from the state and the canvas', () => {
     const { window, canvas } = app;
     window.editor.addAgeBadge(5);
-    canvas.querySelector('.badge-el .photo-delete-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    window.document.querySelector('#selection-layer .layer-delete-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(canvas.querySelectorAll('.badge-el')).toHaveLength(0);
     expect(window.APP_STATE.badges).toEqual([]);
   });
@@ -292,7 +293,7 @@ describe('age badge element', () => {
     window.editor.redo();
     expect(window.APP_STATE.badges).toEqual([badge]);
     expect(canvas.querySelectorAll('.badge-el')).toHaveLength(1);
-    canvas.querySelector('.badge-el .photo-delete-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    window.document.querySelector('#selection-layer .layer-delete-btn').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(canvas.querySelectorAll('.badge-el')).toHaveLength(0);
     window.editor.undo();
     expect(window.APP_STATE.badges).toEqual([badge]);

@@ -219,13 +219,13 @@ describe('empty zones in print and export', () => {
 
   test('body.printing hides the empty zone entirely', () => {
     const { selectors, body } = blockBody('body.printing .empty-zone');
-    expect(selectors).toContain('body.printing .remove-btn');
+    expect(selectors).toContain('body.printing #panel-sticker');
     expect(body).toMatch(/display:\s*none\s*!important/);
   });
 
   test('body.exporting-png hides the empty zone entirely', () => {
     const { selectors, body } = blockBody('body.exporting-png #card-canvas .empty-zone');
-    expect(selectors).toContain('body.exporting-png #card-canvas .remove-btn');
+    expect(selectors).toContain('body.exporting-png #card-canvas .tape-point-indicator');
     expect(body).toMatch(/display:\s*none\s*!important/);
   });
 

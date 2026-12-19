@@ -2,9 +2,7 @@
    Stato "printing" — applicato dal pre-stampa JS
    (nasconde elementi di UI sovrapposti al canvas)
    ======================================================= */
-body.printing .remove-btn,
 body.printing .empty-zone,
-body.printing .drag-handle,
 body.printing #panel-sticker,
 body.printing #panel-text,
 body.printing #panel-tape,
@@ -33,9 +31,7 @@ body.printing .test-shape-svg {
    Stato "exporting-png" — nasconde UI volatile durante
    la cattura html2canvas (handle, X, bordi selezione…)
    ======================================================= */
-body.exporting-png #card-canvas .remove-btn,
 body.exporting-png #card-canvas .empty-zone,
-body.exporting-png #card-canvas .drag-handle,
 body.exporting-png #card-canvas .tape-point-indicator {
   display: none !important;
 }
@@ -60,9 +56,6 @@ body.exporting-png #card-canvas .tape-el.selected .tape-strip {
   filter: none !important;
 }
 
-body.exporting-png #card-canvas .photo-handle,
-body.exporting-png #card-canvas .photo-rotate-handle,
-body.exporting-png #card-canvas .photo-delete-btn,
 body.exporting-png #card-canvas .frame-placeholder,
 body.exporting-png #card-canvas .photo-change-btn {
   display: none !important;
@@ -85,9 +78,6 @@ body.exporting-png #card-canvas .photo-el.is-recipe-frame.selected {
 }
 
 /* In stampa: nascondi maniglie e selezione */
-body.printing .photo-handle,
-body.printing .photo-rotate-handle,
-body.printing .photo-delete-btn,
 body.printing .frame-placeholder,
 body.printing .photo-change-btn { display: none !important; }
 body.printing .photo-el.selected,
@@ -220,9 +210,7 @@ body.printing .shape-el.selected { outline: none; }
   }
 
   /* azzera tutti i decoratori UI durante la stampa */
-  .remove-btn,
   .empty-zone,
-  .drag-handle,
   #panel-sticker,
   #panel-text,
   #panel-tape,
@@ -260,9 +248,6 @@ body.printing .shape-el.selected { outline: none; }
     filter: none !important;
   }
 
-  .photo-handle,
-  .photo-rotate-handle,
-  .photo-delete-btn,
   #selection-layer,
   .frame-placeholder,
   .photo-change-btn {

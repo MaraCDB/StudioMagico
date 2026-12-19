@@ -104,39 +104,11 @@
 .sticker-el,
 .text-el,
 .photo-el,
-.photo-handle,
-.photo-rotate-handle,
 .shape-el,
-.shape-handle,
-.shape-rotate-handle,
-.shape-delete-btn {
+.layer-handle,
+.layer-rotate-handle,
+.layer-delete-btn {
   touch-action: none;
-}
-
-.sticker-el .remove-btn {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 20px;
-  height: 20px;
-  background: #FF3B5C;
-  color: white;
-  border-radius: 50%;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
-  font-family: var(--ui-font-title);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: var(--ui-shadow-rest);
-  border: 2px solid white;
-  z-index: 2;
-}
-
-.sticker-el:hover .remove-btn {
-  display: flex;
 }
 
 /* =======================================================
@@ -163,7 +135,6 @@
   max-width: 92%;
 }
 
-.text-el.selected,
 .text-el.editing {
   border-color: var(--ui-purple);
 }
@@ -200,67 +171,6 @@
   content: attr(data-placeholder);
   opacity: 0.4;
   pointer-events: none;
-}
-
-/* maniglia di drag in alto a sinistra */
-.text-el .drag-handle {
-  position: absolute;
-  top: -14px;
-  left: -14px;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: white;
-  color: var(--ui-purple);
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  cursor: grab;
-  box-shadow: var(--ui-shadow-rest);
-  border: 2px solid var(--ui-purple);
-  user-select: none;
-  z-index: 3;
-}
-
-.text-el:hover .drag-handle,
-.text-el.selected .drag-handle,
-.text-el.editing .drag-handle {
-  display: flex;
-}
-
-.text-el.dragging .drag-handle {
-  cursor: grabbing;
-}
-
-/* X rossa in alto a destra (stesso stile dello sticker) */
-.text-el .remove-btn {
-  position: absolute;
-  top: -10px;
-  right: -10px;
-  width: 22px;
-  height: 22px;
-  background: #FF3B5C;
-  color: white;
-  border-radius: 50%;
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 1;
-  font-family: var(--ui-font-title);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: var(--ui-shadow-rest);
-  border: 2px solid white;
-  z-index: 3;
-}
-
-.text-el:hover .remove-btn,
-.text-el.selected .remove-btn {
-  display: flex;
 }
 
 /* =======================================================
@@ -446,124 +356,6 @@
   height: 28px;
 }
 
-.photo-change-btn {
-  display: none;
-  position: absolute;
-  bottom: -16px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 32px;
-  height: 32px;
-  padding: 5px;
-  box-sizing: border-box;
-  border: none;
-  border-radius: 50%;
-  background: var(--ui-ink-soft);
-  color: #FFFFFF;
-  cursor: pointer;
-  box-shadow: var(--ui-shadow-press);
-  z-index: 7;
-}
-.photo-change-btn svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.photo-el.is-framed.selected .photo-change-btn {
-  display: block;
-}
-
-/* Maniglie e bottone elimina nascosti finché la foto non è selezionata */
-.photo-handle,
-.photo-rotate-handle,
-.photo-delete-btn {
-  display: none;
-}
-
-.photo-el.selected,
-.kitpiece-el.selected,
-.badge-el.selected,
-.lettering-el.selected {
-  outline: 2px dashed rgba(199, 125, 255, 0.9);
-  outline-offset: 4px;
-}
-.photo-el.selected .photo-handle,
-.photo-el.selected .photo-rotate-handle,
-.photo-el.selected .photo-delete-btn,
-.kitpiece-el.selected .photo-handle,
-.kitpiece-el.selected .photo-rotate-handle,
-.kitpiece-el.selected .photo-delete-btn,
-.badge-el.selected .photo-handle,
-.badge-el.selected .photo-rotate-handle,
-.badge-el.selected .photo-delete-btn,
-.lettering-el.selected .photo-handle,
-.lettering-el.selected .photo-rotate-handle,
-.lettering-el.selected .photo-delete-btn {
-  display: block;
-}
-
-/* Maniglie di resize agli angoli */
-.photo-handle {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  background: #FFFFFF;
-  border: 2px solid #C77DFF;
-  border-radius: 50%;
-  box-shadow: var(--ui-shadow-press);
-  cursor: nwse-resize;
-  z-index: 6;
-}
-.photo-handle-tl { top: -10px;    left: -10px;   cursor: nwse-resize; }
-.photo-handle-tr { top: -10px;    right: -10px;  cursor: nesw-resize; }
-.photo-handle-bl { bottom: -10px; left: -10px;   cursor: nesw-resize; }
-.photo-handle-br { bottom: -10px; right: -10px;  cursor: nwse-resize; }
-
-/* Maniglia di rotazione sopra la foto */
-.photo-rotate-handle {
-  position: absolute;
-  top: -42px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 28px;
-  height: 28px;
-  background: var(--ui-purple);
-  color: #FFFFFF;
-  border-radius: 50%;
-  font-size: 18px;
-  font-weight: 700;
-  text-align: center;
-  line-height: 28px;
-  cursor: grab;
-  box-shadow: var(--ui-shadow-rest);
-  z-index: 6;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.photo-rotate-handle:active { cursor: grabbing; }
-
-/* Bottone elimina in alto a destra */
-.photo-delete-btn {
-  position: absolute;
-  top: -14px;
-  right: -14px;
-  width: 26px;
-  height: 26px;
-  background: #FF5252;
-  color: #FFFFFF;
-  border-radius: 50%;
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
-  line-height: 24px;
-  cursor: pointer;
-  box-shadow: var(--ui-shadow-press);
-  z-index: 7;
-}
-.photo-delete-btn:hover {
-  background: #D32F2F;
-  transform: scale(1.1);
-}
 
 .kitpiece-el {
   cursor: grab;
@@ -677,16 +469,17 @@
 #selection-layer[hidden] {
   display: none;
 }
-.selection-outline {
+.layer-outline {
   position: absolute;
   box-sizing: border-box;
   border: 2px dashed rgba(199, 125, 255, 0.85);
   pointer-events: none;
 }
 
-.shape-handle,
-.shape-rotate-handle,
-.shape-delete-btn {
+.layer-handle,
+.layer-rotate-handle,
+.layer-delete-btn,
+.photo-change-btn {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: auto;
@@ -694,15 +487,16 @@
   user-select: none;
   box-shadow: var(--ui-shadow-press);
 }
-.shape-handle::after,
-.shape-rotate-handle::after,
-.shape-delete-btn::after {
+.layer-handle::after,
+.layer-rotate-handle::after,
+.layer-delete-btn::after,
+.photo-change-btn::after {
   content: '';
   position: absolute;
 }
 
-/* Maniglie di resize: angoli (proporzionale) e lati (un solo asse), 16px visibili, 44px di tocco */
-.shape-handle {
+/* Maniglie di resize: angoli e lati, 16px visibili, 44px di tocco */
+.layer-handle {
   box-sizing: border-box;
   width: 16px;
   height: 16px;
@@ -710,10 +504,10 @@
   border: 2px solid #C77DFF;
   border-radius: 50%;
 }
-.shape-handle::after { inset: -16px; }
+.layer-handle::after { inset: -16px; }
 
-/* Maniglia di rotazione sopra la forma */
-.shape-rotate-handle {
+/* Maniglia di rotazione sopra l'elemento */
+.layer-rotate-handle {
   width: 26px;
   height: 26px;
   background: var(--ui-purple);
@@ -725,11 +519,11 @@
   line-height: 26px;
   cursor: grab;
 }
-.shape-rotate-handle::after { inset: -9px; }
-.shape-rotate-handle:active { cursor: grabbing; }
+.layer-rotate-handle::after { inset: -9px; }
+.layer-rotate-handle:active { cursor: grabbing; }
 
 /* Bottone elimina in alto a destra */
-.shape-delete-btn {
+.layer-delete-btn {
   width: 24px;
   height: 24px;
   background: #FF5252;
@@ -741,10 +535,29 @@
   line-height: 24px;
   cursor: pointer;
 }
-.shape-delete-btn::after { inset: -10px; }
-.shape-delete-btn:hover {
+.layer-delete-btn::after { inset: -10px; }
+.layer-delete-btn:hover {
   background: #D32F2F;
   transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Bottone "cambia foto" sotto una cornice piena */
+.photo-change-btn {
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-ink-soft);
+  color: #FFFFFF;
+  cursor: pointer;
+}
+.photo-change-btn::after { inset: -6px; }
+.photo-change-btn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .empty-zone {

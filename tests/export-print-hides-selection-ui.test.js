@@ -2,11 +2,8 @@ const { readCss } = require('./helpers/read-css');
 
 const css = readCss('print');
 
-const selectionUiClasses = [
-  'photo-handle',
-  'photo-rotate-handle',
-  'photo-delete-btn',
-];
+const selectionUiClasses = ['photo-change-btn'];
+const retiredHandleClasses = ['photo-handle', 'photo-rotate-handle', 'photo-delete-btn', 'remove-btn', 'drag-handle'];
 
 const selectedElementClasses = ['photo-el', 'shape-el'];
 
@@ -58,6 +55,10 @@ describe('print hides photo and shape selection UI', () => {
 });
 
 describe('the selection layer never shows in print or export', () => {
+  test.each(retiredHandleClasses)('no rule names the retired in-element control .%s', className => {
+    expect(css).not.toMatch(new RegExp(`\\.${className}\\b`));
+  });
+
   test('PNG export hides #selection-layer', () => {
     expect(hasRule(allRules, 'body.exporting-png #selection-layer', hidden)).toBe(true);
   });

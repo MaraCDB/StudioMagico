@@ -3,14 +3,6 @@ const { firePointer } = require('./helpers/pointer');
 
 const canvasRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
 
-function stubRect(element, rect) {
-  element.getBoundingClientRect = () => ({
-    ...rect,
-    right: rect.left + rect.width,
-    bottom: rect.top + rect.height,
-  });
-}
-
 function openEditor() {
   const app = loadApp();
   const { window } = app;
@@ -21,6 +13,10 @@ function openEditor() {
   const canvas = window.document.getElementById('card-canvas');
   canvas.getBoundingClientRect = () => canvasRect;
   return { ...app, canvas };
+}
+
+function layerControl(window, selector) {
+  return window.document.querySelector(`#selection-layer ${selector}`);
 }
 
 describe('kit piece element', () => {
@@ -92,11 +88,9 @@ describe('kit piece element', () => {
   });
 
   test('the corner handle resizes the piece', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addKitPiece('test', 'hero');
-    const element = canvas.querySelector('.kitpiece-el');
-    stubRect(element, { left: 245, top: 129, width: 210, height: 210 });
-    const handle = element.querySelector('.photo-handle-br');
+    const handle = layerControl(window, '.layer-handle-se');
     firePointer(handle, 'pointerdown', { clientX: 455, clientY: 339 });
     firePointer(handle, 'pointermove', { clientX: 560, clientY: 444 });
     expect(window.APP_STATE.kitPieces[0].widthPct).toBeGreaterThan(30);
@@ -104,11 +98,9 @@ describe('kit piece element', () => {
   });
 
   test('the rotate handle rotates the piece', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addKitPiece('test', 'hero');
-    const element = canvas.querySelector('.kitpiece-el');
-    stubRect(element, { left: 245, top: 129, width: 210, height: 210 });
-    const handle = element.querySelector('.photo-rotate-handle');
+    const handle = layerControl(window, '.layer-rotate-handle');
     firePointer(handle, 'pointerdown', { clientX: 350, clientY: 100 });
     firePointer(handle, 'pointermove', { clientX: 450, clientY: 234 });
     expect(window.APP_STATE.kitPieces[0].rotation).not.toBe(0);
@@ -118,17 +110,15 @@ describe('kit piece element', () => {
   test('the delete button removes the piece from the DOM and the state', () => {
     const { window, canvas } = app;
     window.editor.addKitPiece('test', 'hero');
-    const element = canvas.querySelector('.kitpiece-el');
-    element.querySelector('.photo-delete-btn').click();
+    layerControl(window, '.layer-delete-btn').click();
     expect(canvas.querySelector('.kitpiece-el')).toBeNull();
     expect(window.APP_STATE.kitPieces).toHaveLength(0);
   });
 
   test('the delete button pointerdown does not start a drag', () => {
-    const { window, canvas } = app;
+    const { window } = app;
     window.editor.addKitPiece('test', 'hero');
-    const element = canvas.querySelector('.kitpiece-el');
-    firePointer(element.querySelector('.photo-delete-btn'), 'pointerdown');
+    firePointer(layerControl(window, '.layer-delete-btn'), 'pointerdown');
     expect(window.PointerDrag.isActive()).toBe(false);
   });
 
@@ -171,7 +161,7 @@ describe('kit piece element', () => {
       firePointer(element, 'pointerdown', { clientX: 350, clientY: 233 });
       firePointer(element, 'pointerup');
       expect(window.APP_STATE.selectedKitPieceId).toBe(piece.id);
-      element.querySelector('.photo-delete-btn').click();
+      layerControl(window, '.layer-delete-btn').click();
       expect(canvas.querySelector('.kitpiece-el')).toBeNull();
       expect(window.APP_STATE.kitPieces).toHaveLength(0);
       expect(consoleError).not.toHaveBeenCalled();

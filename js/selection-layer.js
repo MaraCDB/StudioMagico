@@ -1,6 +1,10 @@
 (function (root) {
   const edgeMargin = 22;
-  const handleNames = ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw'];
+  const handleNamesByMode = {
+    sides: ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw'],
+    corners: ['nw', 'ne', 'se', 'sw'],
+    none: [],
+  };
   const handleCursors = {
     n: 'ns-resize',
     s: 'ns-resize',
@@ -11,19 +15,19 @@
     ne: 'nesw-resize',
     sw: 'nesw-resize',
   };
+  const centreScaleLimits = { min: 5, max: 95 };
 
+  const descriptors = {};
   let stageEl = null;
   let sheetEl = null;
   let layerEl = null;
   let outlineEl = null;
-  let rotateEl = null;
-  let deleteEl = null;
-  let handleEls = {};
-  let currentShapeId = null;
+  let controls = { handles: {}, rotate: null, remove: null, extras: [] };
+  let selection = null;
   let teardown = null;
 
-  function currentShape() {
-    return currentShapeId ? root.editor.getShape(currentShapeId) : undefined;
+  function selectedDescriptor() {
+    return selection ? descriptors[selection.kind] : undefined;
   }
 
   function usableArea(stageRect) {
@@ -64,39 +68,87 @@
   }
 
   /**
-   * Repositions the handles of the selected shape. Handles that would fall outside
+   * Repositions the controls of the selected element. Handles that would fall outside
    * the visible stage area are pinned to its nearest inner point, clear of the zoom controls.
-   * The rotate handle and the delete button step inward to stay 44 px from the other points.
+   * The rotate handle, the delete button and the extra buttons step inward to stay 44 px from the other points.
+   * Hides the layer when the selected element no longer exists.
    */
   function refresh() {
-    const shape = currentShape();
-    if (!layerEl || !shape) {
+    const descriptor = selectedDescriptor();
+    if (!layerEl || !descriptor) {
+      hide();
+      return;
+    }
+    const sheetRect = sheetEl.getBoundingClientRect();
+    const box = descriptor.getBox(selection.id, sheetRect);
+    if (!box) {
       hide();
       return;
     }
     const stageRect = stageEl.getBoundingClientRect();
-    const points = root.ShapeGeometry.handlePoints(shape, sheetEl.getBoundingClientRect());
+    const points = root.ShapeGeometry.handlePoints(box, sheetRect);
     const area = usableArea(stageRect);
     const blocked = area ? zoomControlsRect(stageRect) : null;
     const toLocal = (point) => ({ x: point.x - stageRect.left, y: point.y - stageRect.top });
     const pinHandle = (point) => (area ? root.ShapeGeometry.pinPoint(toLocal(point), area, edgeMargin, blocked) : toLocal(point));
-    const placeControl = (point, placedPoints) => (area
-      ? root.ShapeGeometry.separatePoint(toLocal(point), placedPoints, area, edgeMargin, blocked)
-      : toLocal(point));
-    const handlePositions = handleNames.map((name) => pinHandle(points[name]));
-    const rotatePosition = placeControl(points.rotate, handlePositions);
-    const deletePosition = placeControl(points.remove, [...handlePositions, rotatePosition]);
-    handleNames.forEach((name, index) => placeAt(handleEls[name], handlePositions[index]));
-    placeAt(rotateEl, rotatePosition);
-    placeAt(deleteEl, deletePosition);
-    placeOutline(points.outline.map(toLocal), shape.rotation || 0);
+    const placeControl = (element, point, placedPoints) => {
+      const position = area
+        ? root.ShapeGeometry.separatePoint(toLocal(point), placedPoints, area, edgeMargin, blocked)
+        : toLocal(point);
+      placeAt(element, position);
+      placedPoints.push(position);
+    };
+    const placedPoints = Object.entries(controls.handles).map(([name, handleEl]) => {
+      const position = pinHandle(points[name]);
+      placeAt(handleEl, position);
+      return position;
+    });
+    if (controls.rotate) placeControl(controls.rotate, points.rotate, placedPoints);
+    if (controls.remove) placeControl(controls.remove, points.remove, placedPoints);
+    controls.extras.forEach((extraEl) => placeControl(extraEl, points.s, placedPoints));
+    placeOutline(points.outline.map(toLocal), box.rotation || 0);
     layerEl.hidden = false;
   }
 
-  /** Hides the layer and forgets the selected shape. */
+  /** Hides the layer and forgets the selected element. */
   function hide() {
-    currentShapeId = null;
+    selection = null;
     if (layerEl) layerEl.hidden = true;
+  }
+
+  /**
+   * Registers how the layer reads and writes one element type.
+   * @param {string} kind state array name, for example 'photos'
+   * @param {{
+   *   getBox: function(string, DOMRect): ({xPct: number, yPct: number, widthPct: number, heightPct: number, rotation: number}|undefined),
+   *   handles: 'sides'|'corners'|'none',
+   *   resize?: 'anchored'|'centre',
+   *   rotate: boolean,
+   *   remove: boolean,
+   *   update?: function(string, object, {snapshot: boolean}): boolean,
+   *   removeElement?: function(string): void,
+   *   extraButtons?: Array<{className: string, label: string, ariaLabel: string, visible: function(string): boolean, onClick: function(string): void}>
+   * }} descriptor getBox heightPct is in sheet-width units; update returns true when the element changed;
+   *   an extra button label is trusted markup
+   */
+  function registerKind(kind, descriptor) {
+    descriptors[kind] = descriptor;
+  }
+
+  /**
+   * Shows the controls of an element. Visibility of the extra buttons is read here.
+   * @param {string} kind registered element type
+   * @param {string} id element id
+   */
+  function show(kind, id) {
+    const descriptor = descriptors[kind];
+    if (!layerEl || !descriptor) {
+      hide();
+      return;
+    }
+    selection = { kind, id };
+    buildControls(descriptor, id);
+    refresh();
   }
 
   /**
@@ -104,124 +156,159 @@
    * @param {string} id shape id
    */
   function showShape(id) {
-    currentShapeId = id;
-    refresh();
+    show('shapes', id);
   }
 
-  /** @returns {string|null} id of the shape whose handles are shown */
+  /** @returns {{kind: string, id: string}|null} the element whose controls are shown */
+  function current() {
+    return selection ? { ...selection } : null;
+  }
+
+  /** @returns {string|null} id of the element whose controls are shown */
   function currentId() {
-    return currentShapeId;
+    return selection ? selection.id : null;
   }
 
   function startState() {
-    const shape = currentShape();
-    if (!shape) return null;
+    const descriptor = selectedDescriptor();
+    if (!descriptor) return null;
+    const sheetRect = sheetEl.getBoundingClientRect();
+    const box = descriptor.getBox(selection.id, sheetRect);
+    if (!box) return null;
+    return { descriptor, id: selection.id, box: { ...box, rotation: box.rotation || 0 }, sheetRect };
+  }
+
+  function boxCentre(start) {
     return {
-      shape: {
-        xPct: shape.xPct,
-        yPct: shape.yPct,
-        widthPct: shape.widthPct,
-        heightPct: shape.heightPct,
-        rotation: shape.rotation || 0,
-      },
-      sheetRect: sheetEl.getBoundingClientRect(),
+      x: start.sheetRect.left + start.box.xPct / 100 * start.sheetRect.width,
+      y: start.sheetRect.top + start.box.yPct / 100 * start.sheetRect.height,
     };
   }
 
-  function restoreShape(start) {
-    if (currentShapeId && root.editor.getShape(currentShapeId)) {
-      root.editor.updateShape(currentShapeId, start.shape, { snapshot: false });
-    }
-  }
-
-  function attachResize(handleEl, handleName) {
+  function attachGesture(controlEl, { begin, patchFor }) {
     let start = null;
-    let grabOffset = null;
     let snapshotTaken = false;
-    root.PointerDrag.attach(handleEl, {
+    root.PointerDrag.attach(controlEl, {
       onStart: (event) => {
         start = startState();
         if (!start) return false;
         event.stopPropagation();
-        const exactPoint = root.ShapeGeometry.handlePoints(start.shape, start.sheetRect)[handleName];
-        grabOffset = { x: event.clientX - exactPoint.x, y: event.clientY - exactPoint.y };
+        begin(start, event);
         snapshotTaken = false;
       },
       onMove: (event) => {
+        const changed = start.descriptor.update(start.id, patchFor(start, event), { snapshot: !snapshotTaken });
+        if (changed) snapshotTaken = true;
+        refresh();
+      },
+      onCancel: () => {
+        start.descriptor.update(start.id, start.box, { snapshot: false });
+        refresh();
+      },
+    });
+  }
+
+  function attachResize(handleEl, handleName) {
+    let grabOffset = null;
+    let startPointer = null;
+    let centre = null;
+    attachGesture(handleEl, {
+      begin: (start, event) => {
+        const exactPoint = root.ShapeGeometry.handlePoints(start.box, start.sheetRect)[handleName];
+        grabOffset = { x: event.clientX - exactPoint.x, y: event.clientY - exactPoint.y };
+        startPointer = { x: event.clientX, y: event.clientY };
+        centre = boxCentre(start);
+      },
+      patchFor: (start, event) => {
+        if (start.descriptor.resize === 'centre') {
+          return root.ShapeGeometry.scaleFromCentre(
+            start.box, startPointer, { x: event.clientX, y: event.clientY }, centre, centreScaleLimits,
+          );
+        }
         const pointer = {
           x: event.clientX - grabOffset.x - start.sheetRect.left,
           y: event.clientY - grabOffset.y - start.sheetRect.top,
         };
         const sheet = { width: start.sheetRect.width, height: start.sheetRect.height };
-        const changed = root.editor.updateShape(
-          currentShapeId,
-          root.ShapeGeometry.resizeFromHandle(start.shape, handleName, pointer, sheet),
-          { snapshot: !snapshotTaken },
-        );
-        if (changed) snapshotTaken = true;
+        return root.ShapeGeometry.resizeFromHandle(start.box, handleName, pointer, sheet);
       },
-      onCancel: () => restoreShape(start),
     });
   }
 
-  function attachRotate(handleEl) {
-    let start = null;
+  function attachRotate(rotateEl) {
     let centre = null;
     let startAngle = 0;
-    let snapshotTaken = false;
-    root.PointerDrag.attach(handleEl, {
-      onStart: (event) => {
-        start = startState();
-        if (!start) return false;
-        event.stopPropagation();
-        centre = {
-          x: start.sheetRect.left + start.shape.xPct / 100 * start.sheetRect.width,
-          y: start.sheetRect.top + start.shape.yPct / 100 * start.sheetRect.height,
-        };
+    attachGesture(rotateEl, {
+      begin: (start, event) => {
+        centre = boxCentre(start);
         startAngle = Math.atan2(event.clientY - centre.y, event.clientX - centre.x);
-        snapshotTaken = false;
       },
-      onMove: (event) => {
+      patchFor: (start, event) => {
         const angle = Math.atan2(event.clientY - centre.y, event.clientX - centre.x);
-        const changed = root.editor.updateShape(
-          currentShapeId,
-          { rotation: (start.shape.rotation + (angle - startAngle) * 180 / Math.PI) % 360 },
-          { snapshot: !snapshotTaken },
-        );
-        if (changed) snapshotTaken = true;
+        return { rotation: (start.box.rotation + (angle - startAngle) * 180 / Math.PI) % 360 };
       },
-      onCancel: () => restoreShape(start),
     });
   }
 
-  function buildLayer() {
-    layerEl.replaceChildren();
-    outlineEl = document.createElement('div');
-    outlineEl.className = 'selection-outline';
-    layerEl.appendChild(outlineEl);
-    handleEls = {};
-    handleNames.forEach((name) => {
+  function createButton(className, onClick) {
+    const buttonEl = document.createElement('div');
+    buttonEl.className = className;
+    buttonEl.addEventListener('pointerdown', (event) => event.stopPropagation());
+    buttonEl.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (selection) onClick(selection.id);
+    });
+    layerEl.appendChild(buttonEl);
+    return buttonEl;
+  }
+
+  function createExtraButton(extra) {
+    const buttonEl = document.createElement('button');
+    buttonEl.type = 'button';
+    buttonEl.className = extra.className;
+    buttonEl.title = extra.ariaLabel;
+    buttonEl.setAttribute('aria-label', extra.ariaLabel);
+    buttonEl.innerHTML = extra.label;
+    buttonEl.addEventListener('pointerdown', (event) => event.stopPropagation());
+    buttonEl.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (selection) extra.onClick(selection.id);
+    });
+    layerEl.appendChild(buttonEl);
+    return buttonEl;
+  }
+
+  function buildControls(descriptor, id) {
+    layerEl.replaceChildren(outlineEl);
+    const handles = {};
+    handleNamesByMode[descriptor.handles].forEach((name) => {
       const handleEl = document.createElement('div');
-      handleEl.className = `shape-handle shape-handle-${name}`;
+      handleEl.className = `layer-handle layer-handle-${name}`;
       handleEl.style.cursor = handleCursors[name];
       layerEl.appendChild(handleEl);
       attachResize(handleEl, name);
-      handleEls[name] = handleEl;
+      handles[name] = handleEl;
     });
-    rotateEl = document.createElement('div');
-    rotateEl.className = 'shape-rotate-handle';
-    rotateEl.textContent = '⟳';
-    layerEl.appendChild(rotateEl);
-    attachRotate(rotateEl);
-    deleteEl = document.createElement('div');
-    deleteEl.className = 'shape-delete-btn';
-    deleteEl.textContent = '×';
-    deleteEl.addEventListener('pointerdown', (event) => event.stopPropagation());
-    deleteEl.addEventListener('click', (event) => {
-      event.stopPropagation();
-      if (currentShapeId) root.editor._removeShape(currentShapeId);
-    });
-    layerEl.appendChild(deleteEl);
+    let rotateEl = null;
+    if (descriptor.rotate) {
+      rotateEl = document.createElement('div');
+      rotateEl.className = 'layer-rotate-handle';
+      rotateEl.textContent = '⟳';
+      layerEl.appendChild(rotateEl);
+      attachRotate(rotateEl);
+    }
+    let removeEl = null;
+    if (descriptor.remove) {
+      removeEl = createButton('layer-delete-btn', (selectedId) => {
+        descriptor.removeElement(selectedId);
+        refresh();
+      });
+      removeEl.textContent = '×';
+    }
+    const extras = (descriptor.extraButtons || [])
+      .filter((extra) => extra.visible(id))
+      .map(createExtraButton);
+    controls = { handles, rotate: rotateEl, remove: removeEl, extras };
   }
 
   /**
@@ -240,8 +327,11 @@
       stage.appendChild(layerEl);
     }
     layerEl.hidden = true;
-    currentShapeId = null;
-    buildLayer();
+    selection = null;
+    outlineEl = document.createElement('div');
+    outlineEl.className = 'layer-outline';
+    layerEl.replaceChildren(outlineEl);
+    controls = { handles: {}, rotate: null, remove: null, extras: [] };
     const stopViewChanges = root.SheetStage.onViewChange(refresh);
     root.addEventListener('resize', refresh);
     teardown = () => {
@@ -251,7 +341,7 @@
     };
   }
 
-  const api = { mount, showShape, hide, refresh, currentId };
+  const api = { mount, registerKind, show, showShape, hide, refresh, current, currentId };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SelectionLayer = api;

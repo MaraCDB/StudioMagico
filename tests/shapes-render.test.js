@@ -256,7 +256,7 @@ describe('shapes render in tight boxes', () => {
   test('the corner handle scales width and height together', () => {
     const { data, el } = addAndFind(app, 'rettangolo');
     const { nw, se } = app.window.ShapeGeometry.handlePoints(data, canvasRect);
-    const handle = app.window.document.querySelector('#selection-layer .shape-handle-se');
+    const handle = app.window.document.querySelector('#selection-layer .layer-handle-se');
     firePointer(handle, 'pointerdown', { clientX: se.x, clientY: se.y });
     firePointer(handle, 'pointermove', { clientX: 2 * se.x - nw.x, clientY: 2 * se.y - nw.y });
     firePointer(handle, 'pointerup');
@@ -275,7 +275,7 @@ describe('shape CSS', () => {
     const css = readCss('canvas');
     expect(css).toMatch(/\.shape-el\s*\{[^}]*pointer-events:\s*none;/);
     expect(css).toMatch(/#selection-layer\s*\{[^}]*pointer-events:\s*none;/);
-    expect(css).toMatch(/\.shape-handle,\s*\.shape-rotate-handle,\s*\.shape-delete-btn\s*\{[^}]*pointer-events:\s*auto;/);
+    expect(css).toMatch(/\.layer-handle,\s*\.layer-rotate-handle,\s*\.layer-delete-btn,\s*\.photo-change-btn\s*\{[^}]*pointer-events:\s*auto;/);
     expect(css).toMatch(/\.shape-svg \.shape-hit\s*\{[^}]*pointer-events:\s*stroke;/);
   });
 
