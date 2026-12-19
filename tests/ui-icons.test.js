@@ -4,7 +4,7 @@ const REQUIRED = [
   'house', 'arrow-counter-clockwise', 'arrow-clockwise', 'check-fat', 'printer', 'floppy-disk',
   'star', 'image', 'arrows-counter-clockwise', 'trash', 'sticker', 'text-aa', 'tape',
   'paint-brush', 'shapes', 'paint-roller', 'camera', 'corners-out', 'corners-in', 'notebook',
-  'x', 'arrow-left', 'arrow-right', 'arrow-down', 'arrow-down-right', 'arrow-up-right',
+  'x', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down','arrow-down-right', 'arrow-up-right',
   'paint-bucket', 'eraser', 'check-circle', 'x-circle', 'play', 'hourglass', 'paw-print',
   'pizza', 'heart', 'sparkle', 'confetti', 'globe', 'cake', 'tree-evergreen', 'rocket', 'horse',
   'tree', 'car', 'magic-wand', 'file', 'ruler', 'upload-simple', 'palette', 'gradient',

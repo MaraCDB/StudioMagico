@@ -454,8 +454,9 @@ window.editor = {
     }
     const stageEl = document.getElementById('canvas-wrapper');
     window.SheetStage.mount({ stageEl, sheetEl: canvas });
-    window.SelectionLayer.mount(stageEl, canvas);
+    window.SelectionLayer.mount(stageEl, canvas, { onChange: () => this._updateLayerButtons() });
     this._registerSelectionKinds();
+    this._bindLayerButtons();
     window.SheetStage.setSheetSize(
       window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
     );
@@ -1060,6 +1061,105 @@ window.editor = {
     this._applyBrushZ();
   },
 
+  _isColoringPage() {
+    const canvas = document.getElementById('card-canvas');
+    return Boolean(canvas && canvas.classList.contains('coloring-page'));
+  },
+
+  _brushStrokeBoxes(strokes, sheetSize) {
+    return (Array.isArray(strokes) ? strokes : [])
+      .filter((stroke) => stroke && stroke.type !== 'fill' && Array.isArray(stroke.points) && stroke.points.length > 0)
+      .map((stroke) => {
+        const xs = stroke.points.map((point) => point.x * sheetSize.width);
+        const ys = stroke.points.map((point) => point.y * sheetSize.height);
+        const padding = (stroke.size || 10) / 2;
+        const left = Math.min(...xs) - padding;
+        const right = Math.max(...xs) + padding;
+        const top = Math.min(...ys) - padding;
+        const bottom = Math.max(...ys) + padding;
+        return { cx: (left + right) / 2, cy: (top + bottom) / 2, width: right - left, height: bottom - top, rotation: 0 };
+      });
+  },
+
+  /**
+   * Boxes in sheet pixels used to decide which elements overlap; the brush is left out on a colouring page.
+   * @returns {Map<string, Array<{cx: number, cy: number, width: number, height: number, rotation: number}>>}
+   *   keyed kind:id, the brush sheet as brush:brush with one box per painted stroke
+   */
+  _layerBoxes() {
+    const boxes = new Map();
+    const canvas = document.getElementById('card-canvas');
+    const state = window.APP_STATE;
+    if (!canvas || !state) return boxes;
+    const sheetSize = window.SheetStage.layoutSize(canvas);
+    const sheetRect = canvas.getBoundingClientRect();
+    window.LayerOrder.currentOrder(state).forEach(({ kind, id }) => {
+      if (kind === 'brush') return;
+      const box = window.SelectionLayer.boxOf(kind, id, sheetRect);
+      boxes.set(`${kind}:${id}`, box ? [{
+        cx: box.xPct / 100 * sheetSize.width,
+        cy: box.yPct / 100 * sheetSize.height,
+        width: box.widthPct / 100 * sheetSize.width,
+        height: box.heightPct / 100 * sheetSize.width,
+        rotation: box.rotation || 0
+      }] : []);
+    });
+    if (!this._isColoringPage()) boxes.set('brush:brush', this._brushStrokeBoxes(state.brushStrokes, sheetSize));
+    return boxes;
+  },
+
+  _layerStep(direction, boxes) {
+    const selected = this.selectedElement();
+    if (!selected) return null;
+    const boxesByKey = boxes || this._layerBoxes();
+    const boxesOf = (entry) => boxesByKey.get(`${entry.kind}:${entry.id}`) || [];
+    const overlaps = (first, second) => boxesOf(first).some((firstBox) =>
+      boxesOf(second).some((secondBox) => window.LayerOrder.boxesOverlap(firstBox, secondBox)));
+    const order = window.LayerOrder.currentOrder(window.APP_STATE);
+    const fixedBrushIndex = this._isColoringPage() ? order.findIndex((entry) => entry.kind === 'brush') : -1;
+    const movable = order.filter((_, index) => index !== fixedBrushIndex);
+    const stepped = window.LayerOrder.step(movable, selected, direction, overlaps);
+    if (stepped && fixedBrushIndex !== -1) stepped.splice(fixedBrushIndex, 0, order[fixedBrushIndex]);
+    return stepped;
+  },
+
+  /**
+   * Moves the selected element just past the nearest overlapping element, as one undo step.
+   * @param {'up'|'down'} direction
+   * @returns {boolean} true when the order changed
+   */
+  moveLayer(direction) {
+    const stepped = this._layerStep(direction);
+    if (!stepped) return false;
+    this.saveSnapshot();
+    window.LayerOrder.applyOrder(window.APP_STATE, stepped);
+    this._applyLayerOrder();
+    this._updateLayerButtons();
+    return true;
+  },
+
+  /** Shows the "Porta su" / "Porta giù" buttons with a selection and disables a direction with nothing to pass. */
+  _updateLayerButtons() {
+    const buttons = document.querySelectorAll('[data-layer-action]');
+    if (buttons.length === 0) return;
+    const hasSelection = Boolean(window.APP_STATE && this.selectedElement());
+    const boxes = hasSelection ? this._layerBoxes() : null;
+    buttons.forEach((button) => {
+      button.hidden = !hasSelection;
+      button.disabled = !hasSelection || !this._layerStep(button.dataset.layerAction, boxes);
+    });
+  },
+
+  _bindLayerButtons() {
+    document.querySelectorAll('[data-layer-action]').forEach((button) => {
+      button.onclick = (event) => {
+        event.stopPropagation();
+        this.moveLayer(button.dataset.layerAction);
+      };
+    });
+    this._updateLayerButtons();
+  },
+
   /**
    * Rimuove gli sticker dal DOM e li ricrea a partire da
    * APP_STATE.stickers[]. Utile per undo/redo futuri.
@@ -1151,6 +1251,7 @@ window.editor = {
       },
       onEnd: () => {
         el.classList.remove('dragging');
+        if (snapshotTaken) this._updateLayerButtons();
       },
       onCancel: () => {
         data.x = startX;
@@ -1459,6 +1560,7 @@ window.editor = {
       },
       onEnd: () => {
         if (onTap && !moved) onTap();
+        if (moved) this._updateLayerButtons();
       },
       onCancel: () => {
         data.xPct = startX;
@@ -1490,6 +1592,7 @@ window.editor = {
   /** Clears the selection of every element type, including the tape popup. */
   clearSelection() {
     this._clearSelectionExcept(null);
+    this._updateLayerButtons();
   },
 
   /**
@@ -2445,6 +2548,9 @@ window.editor = {
         window.SelectionLayer.refresh();
         moved = true;
       },
+      onEnd: () => {
+        if (moved) this._updateLayerButtons();
+      },
       onCancel: () => {
         data.xPct = startX;
         data.yPct = startY;
@@ -2792,7 +2898,10 @@ window.editor = {
         data.y = newY;
         window.SelectionLayer.refresh();
       },
-      onEnd: () => el.classList.remove('dragging'),
+      onEnd: () => {
+        el.classList.remove('dragging');
+        if (snapshotTaken) this._updateLayerButtons();
+      },
       onCancel: () => {
         data.x = startX;
         data.y = startY;
@@ -2996,6 +3105,7 @@ window.editor = {
       onEnd: () => {
         wrapper.classList.remove('dragging');
         if (!moved) return;
+        this._updateLayerButtons();
         const swallowClick = (clickEvent) => {
           clickEvent.stopPropagation();
           clickEvent.preventDefault();

@@ -25,6 +25,7 @@
   let controls = { handles: {}, rotate: null, remove: null, extras: [] };
   let selection = null;
   let teardown = null;
+  let notifyChange = () => {};
 
   function selectedDescriptor() {
     return selection ? descriptors[selection.kind] : undefined;
@@ -114,6 +115,7 @@
   function hide() {
     selection = null;
     if (layerEl) layerEl.hidden = true;
+    notifyChange();
   }
 
   /**
@@ -149,6 +151,20 @@
     selection = { kind, id };
     buildControls(descriptor, id);
     refresh();
+    notifyChange();
+  }
+
+  /**
+   * Reads the box of any element through its registered type.
+   * @param {string} kind registered element type
+   * @param {string} id element id
+   * @param {DOMRect} sheetRect on-screen rect of the sheet
+   * @returns {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation: number}|undefined}
+   *   heightPct is in sheet-width units
+   */
+  function boxOf(kind, id, sheetRect) {
+    const descriptor = descriptors[kind];
+    return descriptor ? descriptor.getBox(id, sheetRect) : undefined;
   }
 
   /**
@@ -201,6 +217,7 @@
         if (changed) snapshotTaken = true;
         refresh();
       },
+      onEnd: () => notifyChange(),
       onCancel: () => {
         start.descriptor.update(start.id, start.box, { snapshot: false });
         refresh();
@@ -315,11 +332,13 @@
    * Builds the layer inside the stage and keeps it in step with the sheet view.
    * @param {HTMLElement} stage the clipping stage that holds the sheet
    * @param {HTMLElement} sheet the sheet element
+   * @param {{onChange?: function(): void}} [options] onChange runs when the controls show, hide or finish a drag
    */
-  function mount(stage, sheet) {
+  function mount(stage, sheet, { onChange = () => {} } = {}) {
     if (teardown) teardown();
     stageEl = stage;
     sheetEl = sheet;
+    notifyChange = onChange;
     layerEl = stage.querySelector('#selection-layer');
     if (!layerEl) {
       layerEl = document.createElement('div');
@@ -341,7 +360,7 @@
     };
   }
 
-  const api = { mount, registerKind, show, showShape, hide, refresh, current, currentId };
+  const api = { mount, registerKind, show, showShape, hide, refresh, current, currentId, boxOf };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SelectionLayer = api;

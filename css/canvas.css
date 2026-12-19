@@ -43,6 +43,17 @@
   touch-action: manipulation;
 }
 
+.zoom-button.layer-button[hidden] {
+  display: none;
+}
+
+.zoom-button.layer-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
 #card-canvas {
   position: absolute;
   left: 0;
