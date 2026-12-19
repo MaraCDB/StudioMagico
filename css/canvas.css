@@ -347,6 +347,10 @@
   touch-action: none;
 }
 
+#card-canvas.coloring-page #brush-canvas {
+  z-index: 1;
+}
+
 #brush-canvas.brush-tab-active {
   pointer-events: all;
   cursor: crosshair;
@@ -358,7 +362,9 @@
    modalità pennello vanno "trasparenti agli eventi". */
 #card-canvas.brush-tab-active .sticker-el,
 #card-canvas.brush-tab-active .text-el,
-#card-canvas.brush-tab-active .tape-el {
+#card-canvas.brush-tab-active .tape-el,
+#card-canvas.brush-tab-active .photo-el,
+#card-canvas.brush-tab-active .shape-el {
   pointer-events: none;
 }
 

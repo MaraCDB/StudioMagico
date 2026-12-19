@@ -908,10 +908,13 @@ window.editor = {
 
     // rimuovi eventuali svg template precedenti (idempotente)
     canvas.querySelectorAll('svg.template-svg').forEach(el => el.remove());
+    canvas.classList.toggle('coloring-page', Boolean(tpl.isColoringPage));
 
     const safeSvg = window.SafeValues.buildSafeSvg(tpl.svg, document);
     if (safeSvg) {
-      canvas.style.background = tpl.kitId ? window.SafeValues.sanitizeBackground(tpl.background, '') : '';
+      canvas.style.background = (tpl.kitId || tpl.isColoringPage)
+        ? window.SafeValues.sanitizeBackground(tpl.background, '')
+        : '';
       // l'SVG va inserito come PRIMO figlio così sta dietro a tutto il resto
       canvas.prepend(safeSvg);
       const svg = canvas.querySelector('svg.template-svg');
@@ -920,7 +923,7 @@ window.editor = {
         svg.style.inset = '0';
         svg.style.width = '100%';
         svg.style.height = '100%';
-        svg.style.zIndex = '0';
+        svg.style.zIndex = tpl.isColoringPage ? '2' : '0';
         svg.style.pointerEvents = 'none';
         // le forme .colorable devono comunque catturare il click
         svg.querySelectorAll('.colorable').forEach(el => {
@@ -932,6 +935,15 @@ window.editor = {
     } else {
       // fallback al gradiente CSS
       canvas.style.background = window.SafeValues.sanitizeBackground(tpl.background, '');
+    }
+
+    if (tpl.isColoringPage && !tpl.transparentLines && window.ColoringLines) {
+      window.ColoringLines.convertColoringSvg(tpl.svg).then((convertedSvg) => {
+        if (!convertedSvg || !window.APP_STATE || window.APP_STATE.template !== tpl) return;
+        tpl.svg = convertedSvg;
+        tpl.transparentLines = true;
+        this._installTemplateBackground();
+      });
     }
   },
 
@@ -2975,12 +2987,6 @@ window.editor = {
     const brushCanvas = document.createElement('canvas');
     brushCanvas.id = 'brush-canvas';
     cardCanvas.appendChild(brushCanvas);
-
-    // in modalità "colora", il brush canvas usa mix-blend-mode: multiply così
-    // le linee nere del disegno sottostante restano sempre in primo piano
-    // (i pixel scuri "passano attraverso" come moltiplicatori)
-    const tpl = window.APP_STATE && window.APP_STATE.template;
-    brushCanvas.style.mixBlendMode = (tpl && tpl.isColoringPage) ? 'multiply' : '';
 
     // adatta subito le dimensioni se il canvas è già stato layoutato
     const setSize = () => {

@@ -1,0 +1,134 @@
+const { loadApp } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
+
+const ORIGINAL_SVG =
+  '<svg class="template-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><image href="data:image/png;base64,AAAA" x="0" y="0" width="2" height="3"/></svg>';
+const CONVERTED_SVG =
+  '<svg class="template-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><image href="data:image/png;base64,BBBB" x="0" y="0" width="2" height="3"/></svg>';
+
+function flushPromises() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function createApp(convertResult) {
+  const app = loadApp({ width: 390, height: 844 });
+  const { window } = app;
+  window.scrollTo = () => {};
+  window.fetch = jest.fn(() => Promise.resolve({ ok: false }));
+  window.localStorage.clear();
+  const convertStub = jest.fn(() =>
+    convertResult instanceof Promise ? convertResult : Promise.resolve(convertResult)
+  );
+  window.ColoringLines.convertColoringSvg = convertStub;
+  return { ...app, convertStub };
+}
+
+function openColoringPage({ convertResult = null, templateOverrides = {} } = {}) {
+  const app = createApp(convertResult);
+  const { window } = app;
+  window.APP_STATE.tipo = 'colora';
+  window.APP_STATE.template = {
+    nome: 'Colora',
+    background: '#FFFFFF',
+    svg: ORIGINAL_SVG,
+    isColoringPage: true,
+    orientation: 'portrait',
+    hasColorable: false,
+    ...templateOverrides,
+  };
+  window.editor.init();
+  return app;
+}
+
+function openBaseTheme(app) {
+  const { window } = app;
+  window.APP_STATE.tipo = 'biglietto';
+  window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+  window.editor.init();
+}
+
+describe('colouring page background and layers', () => {
+  test('marks the sheet as a colouring page', () => {
+    const { document } = openColoringPage();
+    const canvas = document.getElementById('card-canvas');
+    expect(canvas.classList.contains('coloring-page')).toBe(true);
+    expect(canvas.querySelector('svg.template-svg').style.zIndex).toBe('2');
+  });
+
+  test('shows the template background on the sheet', () => {
+    const { document } = openColoringPage({ templateOverrides: { background: 'rgb(170, 230, 200)' } });
+    expect(document.getElementById('card-canvas').style.background).toContain('rgb(170, 230, 200)');
+  });
+
+  test('brush canvas has no blend mode', () => {
+    const { window, document } = openColoringPage();
+    if (!document.getElementById('brush-canvas')) window.editor.initBrushCanvas();
+    expect(document.getElementById('brush-canvas').style.mixBlendMode).toBe('');
+  });
+
+  test('swaps in the converted drawing once', async () => {
+    const { window, document, convertStub } = openColoringPage({ convertResult: CONVERTED_SVG });
+    await flushPromises();
+    expect(window.APP_STATE.template.svg).toContain('BBBB');
+    expect(window.APP_STATE.template.transparentLines).toBe(true);
+    const templateSvgs = document.querySelectorAll('#card-canvas svg.template-svg');
+    expect(templateSvgs).toHaveLength(1);
+    expect(templateSvgs[0].querySelector('image').getAttribute('href')).toContain('BBBB');
+    expect(convertStub).toHaveBeenCalledTimes(1);
+  });
+
+  test('skips the conversion when already done', async () => {
+    const { convertStub } = openColoringPage({
+      convertResult: CONVERTED_SVG,
+      templateOverrides: { transparentLines: true },
+    });
+    await flushPromises();
+    expect(convertStub).not.toHaveBeenCalled();
+  });
+
+  test('keeps the drawing when the conversion fails', async () => {
+    const { window } = openColoringPage({ convertResult: null });
+    await flushPromises();
+    expect(window.APP_STATE.template.svg).toContain('AAAA');
+    expect(window.APP_STATE.template.transparentLines).toBeUndefined();
+  });
+
+  test('drops a stale conversion', async () => {
+    let resolveConversion;
+    const pendingConversion = new Promise((resolve) => {
+      resolveConversion = resolve;
+    });
+    const app = openColoringPage({ convertResult: pendingConversion });
+    const { window } = app;
+    openBaseTheme(app);
+    resolveConversion(CONVERTED_SVG);
+    await flushPromises();
+    expect(window.APP_STATE.template).toBe(window.TEMPLATES.biglietto[0]);
+    expect(window.TEMPLATES.biglietto[0].svg).not.toContain('BBBB');
+  });
+
+  test('non-colouring template keeps z-index 0 and no class', async () => {
+    const app = createApp(CONVERTED_SVG);
+    openBaseTheme(app);
+    await flushPromises();
+    const canvas = app.document.getElementById('card-canvas');
+    expect(canvas.classList.contains('coloring-page')).toBe(false);
+    expect(canvas.querySelector('svg.template-svg').style.zIndex).toBe('0');
+    expect(app.convertStub).not.toHaveBeenCalled();
+  });
+});
+
+describe('colouring page stylesheet', () => {
+  const canvasCss = readCss('canvas');
+
+  test('brush canvas sits below the line drawing on colouring pages', () => {
+    expect(canvasCss).toMatch(/#card-canvas\.coloring-page #brush-canvas\s*\{[^}]*z-index:\s*1;/);
+  });
+
+  test('photos and shapes ignore pointer events while painting', () => {
+    const rule = canvasCss.match(/([^{}]*)\{\s*pointer-events:\s*none;\s*\}/g)
+      .find((block) => block.includes('#card-canvas.brush-tab-active .sticker-el'));
+    expect(rule).toContain('#card-canvas.brush-tab-active .photo-el');
+    expect(rule).toContain('#card-canvas.brush-tab-active .shape-el');
+  });
+});
