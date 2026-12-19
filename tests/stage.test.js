@@ -95,6 +95,29 @@ describe('sheet stage', () => {
     afterEach(() => {
       window.innerHeight = originalInnerHeight;
       window.scrollY = originalScrollY;
+      SheetStage.setRightInset(0);
+    });
+
+    test('desktop right inset narrows the fit width and keeps the sheet left of the panel', () => {
+      setViewport({ innerHeight: 2000 });
+      mountDesktopStage({ top: 0, width: 500 });
+      expect(SheetStage.getFitScale()).toBeCloseTo((500 - 96) / 500, 3);
+      SheetStage.setRightInset(200);
+      expect(SheetStage.getFitScale()).toBeCloseTo((300 - 96) / 500, 3);
+      const view = SheetStage.getView();
+      expect(view.x + 500 * view.scale / 2).toBeCloseTo(300 / 2, 3);
+      SheetStage.setRightInset(0);
+      expect(SheetStage.getFitScale()).toBeCloseTo((500 - 96) / 500, 3);
+    });
+
+    test('desktop zoom survives a right inset', () => {
+      setViewport({ innerHeight: 2000 });
+      mountDesktopStage({ top: 0, width: 500 });
+      for (let step = 0; step < 3; step += 1) SheetStage.zoomIn();
+      const zoomedScale = SheetStage.getView().scale;
+      SheetStage.setRightInset(200);
+      expect(SheetStage.getView().scale).toBe(zoomedScale);
+      expect(SheetStage.getFitScale()).toBeCloseTo((300 - 96) / 500, 3);
     });
 
     describe('framed desktop fit', () => {

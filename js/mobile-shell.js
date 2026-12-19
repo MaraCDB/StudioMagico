@@ -9,6 +9,8 @@
     'action-btn-export',
   ];
   const openSheetSelector = '#toolbar > [id^="panel-"], #tape-popup';
+  const desktopSheetSelector = '#toolbar > [id^="panel-"]';
+  const desktopPanelGap = 16;
   const stripSelector = '.sticker-grid, .color-palette, .color-grid, .bg-palette, .tape-preview-grid, .shape-grid, .font-grid';
   const freeModeLabels = {
     colora: 'Colora',
@@ -179,32 +181,33 @@
 
   /**
    * Measures the open tool sheets and tells the stage how much of its edge they cover.
-   * Portrait mobile: the tallest sheet covers the bottom edge. Landscape: the widest side column covers the right edge,
-   * and the zoom controls shift left of it through --sheet-inset-right on the stage.
-   * Both insets are 0 on desktop and when no sheet is open.
+   * Portrait mobile: the tallest sheet covers the bottom edge. Landscape: the widest side column covers the right edge.
+   * Desktop: the widest panel column covers the right edge, plus a 16px gap; the tape popup is not a column and is ignored.
+   * Whenever there is a right inset the zoom controls shift left of it through --sheet-inset-right on the stage.
+   * The bottom inset is 0 outside portrait mobile, and every inset is 0 when no sheet is open.
    */
   function syncSheetInset() {
     if (!root.SheetStage) return;
     const mode = root.LayoutMode.getMode();
-    const measure = mode === 'mobile' ? 'offsetHeight' : 'offsetWidth';
+    const isPortrait = mode === 'mobile';
+    const isDesktop = mode === 'desktop';
+    const measure = isPortrait ? 'offsetHeight' : 'offsetWidth';
     let inset = 0;
-    if (mode !== 'desktop') {
-      root.document.querySelectorAll(openSheetSelector).forEach((sheet) => {
-        if (!sheet.hidden) inset = Math.max(inset, sheet[measure]);
-      });
-    }
-    const isLandscape = mode === 'mobile-landscape';
+    root.document.querySelectorAll(isDesktop ? desktopSheetSelector : openSheetSelector).forEach((sheet) => {
+      if (!sheet.hidden) inset = Math.max(inset, sheet[measure]);
+    });
+    const rightInset = isPortrait || inset === 0 ? 0 : inset + (isDesktop ? desktopPanelGap : 0);
     const stage = root.document.getElementById('canvas-wrapper');
     if (stage) {
-      if (isLandscape && inset) stage.style.setProperty('--sheet-inset-right', `${inset}px`);
+      if (rightInset > 0) stage.style.setProperty('--sheet-inset-right', `${rightInset}px`);
       else stage.style.removeProperty('--sheet-inset-right');
     }
-    root.SheetStage.setBottomInset(isLandscape ? 0 : inset);
-    root.SheetStage.setRightInset(isLandscape ? inset : 0);
+    root.SheetStage.setBottomInset(isPortrait ? inset : 0);
+    root.SheetStage.setRightInset(rightInset);
   }
 
   /**
-   * Adds a drag handle and a close button to a tool sheet, once. Both are shown by the mobile CSS only.
+   * Adds a drag handle and a close button to a tool sheet, once. The close button shows on every layout; the handle is a phone sheet detail styled by the mobile CSS.
    * @param {HTMLElement} panelEl
    * @param {() => void} onClose called when the close button is pressed
    */

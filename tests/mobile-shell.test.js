@@ -239,12 +239,30 @@ describe('mobile shell', () => {
       expect(rightSpy).toHaveBeenLastCalledWith(0);
     });
 
-    test('desktop sheets never inset the stage from the right', () => {
+    test('desktop panel insets the stage from the right by its width plus 16px and clears it on close', () => {
       const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
       const rightSpy = jest.spyOn(window.SheetStage, 'setRightInset');
+      const bottomSpy = jest.spyOn(window.SheetStage, 'setBottomInset');
+      const wrapper = document.getElementById('canvas-wrapper');
       const panel = document.getElementById('panel-sticker');
-      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 300 });
+      Object.defineProperty(panel, 'offsetWidth', { configurable: true, value: 360 });
       document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(rightSpy).toHaveBeenLastCalledWith(376);
+      expect(bottomSpy).toHaveBeenLastCalledWith(0);
+      expect(wrapper.style.getPropertyValue('--sheet-inset-right')).toBe('376px');
+      document.querySelector('#toolbar .tool-btn[data-tool="sticker"]').click();
+      expect(rightSpy).toHaveBeenLastCalledWith(0);
+      expect(wrapper.style.getPropertyValue('--sheet-inset-right')).toBe('');
+    });
+
+    test('desktop ignores the tape popup', () => {
+      const { window, document } = openEditor('biglietto', { width: 1280, height: 800 });
+      const rightSpy = jest.spyOn(window.SheetStage, 'setRightInset');
+      const popup = document.createElement('div');
+      popup.id = 'tape-popup';
+      document.body.appendChild(popup);
+      Object.defineProperty(popup, 'offsetWidth', { configurable: true, value: 300 });
+      window.MobileShell.syncSheetInset();
       expect(rightSpy).toHaveBeenLastCalledWith(0);
     });
 

@@ -160,7 +160,7 @@
     const mobile = isMobile();
     const padding = mobile ? mobilePadding : desktopStagePadding();
     if (mobile) stageEl.style.height = '';
-    const stageWidth = mobile ? Math.max(0, stageEl.clientWidth - rightInset) : stageEl.clientWidth;
+    const stageWidth = Math.max(0, stageEl.clientWidth - rightInset);
     const stageHeight = mobile ? Math.max(0, stageEl.clientHeight - bottomInset) : sheetSize.height + 2 * padding;
     observedSize = { width: stageEl.clientWidth, height: stageEl.clientHeight };
     if (!stageWidth || !stageHeight || !sheetSize.width || !sheetSize.height) {
@@ -178,12 +178,12 @@
     const scaledStageHeight = sheetSize.height * fitScale + 2 * padding;
     stageEl.style.height = `${scaledStageHeight}px`;
     applyView(ZoomMath.centerView({ width: stageWidth, height: scaledStageHeight }, sheetSize, fitScale));
-    observedSize = { width: stageWidth, height: stageEl.clientHeight };
+    observedSize = { width: stageEl.clientWidth, height: stageEl.clientHeight };
   }
 
   function availableStage() {
-    const width = stageEl.clientWidth;
-    if (isMobile()) return { width: Math.max(0, width - rightInset), height: Math.max(0, stageEl.clientHeight - bottomInset) };
+    const width = Math.max(0, stageEl.clientWidth - rightInset);
+    if (isMobile()) return { width, height: Math.max(0, stageEl.clientHeight - bottomInset) };
     return { width, height: sheetSize.height * fitScale + 2 * desktopStagePadding() };
   }
 
@@ -271,7 +271,7 @@
   }
 
   /**
-   * Sets the width at the right of the stage that the mobile fit must leave free (side panel in landscape); refits when at fit, otherwise keeps the zoom.
+   * Sets the width at the right of the stage that the fit must leave free (side panel column in phone landscape and on desktop); refits when at fit, otherwise keeps the zoom.
    * @param {number} px
    */
   function setRightInset(px) {
