@@ -50,7 +50,7 @@ A pure pixel function turns the image white into transparency while keeping exac
 
 The function is idempotent: applied to an already converted image it returns the same pixels. It works on a `Uint8ClampedArray` in RGBA order, so jest can test it without a real canvas.
 
-A browser wrapper draws the image on an offscreen canvas, applies the function and returns a new `data:image/png;base64,` URL (allowed by `SafeValues.buildSafeSvg`). `rasterFileToColoringSvg` uses it, and the template gets a flag (for example `template.transparentLines: true`) so the conversion runs once.
+A browser wrapper draws the image on an offscreen canvas, applies the function and returns a new `data:image/png;base64,` URL (allowed by `SafeValues.buildSafeSvg`). The conversion runs in one place, `_installTemplateBackground`, for every colouring template without the flag `template.transparentLines: true`: gallery drawings, user uploads, old drafts and saved user templates all go through it. The drawing is shown at once as today, then swapped for the transparent one when the conversion is done (the default background is white, so the swap is not visible).
 
 ### Layers for colouring pages
 
@@ -71,7 +71,7 @@ The `multiply` line in `initBrushCanvas` goes away for colouring pages.
 
 ### Old drafts
 
-A colora draft saved before this change still holds the opaque PNG. When it opens (`_useDraft`), a colouring template without the flag is converted first, then the editor starts. If the conversion fails, the draft opens as today (opaque drawing) and nothing is lost.
+A colora draft saved before this change still holds the opaque PNG and has no flag, so `_installTemplateBackground` converts it when it opens. If the conversion fails, the drawing stays as today (opaque) and nothing is lost. If the user has already left that document when the conversion ends, the result is dropped.
 
 ## Constraints
 
@@ -83,7 +83,6 @@ A colora draft saved before this change still holds the opaque PNG. When it open
 ## Left to the builder
 
 - Name and home of the pixel function (new small module or `js/safe-values.js`-style helper) and the exact flag name.
-- How `_useDraft` waits for the conversion (async path) without breaking its callers and tests.
 - Exact z-index values, as long as the order above holds and tape/stickers/texts stay above.
 
 ## Verification
