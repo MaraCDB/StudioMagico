@@ -121,13 +121,20 @@ describe('editor tool tray stylesheets', () => {
     expect(editorCss).not.toMatch(/gradient\(/);
   });
 
-  test('desktop panels open above the tray only on desktop', () => {
+  test('desktop panels open as a right column with a close button, only on desktop', () => {
     const desktopStart = editorCss.indexOf('@media screen and (min-width: 761px) and (min-height: 501px)');
     expect(desktopStart).toBeGreaterThan(-1);
     const outside = editorCss.slice(0, desktopStart);
-    expect(outside).not.toMatch(/#panel-sticker[^{]*\{[^}]*position:\s*absolute/);
+    expect(outside).not.toMatch(/#panel-sticker[^{]*\{[^}]*position:\s*(absolute|fixed)/);
     const desktop = editorCss.slice(desktopStart);
-    expect(desktop).toMatch(/bottom:\s*calc\(100% \+ 16px\)/);
+    expect(desktop).not.toMatch(/bottom:\s*calc\(100% \+ 16px\)/);
+    expect(desktop).toMatch(/#panel-photo\s*\{[^}]*position:\s*fixed[^}]*right:/);
+    expect(desktop).toMatch(/#toolbar > \[id\^="panel-"\] \.sheet-close\s*\{[^}]*display:\s*block/);
     expect(ruleBody(desktop.replace(/^[^{]*\{/, ''), '#toolbar')).toMatch(/position:\s*fixed/);
+  });
+
+  test('zoom controls move left of any open side panel on every layout', () => {
+    expect(ruleBody(canvasCss, '.zoom-controls')).toMatch(/right:\s*calc\(12px \+ var\(--sheet-inset-right, 0px\)\)/);
+    expect(readCss('mobile')).not.toMatch(/\.zoom-controls/);
   });
 });

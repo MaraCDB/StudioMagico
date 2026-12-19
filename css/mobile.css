@@ -455,10 +455,6 @@
     margin-left: env(safe-area-inset-left, 0px);
   }
 
-  body[class*="mode-editor-"] #canvas-wrapper .zoom-controls {
-    right: calc(12px + var(--sheet-inset-right, 0px));
-  }
-
   body[class*="mode-editor-"] #toolbar {
     width: calc(var(--dock-size) + env(safe-area-inset-right, 0px));
     height: auto;

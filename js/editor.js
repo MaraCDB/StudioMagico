@@ -4286,50 +4286,6 @@ window.editor = {
   },
 
   /**
-   * Aggancia un listener delegato sul document per allineare
-   * verticalmente il pannello del tool al bottone che lo apre
-   * (così non finisce lontano dal click). Solo su desktop —
-   * nel layout mobile di LayoutMode la CSS tiene i pannelli sopra la toolbar.
-   * Idempotente.
-   */
-  _setupToolPanelPositioning() {
-    if (this._toolPanelPositioningWired) return;
-    this._toolPanelPositioningWired = true;
-
-    const TOOLS = ['sticker', 'text', 'tape', 'color', 'background'];
-
-    const reposition = (tool) => {
-      const panel = document.getElementById('panel-' + tool);
-      const btn = document.querySelector(`#toolbar .tool-btn[data-tool="${window.SafeValues.escapeSelectorValue(tool)}"]`);
-      if (!panel || !btn) return;
-      if (window.LayoutMode.isMobile()) {
-        // su mobile lascia che sia la CSS responsive a gestire la posizione
-        panel.style.top = '';
-        return;
-      }
-      panel.style.top = btn.offsetTop + 'px';
-    };
-
-    document.addEventListener('click', (e) => {
-      const btn = e.target && e.target.closest &&
-                  e.target.closest('#toolbar .tool-btn[data-tool]');
-      if (!btn) return;
-      const tool = btn.dataset.tool;
-      if (TOOLS.indexOf(tool) === -1) return;
-      // lascia che tools.js apra/chiuda prima di posizionare
-      requestAnimationFrame(() => reposition(tool));
-    });
-
-    // riallinea tutti i pannelli aperti al resize della finestra
-    window.addEventListener('resize', () => {
-      TOOLS.forEach(t => {
-        const panel = document.getElementById('panel-' + t);
-        if (panel && !panel.hidden) reposition(t);
-      });
-    });
-  },
-
-  /**
    * Aggancia un secondo listener a #btn-restart così che, oltre
    * al restartWizard di wizard.js, l'utente venga riportato alla
    * schermata del menu principale. Idempotente.
@@ -5338,7 +5294,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.editor._setupFreeScreen();
   window.editor._setupRestartToMenu();
   window.editor._setupHeaderLogo();
-  window.editor._setupToolPanelPositioning();
   window.editor._setupSaveTemplateModal();
   window.editor._setupSaveDraftModal();
   window.editor._setupMyTemplatesScreen();

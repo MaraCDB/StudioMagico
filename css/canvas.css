@@ -20,7 +20,7 @@
 
 .zoom-controls {
   position: absolute;
-  right: 12px;
+  right: calc(12px + var(--sheet-inset-right, 0px));
   top: 2px;
   z-index: 5;
   display: flex;
