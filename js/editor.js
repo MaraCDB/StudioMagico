@@ -210,26 +210,24 @@ const EDITABLE_COLLECTIONS = {
 const BADGE_FALLBACK_COLOR = '#5BC0EB';
 const LETTERING_MAX_LENGTH = 40;
 const LETTERING_DEFAULT_WIDTH_PCT = 40;
+const LETTERING_MAX_WIDTH_PCT = 90;
+const LETTERING_MIN_VIEW_WIDTH = 200;
+const LETTERING_VIEW_HEIGHT = 60;
+const LETTERING_TEXT_PADDING = 26;
 const LETTERING_PALETTE_SIZE = 5;
 const LETTERING_DARK_TEXT_COLOR = '#2b2a3a';
 const LETTERING_LIGHT_FILL_LUMINANCE = 0.5;
 const LETTERING_SHAPES = {
   ribbon: {
-    viewBox: '0 0 200 60',
-    path: 'M0 6 H200 L184 30 L200 54 H0 L16 30 Z',
-    textX: 100,
+    buildPath: width => `M0 6 H${width} L${width - 16} 30 L${width} 54 H0 L16 30 Z`,
     textY: 39,
-    maxTextWidth: 148,
     fontFamily: "'Fredoka', 'Baloo 2', sans-serif",
     fontSize: 26,
     glyphWidthRatio: 0.55
   },
   pill: {
-    viewBox: '0 0 200 60',
-    path: 'M30 6 H170 A24 24 0 0 1 170 54 H30 A24 24 0 0 1 30 6 Z',
-    textX: 100,
+    buildPath: width => `M30 6 H${width - 30} A24 24 0 0 1 ${width - 30} 54 H30 A24 24 0 0 1 30 6 Z`,
     textY: 38,
-    maxTextWidth: 148,
     fontFamily: "'Pacifico', cursive",
     fontSize: 24,
     glyphWidthRatio: 0.6
@@ -357,6 +355,11 @@ window.editor = {
       state.letterings = [];
     }
     state.selectedLetteringId = null;
+    if (document.fonts && typeof document.fonts.load === 'function') {
+      Object.values(LETTERING_SHAPES).forEach(shape => {
+        document.fonts.load(this._letteringFont(shape)).catch(() => {});
+      });
+    }
 
     // assicura che lo stato delle forme esista
     if (!Array.isArray(state.shapes)) {
@@ -2149,6 +2152,9 @@ window.editor = {
     const state = window.APP_STATE;
     if (!Array.isArray(state.letterings)) state.letterings = [];
     this.saveSnapshot();
+    const styleKey = this._letteringStyleKey(style);
+    const shape = Object.hasOwn(LETTERING_SHAPES, styleKey) ? LETTERING_SHAPES[styleKey] : null;
+    const viewWidth = shape ? this._letteringViewWidth(text, shape) : LETTERING_MIN_VIEW_WIDTH;
     const data = {
       id: 'lt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
       text,
@@ -2156,7 +2162,7 @@ window.editor = {
       colorIndex,
       xPct: 50,
       yPct: 50,
-      widthPct: LETTERING_DEFAULT_WIDTH_PCT,
+      widthPct: Math.min(LETTERING_MAX_WIDTH_PCT, LETTERING_DEFAULT_WIDTH_PCT * viewWidth / LETTERING_MIN_VIEW_WIDTH),
       rotation: 0,
       z: window.LayerOrder.nextZ(state)
     };
@@ -2182,7 +2188,7 @@ window.editor = {
 
   _createLetteringEl(data) {
     const canvas = document.getElementById('card-canvas');
-    const styleKey = Object.hasOwn(LETTERING_LEGACY_STYLES, data.style) ? LETTERING_LEGACY_STYLES[data.style] : data.style;
+    const styleKey = this._letteringStyleKey(data.style);
     const shape = Object.hasOwn(LETTERING_SHAPES, styleKey) ? LETTERING_SHAPES[styleKey] : null;
     if (!canvas || !shape) return null;
 
@@ -2196,9 +2202,9 @@ window.editor = {
     this._applyLayerZ(el, data);
 
     el.innerHTML =
-      `<svg viewBox="${shape.viewBox}" xmlns="http://www.w3.org/2000/svg">` +
-        `<path class="lettering-shape colorable" d="${shape.path}" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>` +
-        `<text x="${shape.textX}" y="${shape.textY}" text-anchor="middle" font-size="${shape.fontSize}" font-weight="700" fill="#fff"></text>` +
+      '<svg xmlns="http://www.w3.org/2000/svg">' +
+        '<path class="lettering-shape colorable" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>' +
+        `<text y="${shape.textY}" text-anchor="middle" font-size="${shape.fontSize}" font-weight="700" fill="#fff"></text>` +
       '</svg>';
     const colorIndex = Number.isInteger(data.colorIndex) && data.colorIndex >= 0 ? data.colorIndex % LETTERING_PALETTE_SIZE : 0;
     const shapeEl = el.querySelector('.lettering-shape');
@@ -2207,7 +2213,7 @@ window.editor = {
     shapeEl.setAttribute('fill', fillColor);
     this._applyFillTextContrast(el, fillColor);
     el.querySelector('text').style.fontFamily = shape.fontFamily;
-    this._writeLetteringText(el.querySelector('text'), data.text, shape);
+    this._drawLettering(el, data.text, shape);
 
     this._attachPhotoMoveDrag(el, data, 'letterings', () => {
       if (!this._isBucketActive()) this._openLetteringEditor(data.id);
@@ -2224,16 +2230,41 @@ window.editor = {
     return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   },
 
-  _writeLetteringText(textNode, text, shape) {
-    textNode.textContent = text;
-    const estimatedWidth = text.length * shape.fontSize * shape.glyphWidthRatio;
-    if (estimatedWidth > shape.maxTextWidth) {
-      textNode.setAttribute('textLength', shape.maxTextWidth);
-      textNode.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-    } else {
-      textNode.removeAttribute('textLength');
-      textNode.removeAttribute('lengthAdjust');
+  _letteringStyleKey(style) {
+    return Object.hasOwn(LETTERING_LEGACY_STYLES, style) ? LETTERING_LEGACY_STYLES[style] : style;
+  },
+
+  _letteringFont(shape) {
+    return `700 ${shape.fontSize}px ${shape.fontFamily}`;
+  },
+
+  _measureLetteringText(text, shape) {
+    const font = this._letteringFont(shape);
+    if (document.fonts && document.fonts.check(font)) {
+      if (this._letteringMeasureContext === undefined) {
+        this._letteringMeasureContext = document.createElement('canvas').getContext('2d');
+      }
+      const context = this._letteringMeasureContext;
+      if (context) {
+        context.font = font;
+        return context.measureText(text).width;
+      }
     }
+    return text.length * shape.fontSize * shape.glyphWidthRatio;
+  },
+
+  _letteringViewWidth(text, shape) {
+    const textWidth = this._measureLetteringText(text, shape);
+    return Math.ceil(Math.max(LETTERING_MIN_VIEW_WIDTH, textWidth + 2 * LETTERING_TEXT_PADDING));
+  },
+
+  _drawLettering(el, text, shape) {
+    const viewWidth = this._letteringViewWidth(text, shape);
+    el.querySelector('svg').setAttribute('viewBox', `0 0 ${viewWidth} ${LETTERING_VIEW_HEIGHT}`);
+    el.querySelector('.lettering-shape').setAttribute('d', shape.buildPath(viewWidth));
+    const textNode = el.querySelector('text');
+    textNode.setAttribute('x', viewWidth / 2);
+    textNode.textContent = text;
   },
 
   _openLetteringEditor(id) {
@@ -2275,10 +2306,20 @@ window.editor = {
     const nextText = String(text).trim().slice(0, LETTERING_MAX_LENGTH);
     if (!data || !nextText || nextText === data.text) return;
     this.saveSnapshot();
+    const styleKey = this._letteringStyleKey(data.style);
+    const shape = Object.hasOwn(LETTERING_SHAPES, styleKey) ? LETTERING_SHAPES[styleKey] : null;
+    if (shape) {
+      const oldViewWidth = this._letteringViewWidth(data.text, shape);
+      const newViewWidth = this._letteringViewWidth(nextText, shape);
+      data.widthPct = Math.min(LETTERING_MAX_WIDTH_PCT, data.widthPct * newViewWidth / oldViewWidth);
+    }
     data.text = nextText;
     const canvas = document.getElementById('card-canvas');
-    const textNode = canvas && canvas.querySelector(`.lettering-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"] text`);
-    if (textNode) this._writeLetteringText(textNode, nextText, LETTERING_SHAPES[data.style]);
+    const el = canvas && canvas.querySelector(`.lettering-el[data-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
+    if (!el || !shape) return;
+    this._drawLettering(el, nextText, shape);
+    this._applyPhotoStyle(el, data);
+    if (window.SelectionLayer.currentId() === id) window.SelectionLayer.refresh();
   },
 
   _deselectAllLetterings() {

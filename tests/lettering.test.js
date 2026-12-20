@@ -127,15 +127,62 @@ describe('lettering stickers', () => {
     expect(canvas.querySelector('.lettering-el text').getAttribute('fill')).toBe('#fff');
   });
 
-  test('a short phrase keeps its natural width and a long phrase is squeezed to the shape', () => {
+  test.each(['ribbon', 'pill'])('a long %s phrase keeps the font size and grows the banner instead', (style) => {
     const { window, canvas } = app;
-    window.editor.addLettering('Ciao', 'ribbon', 0);
-    window.editor.addLettering('Tanti auguri di buon compleanno amore', 'ribbon', 0);
-    const [shortText, longText] = [...canvas.querySelectorAll('.lettering-el text')];
-    expect(shortText.hasAttribute('textLength')).toBe(false);
-    expect(Number(longText.getAttribute('textLength'))).toBeGreaterThan(0);
-    expect(Number(longText.getAttribute('textLength'))).toBeLessThanOrEqual(200);
-    expect(longText.getAttribute('lengthAdjust')).toBe('spacingAndGlyphs');
+    const shortLettering = window.editor.addLettering('Ciao', style, 0);
+    const longLettering = window.editor.addLettering('Buon compleanno!', style, 0);
+    const [shortElement, longElement] = [...canvas.querySelectorAll('.lettering-el')];
+    const viewWidth = element => Number(element.querySelector('svg').getAttribute('viewBox').split(' ')[2]);
+    const [shortText, longText] = [shortElement, longElement].map(element => element.querySelector('text'));
+    expect(longText.getAttribute('font-size')).toBe(shortText.getAttribute('font-size'));
+    [shortText, longText].forEach(textNode => {
+      expect(textNode.hasAttribute('textLength')).toBe(false);
+      expect(textNode.hasAttribute('lengthAdjust')).toBe(false);
+    });
+    expect(viewWidth(shortElement)).toBe(200);
+    expect(viewWidth(longElement)).toBeGreaterThan(200);
+    expect(Number(longText.getAttribute('x'))).toBe(viewWidth(longElement) / 2);
+    const longPathEnd = style === 'pill' ? viewWidth(longElement) - 30 : viewWidth(longElement);
+    expect(longElement.querySelector('.lettering-shape').getAttribute('d')).toContain(`H${longPathEnd} `);
+    expect(shortLettering.widthPct).toBe(40);
+    expect(longLettering.widthPct / viewWidth(longElement)).toBeCloseTo(shortLettering.widthPct / viewWidth(shortElement));
+    expect(longElement.style.width).toBe(longLettering.widthPct + '%');
+  });
+
+  test('a very long phrase stops growing at 90% of the card width', () => {
+    const { window } = app;
+    const lettering = window.editor.addLettering('Tanti auguri di buon compleanno amore!!', 'ribbon', 0);
+    expect(lettering.widthPct).toBe(90);
+  });
+
+  test('the banner width comes from the canvas measure once the font is loaded', () => {
+    const { window, canvas } = app;
+    const fontsUsed = [];
+    window.HTMLCanvasElement.prototype.getContext = () => ({
+      font: '',
+      measureText(text) {
+        fontsUsed.push(this.font);
+        return { width: text.length * 20 };
+      }
+    });
+    Object.defineProperty(window.document, 'fonts', { configurable: true, value: { check: () => true } });
+    window.editor.addLettering('Ciao Ciao!', 'ribbon', 0);
+    expect(canvas.querySelector('.lettering-el svg').getAttribute('viewBox')).toBe('0 0 252 60');
+    expect(fontsUsed[0]).toBe("700 26px 'Fredoka', 'Baloo 2', sans-serif");
+  });
+
+  test('init preloads the ribbon and pill fonts', () => {
+    const { window } = app;
+    const loadedFonts = [];
+    Object.defineProperty(window.document, 'fonts', {
+      configurable: true,
+      value: { check: () => false, load: font => { loadedFonts.push(font); return Promise.resolve([]); } }
+    });
+    window.editor.init();
+    expect(loadedFonts).toEqual([
+      "700 26px 'Fredoka', 'Baloo 2', sans-serif",
+      "700 24px 'Pacifico', cursive"
+    ]);
   });
 
   test('the lettering is stored with its geometry and a z on top of the sheet', () => {
@@ -410,6 +457,36 @@ describe('lettering text editing', () => {
     window.editor._setLetteringText(lettering.id, '  Ciao  ');
     expect(window.APP_STATE.letterings[0].text).toBe('Ciao');
     expect(canvas.querySelector('.lettering-el text').textContent).toBe('Ciao');
+  });
+
+  test('a longer text grows the banner and its width on the card by the same ratio', () => {
+    const { window, canvas } = app;
+    const refresh = jest.spyOn(window.SelectionLayer, 'refresh');
+    expect(lettering.widthPct).toBe(40);
+    window.editor._setLetteringText(lettering.id, 'Buon compleanno!');
+    const element = canvas.querySelector('.lettering-el');
+    const viewWidth = Number(element.querySelector('svg').getAttribute('viewBox').split(' ')[2]);
+    expect(viewWidth).toBeGreaterThan(200);
+    expect(lettering.widthPct).toBeCloseTo(40 * viewWidth / 200);
+    expect(element.style.width).toBe(lettering.widthPct + '%');
+    expect(element.querySelector('.lettering-shape').getAttribute('d')).toContain(`H${viewWidth} `);
+    expect(refresh).toHaveBeenCalled();
+    window.editor.undo();
+    expect(window.APP_STATE.letterings[0].widthPct).toBe(40);
+  });
+
+  test('a saved bubble lettering takes new text as a pill', () => {
+    const { window, canvas } = app;
+    window.APP_STATE.letterings = [{
+      id: 'lt_old', text: 'Evviva!', style: 'bubble', colorIndex: 0, xPct: 50, yPct: 50, widthPct: 40, rotation: 0, z: 1
+    }];
+    window.editor.renderLetterings();
+    window.editor._setLetteringText('lt_old', 'Buon compleanno!');
+    const element = canvas.querySelector('.lettering-el[data-id="lt_old"]');
+    const viewWidth = Number(element.querySelector('svg').getAttribute('viewBox').split(' ')[2]);
+    expect(element.querySelector('text').textContent).toBe('Buon compleanno!');
+    expect(element.querySelector('.lettering-shape').getAttribute('d')).toContain(`H${viewWidth - 30} A24`);
+    expect(window.APP_STATE.letterings[0].widthPct).toBeGreaterThan(40);
   });
 
   test('undo while the input is open closes it without committing', () => {
