@@ -96,7 +96,7 @@ const STICKER_CATEGORIES = [
   }
 ];
 
-const KIT_PANEL_PIECES = ['hero', 'sidekick', 'garland', 'tall', 'corner', 'scatter-1', 'scatter-2', 'scatter-3'];
+const KIT_PANEL_PIECES = ['hero', 'sidekick', 'garland', 'tall', 'corner', 'scatter-1', 'scatter-2', 'scatter-3', 'ground'];
 const KIT_PIECE_LABELS = {
   hero: 'Protagonista',
   sidekick: 'Amico',

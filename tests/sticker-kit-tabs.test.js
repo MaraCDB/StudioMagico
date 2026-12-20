@@ -23,13 +23,13 @@ function click(window, element) {
 }
 
 describe('sticker panel kit tabs', () => {
-  test('the test kit tab holds 8 pieces, 5 lettering presets and 1 badge', () => {
+  test('the test kit tab holds 9 pieces, 5 lettering presets and 1 badge', () => {
     const { document } = openEditor();
     const panel = document.getElementById('panel-sticker');
     const tab = panel.querySelector('.sticker-tab[data-kit="test"]');
     expect(tab).not.toBeNull();
     const grid = panel.querySelector(`.sticker-grid[data-cat="${tab.dataset.cat}"]`);
-    expect(grid.querySelectorAll('[data-kit-piece]')).toHaveLength(8);
+    expect(grid.querySelectorAll('[data-kit-piece]')).toHaveLength(9);
     expect(grid.querySelectorAll('[data-lettering]')).toHaveLength(5);
     expect(grid.querySelectorAll('[data-badge]')).toHaveLength(1);
   });
@@ -67,6 +67,18 @@ describe('sticker panel kit tabs', () => {
     click(window, document.querySelector('[data-kit-piece="hero"]'));
     expect(document.querySelectorAll('#card-canvas .kitpiece-el')).toHaveLength(1);
     expect(window.APP_STATE.kitPieces[0]).toMatchObject({ kitId: 'test', piece: 'hero' });
+  });
+
+  test('clicking the ground piece adds it on top of the existing elements', () => {
+    const { document, window } = openEditor();
+    click(window, document.querySelector('[data-kit-piece="hero"]'));
+    const ground = document.querySelector('[data-kit-piece="ground"]');
+    expect(ground.querySelector('img').getAttribute('src')).toBe('assets/themes/test/ground.webp');
+    click(window, ground);
+    const [hero, added] = window.APP_STATE.kitPieces;
+    expect(added).toMatchObject({ kitId: 'test', piece: 'ground', childAdded: true });
+    expect(added.z).toBeGreaterThan(hero.z);
+    expect(document.querySelectorAll('#card-canvas .kitpiece-el')).toHaveLength(2);
   });
 
   test('clicking a lettering preset adds a lettering with alternating style', () => {

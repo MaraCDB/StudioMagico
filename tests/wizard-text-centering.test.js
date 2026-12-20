@@ -59,6 +59,10 @@ describe('kit sticker panel cells fit the panel', () => {
   });
 
   test('the garland spans two columns', () => {
-    expect(css).toMatch(/\.sticker-item-piece\[data-kit-piece="garland"\]\s*\{[^}]*grid-column:\s*span 2/);
+    expect(css).toMatch(/\.sticker-item-piece\[data-kit-piece="garland"\],[^{]*\{[^}]*grid-column:\s*span 2/);
+  });
+
+  test('the ground strip spans two columns like the garland', () => {
+    expect(css).toMatch(/\.sticker-item-piece\[data-kit-piece="ground"\]\s*\{[^}]*grid-column:\s*span 2/);
   });
 });

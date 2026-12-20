@@ -96,10 +96,11 @@ describe('kit piece tooltips', () => {
       corner: 'Angolo',
       'scatter-1': 'Decorazione 1',
       'scatter-2': 'Decorazione 2',
-      'scatter-3': 'Decorazione 3'
+      'scatter-3': 'Decorazione 3',
+      ground: 'Prato'
     };
     const buttons = [...document.querySelectorAll('#panel-sticker [data-kit-piece]')];
-    expect(buttons).toHaveLength(8);
+    expect(buttons).toHaveLength(9);
     buttons.forEach(button => {
       const label = expected[button.dataset.kitPiece];
       expect(button.title).toBe(label);
