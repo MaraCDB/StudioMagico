@@ -8,6 +8,7 @@ const { JSDOM } = require('jsdom');
 
 const projectRoot = path.resolve(__dirname, '..', '..');
 const indexHtmlPath = path.join(projectRoot, 'index.html');
+const readyKitsScriptPath = 'js/theme-kits-ready.js';
 const mobileMaxWidth = 760;
 const mobileLandscapeMaxHeight = 500;
 const mediaTermPattern = /^\(\s*([a-z-]+)\s*:\s*([a-z0-9.-]+)\s*\)$/i;
@@ -131,7 +132,9 @@ function createAppWindow({ width = 1280, height = 800 } = {}) {
 function bootApp(window, onError = null) {
   const html = fs.readFileSync(indexHtmlPath, 'utf8');
   const appSource = readLocalScriptPaths(html)
-    .map((scriptPath) => fs.readFileSync(path.join(projectRoot, scriptPath), 'utf8'))
+    .map((scriptPath) => (scriptPath === readyKitsScriptPath
+      ? 'window.THEME_KITS_READY = [];'
+      : fs.readFileSync(path.join(projectRoot, scriptPath), 'utf8')))
     .join('\n;\n');
   const bootErrors = [];
   const reportError = (error) => {
