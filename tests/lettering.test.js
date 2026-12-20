@@ -70,22 +70,34 @@ describe('lettering stickers', () => {
 
   test('without a kit the birthday palette is used', () => {
     const { window, canvas } = app;
-    window.editor.addLettering('Ciao', 'bubble', 2);
+    window.editor.addLettering('Ciao', 'pill', 2);
     expect(canvas.querySelector('.lettering-shape').getAttribute('fill'))
       .toBe(window.ThemeKits.getKit('birthday').palette[2]);
   });
 
-  test('ribbon and bubble draw different shapes with white Fredoka text', () => {
+  test('ribbon and pill draw different shapes and fonts, both with white text', () => {
     const { window, canvas } = app;
     window.editor.addLettering('Uno', 'ribbon', 0);
-    window.editor.addLettering('Due', 'bubble', 0);
+    window.editor.addLettering('Due', 'pill', 0);
     const ribbon = canvas.querySelector('[data-style="ribbon"]');
-    const bubble = canvas.querySelector('[data-style="bubble"]');
+    const pill = canvas.querySelector('[data-style="pill"]');
     expect(ribbon.querySelector('path').getAttribute('d'))
-      .not.toBe(bubble.querySelector('path').getAttribute('d'));
-    const text = bubble.querySelector('text');
-    expect(text.getAttribute('fill')).toBe('#fff');
-    expect(text.style.fontFamily).toContain('Fredoka');
+      .not.toBe(pill.querySelector('path').getAttribute('d'));
+    expect(ribbon.querySelector('text').getAttribute('fill')).toBe('#fff');
+    expect(pill.querySelector('text').getAttribute('fill')).toBe('#fff');
+    expect(ribbon.querySelector('text').style.fontFamily).toContain('Fredoka');
+    expect(pill.querySelector('text').style.fontFamily).toContain('Pacifico');
+  });
+
+  test('a saved lettering with the old bubble style opens as a pill', () => {
+    const { window, canvas } = app;
+    window.APP_STATE.letterings = [{
+      id: 'lt_old', text: 'Evviva!', style: 'bubble', colorIndex: 0, xPct: 50, yPct: 50, widthPct: 40, rotation: 0, z: 1
+    }];
+    window.editor.renderLetterings();
+    const element = canvas.querySelector('.lettering-el[data-id="lt_old"]');
+    expect(element.dataset.style).toBe('pill');
+    expect(element.querySelector('text').style.fontFamily).toContain('Pacifico');
   });
 
   test.each([
@@ -96,7 +108,7 @@ describe('lettering stickers', () => {
     const { window, canvas } = app;
     window.APP_STATE.kitId = kitId;
     window.editor.addLettering('Ciao', 'ribbon', colorIndex);
-    window.editor.addLettering('Ciao', 'bubble', colorIndex);
+    window.editor.addLettering('Ciao', 'pill', colorIndex);
     const shapes = [...canvas.querySelectorAll('.lettering-el')];
     expect(shapes).toHaveLength(2);
     shapes.forEach(element => {
@@ -143,7 +155,7 @@ describe('lettering stickers', () => {
     window.APP_STATE.badges = [{ id: 'bd_1', z: 60 }];
     const first = window.editor.addLettering('Uno', 'ribbon', 0);
     expect(first.z).toBe(61);
-    const second = window.editor.addLettering('Due', 'bubble', 0);
+    const second = window.editor.addLettering('Due', 'pill', 0);
     expect(second.z).toBe(62);
     expect(canvas.querySelector(`.lettering-el[data-id="${second.id}"]`).style.zIndex).toBe('62');
   });
@@ -244,12 +256,67 @@ describe('lettering stickers', () => {
   test('renderLetterings redraws from the state in z order', () => {
     const { window, canvas } = app;
     const first = window.editor.addLettering('Uno', 'ribbon', 0);
-    window.editor.addLettering('Due', 'bubble', 0);
+    window.editor.addLettering('Due', 'pill', 0);
     first.z = 99;
     window.editor.renderLetterings();
     const ids = [...canvas.querySelectorAll('.lettering-el')].map(element => element.dataset.id);
     expect(ids[1]).toBe(first.id);
     expect(ids).toHaveLength(2);
+  });
+});
+
+describe('bucket on the lettering', () => {
+  let app;
+
+  function useBucket(window, color) {
+    const colorTool = window.tools.color;
+    colorTool.active = true;
+    colorTool.activeTab = 'bucket';
+    colorTool._attachBucketHandler();
+    window.APP_STATE.currentColor = color;
+  }
+
+  function bucketTap(window, element) {
+    tap(element);
+    element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  }
+
+  beforeEach(() => {
+    app = openEditor();
+  });
+
+  test.each(['ribbon', 'pill'])('colours a %s, stores the colour and opens no text input', (style) => {
+    const { window, canvas } = app;
+    const lettering = window.editor.addLettering('Evviva!', style, 1);
+    useBucket(window, '#1E5F3F');
+    bucketTap(window, canvas.querySelector('.lettering-el'));
+    expect(canvas.querySelector('input.lettering-input')).toBeNull();
+    expect(canvas.querySelector('.lettering-shape').getAttribute('fill')).toBe('#1E5F3F');
+    expect(window.APP_STATE.coloredZones[`${lettering.id}-fill`]).toBe('#1E5F3F');
+  });
+
+  test('a light colour turns the text dark, a dark one turns it white again', () => {
+    const { window, canvas } = app;
+    window.editor.addLettering('Evviva!', 'pill', 0);
+    const textFill = () => canvas.querySelector('.lettering-el text').getAttribute('fill');
+    useBucket(window, '#FFD93D');
+    bucketTap(window, canvas.querySelector('.lettering-el'));
+    expect(textFill()).toBe('#2b2a3a');
+    useBucket(window, '#1E5F3F');
+    bucketTap(window, canvas.querySelector('.lettering-el'));
+    expect(textFill()).toBe('#fff');
+  });
+
+  test('the colour survives a redraw and undo restores the palette colour', () => {
+    const { window, canvas } = app;
+    window.editor.addLettering('Evviva!', 'ribbon', 1);
+    const paletteFill = canvas.querySelector('.lettering-shape').getAttribute('fill');
+    useBucket(window, '#1E5F3F');
+    bucketTap(window, canvas.querySelector('.lettering-el'));
+    window.editor.renderLetterings();
+    expect(canvas.querySelector('.lettering-shape').getAttribute('fill')).toBe('#1E5F3F');
+    window.editor.undo();
+    expect(canvas.querySelector('.lettering-shape').getAttribute('fill')).toBe(paletteFill);
   });
 });
 

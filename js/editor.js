@@ -211,8 +211,6 @@ const BADGE_FALLBACK_COLOR = '#5BC0EB';
 const LETTERING_MAX_LENGTH = 40;
 const LETTERING_DEFAULT_WIDTH_PCT = 40;
 const LETTERING_PALETTE_SIZE = 5;
-const LETTERING_FONT_SIZE = 26;
-const LETTERING_GLYPH_WIDTH_RATIO = 0.55;
 const LETTERING_DARK_TEXT_COLOR = '#2b2a3a';
 const LETTERING_LIGHT_FILL_LUMINANCE = 0.5;
 const LETTERING_SHAPES = {
@@ -221,16 +219,23 @@ const LETTERING_SHAPES = {
     path: 'M0 6 H200 L184 30 L200 54 H0 L16 30 Z',
     textX: 100,
     textY: 39,
-    maxTextWidth: 148
+    maxTextWidth: 148,
+    fontFamily: "'Fredoka', 'Baloo 2', sans-serif",
+    fontSize: 26,
+    glyphWidthRatio: 0.55
   },
-  bubble: {
-    viewBox: '0 0 200 100',
-    path: 'M30 4 H170 Q196 4 196 30 V50 Q196 76 170 76 H88 L64 96 L68 76 H30 Q4 76 4 50 V30 Q4 4 30 4 Z',
+  pill: {
+    viewBox: '0 0 200 60',
+    path: 'M30 6 H170 A24 24 0 0 1 170 54 H30 A24 24 0 0 1 30 6 Z',
     textX: 100,
-    textY: 49,
-    maxTextWidth: 164
+    textY: 38,
+    maxTextWidth: 148,
+    fontFamily: "'Pacifico', cursive",
+    fontSize: 24,
+    glyphWidthRatio: 0.6
   }
 };
+const LETTERING_LEGACY_STYLES = { bubble: 'pill' };
 const SELECTION_NODE_SELECTORS = {
   photos: '.photo-el',
   kitPieces: '.kitpiece-el',
@@ -2024,7 +2029,7 @@ window.editor = {
     el.querySelectorAll('text').forEach(text => {
       text.style.fontFamily = `'${state.font || 'Baloo 2'}', 'Baloo 2', sans-serif`;
     });
-    this._applyBadgeTextContrast(el, fillColor);
+    this._applyFillTextContrast(el, fillColor);
     el.querySelector('text').textContent = data.value;
 
     this._attachPhotoMoveDrag(el, data, 'badges', () => {
@@ -2044,9 +2049,18 @@ window.editor = {
     return `${badgeId}-fill`;
   },
 
-  _applyBadgeTextContrast(badgeEl, fillColor) {
+  /**
+   * Builds the id of the colourable shape of a lettering, the key of its colour in coloredZones.
+   * @param {string} letteringId
+   * @returns {string}
+   */
+  _letteringFillId(letteringId) {
+    return `${letteringId}-fill`;
+  },
+
+  _applyFillTextContrast(filledEl, fillColor) {
     const textColor = this._relativeLuminance(fillColor) > LETTERING_LIGHT_FILL_LUMINANCE ? LETTERING_DARK_TEXT_COLOR : '#fff';
-    badgeEl.querySelectorAll('text').forEach(text => text.setAttribute('fill', textColor));
+    filledEl.querySelectorAll('text').forEach(text => text.setAttribute('fill', textColor));
   },
 
   _isBucketActive() {
@@ -2127,7 +2141,7 @@ window.editor = {
   /**
    * Adds a lettering sticker on top of the sticker layer and selects it.
    * @param {string} text phrase shown on the sticker
-   * @param {'ribbon'|'bubble'} style shape of the sticker
+   * @param {'ribbon'|'pill'} style shape of the sticker
    * @param {number} colorIndex index in the five-colour palette, wrapped
    * @returns {object} the created lettering
    */
@@ -2168,7 +2182,8 @@ window.editor = {
 
   _createLetteringEl(data) {
     const canvas = document.getElementById('card-canvas');
-    const shape = Object.hasOwn(LETTERING_SHAPES, data.style) ? LETTERING_SHAPES[data.style] : null;
+    const styleKey = Object.hasOwn(LETTERING_LEGACY_STYLES, data.style) ? LETTERING_LEGACY_STYLES[data.style] : data.style;
+    const shape = Object.hasOwn(LETTERING_SHAPES, styleKey) ? LETTERING_SHAPES[styleKey] : null;
     if (!canvas || !shape) return null;
 
     const state = window.APP_STATE;
@@ -2176,25 +2191,27 @@ window.editor = {
     const el = document.createElement('div');
     el.className = 'lettering-el';
     el.dataset.id = data.id;
-    el.dataset.style = data.style;
+    el.dataset.style = styleKey;
     this._applyPhotoStyle(el, data);
     this._applyLayerZ(el, data);
 
     el.innerHTML =
       `<svg viewBox="${shape.viewBox}" xmlns="http://www.w3.org/2000/svg">` +
-        `<path class="lettering-shape" d="${shape.path}" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>` +
-        `<text x="${shape.textX}" y="${shape.textY}" text-anchor="middle" font-size="${LETTERING_FONT_SIZE}" font-weight="700" fill="#fff"></text>` +
+        `<path class="lettering-shape colorable" d="${shape.path}" stroke="#fff" stroke-width="4" stroke-linejoin="round"></path>` +
+        `<text x="${shape.textX}" y="${shape.textY}" text-anchor="middle" font-size="${shape.fontSize}" font-weight="700" fill="#fff"></text>` +
       '</svg>';
     const colorIndex = Number.isInteger(data.colorIndex) && data.colorIndex >= 0 ? data.colorIndex % LETTERING_PALETTE_SIZE : 0;
-    const fillColor = palette[colorIndex];
-    el.querySelector('.lettering-shape').setAttribute('fill', fillColor);
-    if (this._relativeLuminance(fillColor) > LETTERING_LIGHT_FILL_LUMINANCE) {
-      el.querySelector('text').setAttribute('fill', LETTERING_DARK_TEXT_COLOR);
-    }
-    el.querySelector('text').style.fontFamily = "'Fredoka', 'Baloo 2', sans-serif";
+    const shapeEl = el.querySelector('.lettering-shape');
+    shapeEl.id = this._letteringFillId(data.id);
+    const fillColor = (state.coloredZones && state.coloredZones[shapeEl.id]) || palette[colorIndex];
+    shapeEl.setAttribute('fill', fillColor);
+    this._applyFillTextContrast(el, fillColor);
+    el.querySelector('text').style.fontFamily = shape.fontFamily;
     this._writeLetteringText(el.querySelector('text'), data.text, shape);
 
-    this._attachPhotoMoveDrag(el, data, 'letterings', () => this._openLetteringEditor(data.id));
+    this._attachPhotoMoveDrag(el, data, 'letterings', () => {
+      if (!this._isBucketActive()) this._openLetteringEditor(data.id);
+    });
 
     canvas.appendChild(el);
     return el;
@@ -2209,7 +2226,7 @@ window.editor = {
 
   _writeLetteringText(textNode, text, shape) {
     textNode.textContent = text;
-    const estimatedWidth = text.length * LETTERING_FONT_SIZE * LETTERING_GLYPH_WIDTH_RATIO;
+    const estimatedWidth = text.length * shape.fontSize * shape.glyphWidthRatio;
     if (estimatedWidth > shape.maxTextWidth) {
       textNode.setAttribute('textLength', shape.maxTextWidth);
       textNode.setAttribute('lengthAdjust', 'spacingAndGlyphs');
@@ -3267,8 +3284,8 @@ window.editor = {
     const el = canvas.querySelector(`[id="${window.SafeValues.escapeSelectorValue(elementId)}"]`);
     if (el) {
       el.setAttribute('fill', color);
-      const badgeEl = el.closest('.badge-el');
-      if (badgeEl) this._applyBadgeTextContrast(badgeEl, color);
+      const filledEl = el.closest('.badge-el, .lettering-el');
+      if (filledEl) this._applyFillTextContrast(filledEl, color);
     }
     if (!window.APP_STATE.coloredZones || typeof window.APP_STATE.coloredZones !== 'object') {
       window.APP_STATE.coloredZones = {};

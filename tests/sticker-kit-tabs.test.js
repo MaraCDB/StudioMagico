@@ -90,7 +90,7 @@ describe('sticker panel kit tabs', () => {
     click(window, items[1]);
     expect(calls).toEqual([
       [items[0].dataset.lettering, 'ribbon', 0],
-      [items[1].dataset.lettering, 'bubble', 1]
+      [items[1].dataset.lettering, 'pill', 1]
     ]);
   });
 

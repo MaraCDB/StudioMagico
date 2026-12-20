@@ -298,7 +298,7 @@ window.tools.sticker = {
       editor.addKitPiece(kitId, item.dataset.kitPiece);
     } else if (item.dataset.lettering) {
       const index = Number(item.dataset.letteringIndex);
-      editor.addLettering(item.dataset.lettering, index % 2 ? 'bubble' : 'ribbon', index);
+      editor.addLettering(item.dataset.lettering, index % 2 ? 'pill' : 'ribbon', index);
     } else if (item.hasAttribute('data-badge')) {
       editor.addAgeBadge(window.APP_STATE.age || 5);
     } else if (typeof editor.addSticker === 'function') {
@@ -1214,8 +1214,8 @@ window.tools.color = {
       } else if (t && t.classList && t.classList.contains('shape-hit')) {
         zone = t.parentNode.querySelector('.colorable');
       } else if (t && typeof t.closest === 'function') {
-        const badge = t.closest('.badge-el');
-        zone = t.closest('.colorable') || (badge && badge.querySelector('.colorable'));
+        const filledItem = t.closest('.badge-el, .lettering-el');
+        zone = t.closest('.colorable') || (filledItem && filledItem.querySelector('.colorable'));
       }
       if (zone && zone.id) {
         e.stopPropagation();
