@@ -300,8 +300,22 @@ describe('home stylesheet', () => {
     expect(block).toMatch(/\.pedina \.path-name\s*\{[^}]*font-size:\s*1\.4rem/);
   });
 
-  test('pedina names are uppercase', () => {
-    expect(ruleBody(css, '.pedina .path-name')).toMatch(/text-transform:\s*uppercase/);
+  test('pedina names are uppercase and bold', () => {
+    const label = ruleBody(css, '.pedina .path-name');
+    expect(label).toMatch(/text-transform:\s*uppercase/);
+    expect(label).toMatch(/font-weight:\s*700/);
+  });
+
+  test('note text is bold', () => {
+    expect(ruleBody(css, '.note')).toMatch(/font-weight:\s*700/);
+  });
+
+  test.each([
+    ['#path-wizard img', 313],
+    ['#path-colora img', 328],
+    ['#path-free img', 285],
+  ])('%s never renders above its natural height', (selector, naturalHeight) => {
+    expect(ruleBody(css, selector)).toMatch(new RegExp(`max-height:\\s*min\\(100%,\\s*${naturalHeight}px\\)`));
   });
 
   test('wide screens keep the pedine on one row', () => {

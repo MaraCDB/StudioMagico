@@ -209,14 +209,17 @@ body.mode-menu #screen-menu:not([hidden]) {
 }
 
 #path-wizard img {
+  max-height: min(100%, 313px);
   filter: drop-shadow(0 10px 8px rgba(40,30,80,.22));
 }
 
 #path-colora img {
+  max-height: min(100%, 328px);
   filter: drop-shadow(0 10px 8px rgba(80,50,0,.22));
 }
 
 #path-free img {
+  max-height: min(100%, 285px);
   filter: drop-shadow(0 10px 8px rgba(20,70,50,.22));
 }
 
@@ -228,7 +231,7 @@ body.mode-menu #screen-menu:not([hidden]) {
     clamp(2px, calc(3px + 1 * var(--board-t)), 6px);
   border-radius: 999px;
   font-family: var(--ui-font-title);
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(18px, calc(22px + 12 * var(--board-t)), 48px);
   line-height: 1.1;
   text-transform: uppercase;
@@ -334,7 +337,7 @@ body.mode-menu #screen-menu:not([hidden]) {
   box-shadow: 0 14px 18px -8px rgba(60,30,0,.55);
   transform: rotate(-2deg);
   font-family: var(--ui-font-title);
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(16px, calc(20px + 8 * var(--board-t)), 39px);
   line-height: 1;
   color: var(--board-ink);
