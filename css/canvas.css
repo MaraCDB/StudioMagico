@@ -560,7 +560,7 @@
 
 .empty-zone {
   position: absolute;
-  z-index: 100000;
+  z-index: 0;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

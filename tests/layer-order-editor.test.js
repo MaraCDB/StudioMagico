@@ -242,7 +242,6 @@ describe('editor layer order', () => {
   test('transient states paint above every saved z', () => {
     expect(ruleBodies('.sticker-el.dragging')).toMatch(/z-index:\s*100000/);
     expect(ruleBodies('.text-el.editing')).toMatch(/z-index:\s*100000/);
-    expect(ruleBodies('.empty-zone')).toMatch(/z-index:\s*100000/);
     expect(ruleBodies('.badge-input')).toMatch(/z-index:\s*100001/);
   });
 

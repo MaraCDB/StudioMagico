@@ -205,6 +205,15 @@ describe('empty text zones', () => {
     fillAndConfirm(window, document, { a_chi: '<img src=x>' });
     expect(canvas.querySelector('.text-el img')).toBeNull();
   });
+
+  test('a free text placed over an empty zone paints above it', () => {
+    const { canvas, window } = openEditor();
+    expect(canvas.querySelector('.empty-zone')).not.toBeNull();
+    const textId = window.editor.addTextElement(60, 40);
+    const zoneRule = readCss('canvas').match(/\.empty-zone\s*\{[^}]*?z-index:\s*(-?\d+)/);
+    const textZ = Number(canvas.querySelector(`.text-el[data-id="${textId}"]`).style.zIndex);
+    expect(textZ).toBeGreaterThan(Number(zoneRule[1]));
+  });
 });
 
 describe('empty zones in print and export', () => {
