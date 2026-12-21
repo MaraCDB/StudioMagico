@@ -178,6 +178,34 @@ describe('double tap on a text opens the Text panel in edit mode', () => {
   });
 });
 
+describe('a text created with the toolbar Text tool', () => {
+  let app;
+  let focusSpy;
+
+  beforeEach(() => {
+    app = openEditor();
+    focusSpy = jest.spyOn(app.window.HTMLElement.prototype, 'focus');
+    app.window.document.querySelector('[data-tool="text"]').click();
+    click(app.window, app.canvas, { clientX: 300, clientY: 300 });
+  });
+
+  afterEach(() => {
+    app.window.PointerDrag.cancelActive();
+    jest.restoreAllMocks();
+  });
+
+  test('is in editing mode with the keyboard focus, ready to type', () => {
+    const createdText = app.canvas.querySelector('.text-el');
+    expect(createdText.classList.contains('editing')).toBe(true);
+    expect(focusSpy.mock.instances).toContain(createdText.querySelector('.text-content'));
+  });
+
+  test('keeps the Text panel in the create mode', () => {
+    expect(app.window.document.getElementById('panel-text').hidden).toBe(false);
+    expect(app.canvas.classList.contains('text-tool-active')).toBe(true);
+  });
+});
+
 describe('double tap on a sticker', () => {
   test('two quick taps and a native double click leave the sticker in place', () => {
     const app = openEditor();

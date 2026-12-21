@@ -2698,6 +2698,7 @@ window.editor = {
    * espresse in percentuale rispetto al canvas.
    * Chiamato da tools.js quando il tool testo è attivo e
    * l'utente clicca sul canvas.
+   * @returns {string} id of the new text element
    */
   addTextElement(x, y) {
     this.saveSnapshot();
@@ -2724,6 +2725,7 @@ window.editor = {
     window.APP_STATE.textElements.push(data);
     this._createTextEl(data);
     this.selectTextElement(id);
+    return id;
   },
 
   /**
@@ -3037,7 +3039,7 @@ window.editor = {
         const rect = canvas.getBoundingClientRect();
         const x = rect.width  ? ((e.clientX - rect.left) / rect.width)  * 100 : 50;
         const y = rect.height ? ((e.clientY - rect.top)  / rect.height) * 100 : 50;
-        this.addTextElement(x, y);
+        this.startEditingTextElement(this.addTextElement(x, y));
       } else {
         this.clearSelection();
         if (textTool && textTool.editOnly) textTool._setActive(false);
