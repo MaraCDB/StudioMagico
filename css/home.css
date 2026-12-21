@@ -143,6 +143,13 @@ body.mode-menu #screen-menu:not([hidden]) {
   margin-top: clamp(11px, calc(14px + 30 * var(--board-t)), 62px);
 }
 
+@media (orientation: portrait) {
+  .menu-paths {
+    flex: 1;
+    align-items: center;
+  }
+}
+
 .path-card {
   position: relative;
   display: flex;
@@ -333,6 +340,7 @@ body.mode-menu #screen-menu:not([hidden]) {
     clamp(14px, calc(17px + 9 * var(--board-t)), 36px)
     clamp(7px, calc(9px + 5 * var(--board-t)), 20px)
     clamp(7px, calc(9px + 5 * var(--board-t)), 20px);
+  min-height: var(--ui-touch-target);
   border: 0;
   border-radius: clamp(6px, calc(8px + 4 * var(--board-t)), 17px);
   background: var(--board-note);
@@ -385,13 +393,13 @@ body.mode-menu #screen-menu:not([hidden]) {
 
 @media (max-width: 760px) and (orientation: portrait) {
   body.mode-menu #header-logo {
-    width: clamp(40px, 6cqh, 60px);
-    height: clamp(40px, 6cqh, 60px);
+    width: clamp(44px, 6cqh, 60px);
+    height: clamp(44px, 6cqh, 60px);
   }
 
   .menu-banner {
     width: fit-content;
-    margin-top: calc(clamp(40px, 6cqh, 60px) + 8px);
+    margin-top: calc(clamp(44px, 6cqh, 60px) + 8px);
   }
 
   @container (min-width: 340px) {

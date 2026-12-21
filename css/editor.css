@@ -131,8 +131,8 @@ body[class*="mode-editor-"] .editor-bar {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: min(340px, calc(100vw - 16px));
-  max-height: calc(100vh - 80px);
-  max-height: calc(100dvh - 80px);
+  max-height: calc(100vh - 80px - 2 * var(--frame-edge));
+  max-height: calc(100dvh - 80px - 2 * var(--frame-edge));
   padding: 14px;
   overflow-y: auto;
   background: var(--ui-paper);

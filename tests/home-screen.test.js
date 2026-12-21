@@ -210,7 +210,6 @@ describe('home screen', () => {
 
 describe('home stylesheet', () => {
   const css = readCss('home');
-  const reducedStart = css.indexOf('@media (prefers-reduced-motion: reduce)');
 
   test('pedina fits the height of its box', () => {
     const box = ruleBody(css, '.pedina-box');
@@ -322,8 +321,8 @@ describe('home stylesheet', () => {
       expect(ruleBody(block, '.pedina .path-name')).toContain('font-size: clamp(16px, 2.6cqh, 22px)');
       expect(ruleBody(block, '.menu-paths')).toContain('gap: clamp(6px, 1.2cqh, 16px)');
       const logo = ruleBody(block, 'body.mode-menu #header-logo');
-      expect(logo).toContain('width: clamp(40px, 6cqh, 60px)');
-      expect(logo).toContain('height: clamp(40px, 6cqh, 60px)');
+      expect(logo).toContain('width: clamp(44px, 6cqh, 60px)');
+      expect(logo).toContain('height: clamp(44px, 6cqh, 60px)');
       expect(ruleBody(block, '.menu-title')).toContain('font-size: clamp(18px, 5.6cqw, 27px)');
       expect(ruleBody(block, '.menu-banner')).toMatch(/width:\s*fit-content/);
       expect(ruleBody(block, '.menu-extras')).toContain('gap: clamp(6px, 1.4cqh, 14px)');
@@ -337,7 +336,7 @@ describe('home stylesheet', () => {
     });
 
     test('portrait banner sits below the logo until it fits beside it', () => {
-      expect(ruleBody(block, '.menu-banner')).toMatch(/margin-top:\s*calc\(clamp\(40px, 6cqh, 60px\)/);
+      expect(ruleBody(block, '.menu-banner')).toMatch(/margin-top:\s*calc\(clamp\(44px, 6cqh, 60px\)/);
       expect(block).toMatch(/@container\s*\(min-width:\s*340px\)\s*\{\s*\.menu-banner\s*\{[^}]*margin-top:\s*0/);
     });
   });
@@ -358,6 +357,18 @@ describe('home stylesheet', () => {
     ['#path-free img', 285],
   ])('%s never renders above its natural height', (selector, naturalHeight) => {
     expect(ruleBody(css, selector)).toMatch(new RegExp(`max-height:\\s*min\\(100%,\\s*${naturalHeight}px\\)`));
+  });
+
+  test('portrait boards centre the cards between banner and notes', () => {
+    const portrait = extractMediaBlock(css, '(orientation: portrait)');
+    expect(portrait).toBeTruthy();
+    const paths = ruleBody(portrait, '.menu-paths');
+    expect(paths).toMatch(/flex:\s*1;/);
+    expect(paths).toMatch(/align-items:\s*center/);
+  });
+
+  test('notes keep the touch target height', () => {
+    expect(ruleBody(css, '.note')).toContain('min-height: var(--ui-touch-target)');
   });
 
   test('wide screens keep the pedine on one row', () => {
@@ -381,18 +392,14 @@ describe('home stylesheet', () => {
     expect(css).not.toMatch(/max-height:\s*500px/);
   });
 
-  test('reduced motion removes the swing and keeps a plain lift', () => {
-    expect(reducedStart).toBeGreaterThan(-1);
-    const reduced = css.slice(reducedStart);
-    expect(reduced).toMatch(/animation:\s*none/);
-    expect(reduced).toMatch(/translateY\(/);
-  });
-
   test('reduced motion stops swing and transitions', () => {
     const reduced = extractMediaBlock(css, '(prefers-reduced-motion: reduce)');
     expect(ruleBody(reduced, '.pedina.is-swinging')).toContain('animation: none');
     expect(ruleBody(reduced, '.pedina img')).toContain('transition: none');
     expect(ruleBody(reduced, '.pedina')).toContain('transition: none');
+    const hover = ruleBody(reduced, '.pedina:hover img');
+    expect(hover).toContain('animation: none');
+    expect(hover).toContain('transform: translateY(-6px)');
   });
 
   test('hidden extras stay hidden despite the sticker display', () => {

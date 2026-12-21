@@ -73,7 +73,7 @@ describe('touch frame', () => {
   });
 
   test('the border is a fixed, inert gradient layer at z-index 1000', () => {
-    const layer = ruleBody(frameCssOutsideMedia, '#app-frame::before');
+    const layer = (/(?:^|\})\s*#app-frame::before\s*\{([^{}]*)\}/.exec(frameCssOutsideMedia) || [])[1] || '';
     expect(layer).toMatch(/position:\s*fixed/);
     expect(layer).toMatch(/inset:\s*0/);
     expect(layer).toMatch(/pointer-events:\s*none/);
@@ -116,6 +116,15 @@ describe('touch frame', () => {
     const body = ruleBody(source, selector);
     expect(body).not.toBe('');
     sides.forEach((side) => expect(sideValue(body, side)).toContain('var(--frame-edge)'));
+  });
+
+  test('the base more menu max-height leaves room for the top and bottom edge', () => {
+    const body = ruleBody(editor, '.more-menu-items');
+    const maxHeights = body.match(/max-height:[^;]+;/g) || [];
+    expect(maxHeights).toHaveLength(2);
+    expect(maxHeights[0]).toContain('100vh');
+    expect(maxHeights[1]).toContain('100dvh');
+    maxHeights.forEach((declaration) => expect(declaration).toContain('2 * var(--frame-edge)'));
   });
 
   test('the touch more menu max-height leaves room for the top and bottom edge', () => {
