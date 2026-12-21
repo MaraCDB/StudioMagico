@@ -207,6 +207,7 @@ const EDITABLE_COLLECTIONS = {
   letterings: { selectedKey: 'selectedLetteringId', selector: '.lettering-el' }
 };
 
+const KIT_PIECE_SCALE_LIMITS = { min: 5, max: 130 };
 const BADGE_FALLBACK_COLOR = '#5BC0EB';
 const LETTERING_MAX_LENGTH = 40;
 const LETTERING_DEFAULT_WIDTH_PCT = 40;
@@ -1682,7 +1683,10 @@ window.editor = {
       visible: (id) => this._isFilledFrame(id),
       onClick: (id) => window.tools.photo.pickFor(id)
     }]));
-    layer.registerKind('kitPieces', photoFamily('kitPieces', (id) => this._removeKitPiece(id)));
+    layer.registerKind('kitPieces', {
+      ...photoFamily('kitPieces', (id) => this._removeKitPiece(id)),
+      scaleLimits: KIT_PIECE_SCALE_LIMITS
+    });
     layer.registerKind('badges', photoFamily('badges', (id) => this._removeBadge(id)));
     layer.registerKind('letterings', photoFamily('letterings', (id) => this._removeLettering(id)));
     layer.registerKind('shapes', {

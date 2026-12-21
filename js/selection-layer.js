@@ -125,12 +125,14 @@
    *   getBox: function(string, DOMRect): ({xPct: number, yPct: number, widthPct: number, heightPct: number, rotation: number}|undefined),
    *   handles: 'sides'|'corners'|'none',
    *   resize?: 'anchored'|'centre',
+   *   scaleLimits?: {min: number, max: number},
    *   rotate: boolean,
    *   remove: boolean,
    *   update?: function(string, object, {snapshot: boolean}): boolean,
    *   removeElement?: function(string): void,
    *   extraButtons?: Array<{className: string, label: string, ariaLabel: string, visible: function(string): boolean, onClick: function(string): void}>
-   * }} descriptor getBox heightPct is in sheet-width units; update returns true when the element changed;
+   * }} descriptor getBox heightPct is in sheet-width units; scaleLimits is the widthPct range of a centre resize,
+   *   default 5 to 95; update returns true when the element changed;
    *   an extra button label is trusted markup
    */
   function registerKind(kind, descriptor) {
@@ -239,7 +241,8 @@
       patchFor: (start, event) => {
         if (start.descriptor.resize === 'centre') {
           return root.ShapeGeometry.scaleFromCentre(
-            start.box, startPointer, { x: event.clientX, y: event.clientY }, centre, centreScaleLimits,
+            start.box, startPointer, { x: event.clientX, y: event.clientY }, centre,
+            start.descriptor.scaleLimits || centreScaleLimits,
           );
         }
         const pointer = {

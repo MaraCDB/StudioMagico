@@ -124,6 +124,17 @@ describe('selection layer for every element type', () => {
     expect(data.widthPct).toBe(95);
   });
 
+  test('a kit piece corner handle scales past the sheet width, up to 130, so the ground covers the bottom edge', () => {
+    const { window, layer } = app;
+    const data = window.editor.addKitPiece('animals', 'ground');
+    const corner = window.ShapeGeometry.handlePoints(
+      { xPct: 50, yPct: 50, widthPct: 30, heightPct: 30, rotation: 0 }, sheetRect,
+    ).se;
+    drag(layer.querySelector('.layer-handle-se'), corner, { x: corner.x + 600, y: corner.y + 600 });
+    expect(data.widthPct).toBe(130);
+    expect(data.xPct).toBe(50);
+  });
+
   test('a photo rotate handle turns the photo with one undo step', () => {
     const { window, layer } = app;
     window.editor.addPhoto(photoSource, 1);
