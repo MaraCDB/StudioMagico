@@ -1,6 +1,7 @@
 const LayoutMode = require('../js/layout-mode');
 const { evaluateMediaQuery } = require('./helpers/load-app');
 const { window } = globalThis;
+const { document } = window;
 
 function installViewport(width, height) {
   const viewport = { width, height };
@@ -26,6 +27,21 @@ function installViewport(width, height) {
 describe('layout mode', () => {
   afterEach(() => {
     delete window.matchMedia;
+  });
+
+  describe('frameEdge', () => {
+    afterEach(() => {
+      document.body.style.removeProperty('--frame-edge');
+    });
+
+    test('frameEdge reads --frame-edge from the body', () => {
+      document.body.style.setProperty('--frame-edge', '6px');
+      expect(LayoutMode.frameEdge()).toBe(6);
+    });
+
+    test('frameEdge is 0 without the property', () => {
+      expect(LayoutMode.frameEdge()).toBe(0);
+    });
   });
 
   test('exposes the shared queries', () => {

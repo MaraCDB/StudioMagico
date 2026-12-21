@@ -243,6 +243,20 @@ describe('sheet stage', () => {
       expect(parseFloat(stageEl.style.height)).toBeCloseTo(666.67 * SheetStage.getFitScale() + 96, 2);
     });
 
+    test('unframed fit leaves room for the bottom frame edge', () => {
+      document.body.style.setProperty('--frame-edge', '6px');
+      setViewport({ innerHeight: 600 });
+      const withEdge = mountDesktopStage({ top: 100, width: 1000 });
+      const transformWithEdge = withEdge.sheetEl.style.transform;
+      const heightWithEdge = withEdge.stageEl.style.height;
+      document.body.innerHTML = '';
+      document.body.style.removeProperty('--frame-edge');
+      setViewport({ innerHeight: 594 });
+      const withoutEdge = mountDesktopStage({ top: 100, width: 1000 });
+      expect(transformWithEdge).toBe(withoutEdge.sheetEl.style.transform);
+      expect(heightWithEdge).toBe(withoutEdge.stageEl.style.height);
+    });
+
     test('desktop fit uses the document offset when the page is scrolled', () => {
       setViewport({ innerHeight: 600, scrollY: 60 });
       mountDesktopStage({ top: 40, width: 1000 });

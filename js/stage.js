@@ -142,7 +142,7 @@
       const frameInnerBottom = frameEl.getBoundingClientRect().top + frameEl.clientTop + frameEl.clientHeight;
       return Math.max(0, frameInnerBottom - (stageTop + frameEl.scrollTop) - desktopDockReserve);
     }
-    return Math.max(0, root.innerHeight - (stageTop + (root.scrollY || 0)) - desktopDockReserve);
+    return Math.max(0, root.innerHeight - LayoutMode.frameEdge() - (stageTop + (root.scrollY || 0)) - desktopDockReserve);
   }
 
   /**

@@ -34,6 +34,14 @@
   }
 
   /**
+   * Width in pixels of the fixed frame edge around the page, 0 when the edge is not drawn.
+   * @returns {number}
+   */
+  function frameEdge() {
+    return parseFloat(root.getComputedStyle(root.document.body).getPropertyValue('--frame-edge')) || 0;
+  }
+
+  /**
    * Whether the viewport shows the frame in its short-screen variant.
    * @returns {boolean}
    */
@@ -104,6 +112,7 @@
     isMobile,
     isMobileLandscape,
     isFramed,
+    frameEdge,
     isCompactFrame,
     scrollToTop,
     getMode,
