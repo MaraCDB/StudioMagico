@@ -299,14 +299,16 @@ describe('home stylesheet', () => {
 
     test('portrait sizes follow the screen height', () => {
       expect(ruleBody(block, '.path-card')).toContain('width: min(62cqw, 240px)');
-      expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(56px, 13cqh, 120px)');
+      expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(56px, 11cqh, 120px)');
       expect(ruleBody(block, '.pedina .path-name')).toContain('font-size: clamp(16px, 2.6cqh, 22px)');
-      expect(ruleBody(block, '.menu-paths')).toContain('gap: clamp(6px, 1.6cqh, 16px)');
+      expect(ruleBody(block, '.menu-paths')).toContain('gap: clamp(6px, 1.2cqh, 16px)');
       const logo = ruleBody(block, 'body.mode-menu #header-logo');
       expect(logo).toContain('width: clamp(40px, 6cqh, 60px)');
       expect(logo).toContain('height: clamp(40px, 6cqh, 60px)');
       expect(ruleBody(block, '.menu-title')).toContain('font-size: clamp(18px, 5.6cqw, 27px)');
       expect(ruleBody(block, '.menu-banner')).toMatch(/width:\s*fit-content/);
+      expect(ruleBody(block, '.menu-extras')).toContain('gap: clamp(6px, 1.4cqh, 14px)');
+      expect(ruleBody(block, '.menu-extra-icon')).toContain('width: clamp(22px, 4.2cqh, 32px)');
     });
 
     test('portrait cards drop the vertical offsets', () => {
@@ -317,7 +319,7 @@ describe('home stylesheet', () => {
 
     test('portrait banner sits below the logo until it fits beside it', () => {
       expect(ruleBody(block, '.menu-banner')).toMatch(/margin-top:\s*calc\(clamp\(40px, 6cqh, 60px\)/);
-      expect(block).toMatch(/@container\s*\(min-width:\s*\d+px\)\s*\{\s*\.menu-banner\s*\{[^}]*margin-top:\s*0/);
+      expect(block).toMatch(/@container\s*\(min-width:\s*340px\)\s*\{\s*\.menu-banner\s*\{[^}]*margin-top:\s*0/);
     });
   });
 
