@@ -251,15 +251,17 @@ body.mode-menu #screen-menu:not([hidden]) {
   background: #BFEBD6;
 }
 
-.pedina:focus-visible {
-  outline: 3px solid var(--ui-purple);
-  outline-offset: 2px;
+.pedina {
+  transform-origin: 50% 0;
 }
 
-.pedina.is-swinging img,
-.pedina.is-swinging:hover img {
-  transform: translateY(-8px);
-  animation: pedina-swing-tap 0.45s ease-in-out;
+.pedina:focus-visible {
+  outline: 4px solid var(--board-ink);
+  outline-offset: 4px;
+}
+
+.pedina.is-swinging {
+  animation: card-swing-tap 0.45s ease-in-out;
 }
 
 @media (hover: hover) {
@@ -287,21 +289,21 @@ body.mode-menu #screen-menu:not([hidden]) {
   }
 }
 
-@keyframes pedina-swing-tap {
+@keyframes card-swing-tap {
   0% {
-    transform: translateY(-8px) rotate(0deg);
+    transform: rotate(var(--card-tilt));
   }
   25% {
-    transform: translateY(-8px) rotate(-7deg);
+    transform: rotate(calc(var(--card-tilt) - 7deg));
   }
   50% {
-    transform: translateY(-8px) rotate(5deg);
+    transform: rotate(calc(var(--card-tilt) + 5deg));
   }
   75% {
-    transform: translateY(-8px) rotate(-2deg);
+    transform: rotate(calc(var(--card-tilt) - 2deg));
   }
   100% {
-    transform: translateY(-8px) rotate(0deg);
+    transform: rotate(var(--card-tilt));
   }
 }
 
@@ -346,8 +348,8 @@ body.mode-menu #screen-menu:not([hidden]) {
 }
 
 .note:focus-visible {
-  outline: 3px solid var(--ui-purple);
-  outline-offset: 3px;
+  outline: 4px solid var(--board-ink);
+  outline-offset: 4px;
 }
 
 .note .tape {
@@ -439,13 +441,19 @@ body.mode-menu #screen-menu:not([hidden]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pedina {
+    transition: none;
+  }
+
   .pedina img {
     transition: none;
   }
 
-  .pedina:hover img,
-  .pedina.is-swinging img,
-  .pedina.is-swinging:hover img {
+  .pedina.is-swinging {
+    animation: none;
+  }
+
+  .pedina:hover img {
     animation: none;
     transform: translateY(-6px);
   }

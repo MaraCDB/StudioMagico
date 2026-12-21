@@ -271,19 +271,38 @@ describe('home stylesheet', () => {
     expect(ruleBody(css, '#path-free img')).toContain('filter: drop-shadow(0 10px 8px rgba(20,70,50,.22))');
   });
 
-  test('swing pivots at the base on hover and on tap', () => {
-    expect(css).toMatch(/\.pedina:hover img\s*\{[^}]*animation:[^;]*pedina-swing/);
-    expect(ruleBody(css, '.pedina img')).toMatch(/transform-origin:\s*50%\s*100%/);
-    expect(css).toMatch(/@keyframes pedina-swing/);
+  test('the tapped card swings from its pin', () => {
+    expect(ruleBody(css, '.pedina')).toContain('transform-origin: 50% 0');
+    expect(ruleBody(css, '.pedina.is-swinging')).toContain('animation: card-swing-tap 0.45s ease-in-out');
+    const keyframes = /@keyframes card-swing-tap\s*\{([\s\S]*?\n\})/.exec(css);
+    expect(keyframes).not.toBeNull();
+    const steps = [...keyframes[1].matchAll(/(\d+)%\s*\{\s*transform:\s*([^;]+);/g)].map((step) => [step[1], step[2]]);
+    expect(steps).toEqual([
+      ['0', 'rotate(var(--card-tilt))'],
+      ['25', 'rotate(calc(var(--card-tilt) - 7deg))'],
+      ['50', 'rotate(calc(var(--card-tilt) + 5deg))'],
+      ['75', 'rotate(calc(var(--card-tilt) - 2deg))'],
+      ['100', 'rotate(var(--card-tilt))'],
+    ]);
+    expect(css).not.toMatch(/pedina-swing-tap/);
+    expect(css).not.toMatch(/\.pedina\.is-swinging[^{]*img/);
   });
 
-  test('tap swing has its own keyframes so a click while hovering restarts it', () => {
-    const tapRule = /([^{}]*)\{[^}]*animation:[^;]*pedina-swing-tap[^}]*\}/.exec(css);
-    expect(tapRule).not.toBeNull();
-    const selectors = tapRule[1].split(',').map((selector) => selector.trim());
-    expect(selectors).toContain('.pedina.is-swinging img');
-    expect(selectors).toContain('.pedina.is-swinging:hover img');
-    expect(css).toMatch(/@keyframes pedina-swing-tap/);
+  test('hover still lifts the pedina', () => {
+    const hoverBlock = extractMediaBlock(css, '(hover: hover)');
+    const hover = ruleBody(hoverBlock, '.pedina:hover img');
+    expect(hover).toContain('transform: translateY(-8px)');
+    expect(hover).toContain('animation: pedina-swing 0.45s ease-in-out');
+    expect(css).toMatch(/@keyframes pedina-swing\s*\{/);
+    expect(ruleBody(css, '.pedina img')).toMatch(/transform-origin:\s*50%\s*100%/);
+  });
+
+  test('keyboard focus outlines the paper', () => {
+    ['.pedina:focus-visible', '.note:focus-visible'].forEach((selector) => {
+      const focus = ruleBody(css, selector);
+      expect(focus).toContain('outline: 4px solid var(--board-ink)');
+      expect(focus).toContain('outline-offset: 4px');
+    });
   });
 
   describe('portrait phone column', () => {
@@ -367,6 +386,13 @@ describe('home stylesheet', () => {
     const reduced = css.slice(reducedStart);
     expect(reduced).toMatch(/animation:\s*none/);
     expect(reduced).toMatch(/translateY\(/);
+  });
+
+  test('reduced motion stops swing and transitions', () => {
+    const reduced = extractMediaBlock(css, '(prefers-reduced-motion: reduce)');
+    expect(ruleBody(reduced, '.pedina.is-swinging')).toContain('animation: none');
+    expect(ruleBody(reduced, '.pedina img')).toContain('transition: none');
+    expect(ruleBody(reduced, '.pedina')).toContain('transition: none');
   });
 
   test('hidden extras stay hidden despite the sticker display', () => {
