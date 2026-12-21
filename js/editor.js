@@ -5091,9 +5091,16 @@ window.editor = {
     if (!btn) return;
     const list = (typeof window.getUserTemplates === 'function')
       ? window.getUserTemplates() : [];
-    btn.hidden = list.length === 0;
-    const countEl = btn.querySelector('#my-tpls-count');
-    if (countEl) countEl.textContent = list.length > 0 ? `(${list.length})` : '';
+    this._refreshCountNote(btn, '#my-tpls-count', list.length, 'I miei modelli', ['modello salvato', 'modelli salvati']);
+  },
+
+  /** Shows a note with a bare count and a spoken label, or hides it when empty. @private */
+  _refreshCountNote(btn, countSelector, total, name, [singular, plural]) {
+    btn.hidden = total === 0;
+    const countEl = btn.querySelector(countSelector);
+    if (countEl) countEl.textContent = total > 0 ? String(total) : '';
+    if (total > 0) btn.setAttribute('aria-label', `${name}, ${total} ${total === 1 ? singular : plural}`);
+    else btn.removeAttribute('aria-label');
   },
 
   /* =====================================================
@@ -5603,9 +5610,7 @@ window.editor = {
     const btn = document.getElementById('path-drafts');
     if (!btn) return;
     const list = (typeof window.getDrafts === 'function') ? window.getDrafts() : [];
-    btn.hidden = list.length === 0;
-    const countEl = btn.querySelector('#drafts-count');
-    if (countEl) countEl.textContent = list.length > 0 ? `(${list.length})` : '';
+    this._refreshCountNote(btn, '#drafts-count', list.length, 'Riprendi bozza', ['bozza salvata', 'bozze salvate']);
   },
 
   /** Format compatto DD/MM HH:MM di un timestamp. @private */

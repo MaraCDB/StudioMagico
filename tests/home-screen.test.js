@@ -415,3 +415,53 @@ describe('home stylesheet', () => {
     expect(framed.match(/\{/g)).toHaveLength(1);
   });
 });
+
+describe('home notes count', () => {
+  function items(count) {
+    return Array.from({ length: count }, (_, index) => ({ id: `item-${index}` }));
+  }
+
+  test('drafts note shows the bare count and says it', () => {
+    const { window, document, editor } = loadApp(size);
+    const note = document.getElementById('path-drafts');
+    const count = document.getElementById('drafts-count');
+    [[1, 'Riprendi bozza, 1 bozza salvata'], [3, 'Riprendi bozza, 3 bozze salvate']].forEach(([total, label]) => {
+      window.getDrafts = () => items(total);
+      editor._refreshDraftsMenuButton();
+      expect(note.hidden).toBe(false);
+      expect(count.textContent).toBe(String(total));
+      expect(note.getAttribute('aria-label')).toBe(label);
+    });
+  });
+
+  test('templates note shows the bare count and says it', () => {
+    const { window, document, editor } = loadApp(size);
+    const note = document.getElementById('path-my-tpls');
+    const count = document.getElementById('my-tpls-count');
+    [[1, 'I miei modelli, 1 modello salvato'], [2, 'I miei modelli, 2 modelli salvati']].forEach(([total, label]) => {
+      window.getUserTemplates = () => items(total);
+      editor._refreshMyTemplatesMenuButton();
+      expect(note.hidden).toBe(false);
+      expect(count.textContent).toBe(String(total));
+      expect(note.getAttribute('aria-label')).toBe(label);
+    });
+  });
+
+  test('empty lists hide the notes without a label', () => {
+    const { window, document, editor } = loadApp(size);
+    window.getDrafts = () => items(2);
+    window.getUserTemplates = () => items(2);
+    editor._refreshDraftsMenuButton();
+    editor._refreshMyTemplatesMenuButton();
+    window.getDrafts = () => [];
+    window.getUserTemplates = () => [];
+    editor._refreshDraftsMenuButton();
+    editor._refreshMyTemplatesMenuButton();
+    [['path-drafts', 'drafts-count'], ['path-my-tpls', 'my-tpls-count']].forEach(([noteId, countId]) => {
+      const note = document.getElementById(noteId);
+      expect(note.hidden).toBe(true);
+      expect(note.hasAttribute('aria-label')).toBe(false);
+      expect(document.getElementById(countId).textContent).toBe('');
+    });
+  });
+});
