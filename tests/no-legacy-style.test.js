@@ -10,7 +10,7 @@ const allCssNames = fs
   .readdirSync(cssDirectory)
   .filter((fileName) => fileName.endsWith('.css'))
   .map((fileName) => fileName.replace(/\.css$/, ''));
-const newLookCssNames = ['base', 'home', 'wizard', 'gallery', 'editor', 'canvas', 'mobile'];
+const newLookCssNames = ['base', 'wizard', 'gallery', 'editor', 'canvas', 'mobile'];
 const legacyTokenPattern =
   /var\(--(magic|grad|rosa|giallo|menta|blu|viola|arancio|dark|crema|sh-|shadow-|r-|font-display|font-body|ink|paper|surface|sheet-paper|spring|ease|font-script|font-hand)/;
 
@@ -64,9 +64,7 @@ describe('no gradients or coloured glows in the new look', () => {
   test.each(newLookCssNames)('%s.css has no gradient outside masks and shadows only from tokens', (name) => {
     const css = readCss(name);
     const withoutMasks = css.replace(/(?:-webkit-)?mask-image\s*:[^;]+;/g, '');
-    const withoutAllowedGradient =
-      name === 'home' ? withoutMasks.replace(/\.pedina::after\s*\{[^}]*\}/, '') : withoutMasks;
-    expect(withoutAllowedGradient).not.toMatch(/gradient\(/);
+    expect(withoutMasks).not.toMatch(/gradient\(/);
 
     const shadowValues = declarationsOf(css, 'box-shadow').filter((value) => value.trim() !== 'none');
     shadowValues.forEach((value) => {

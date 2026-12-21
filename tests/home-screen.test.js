@@ -61,13 +61,92 @@ describe('home screen', () => {
     expect(document.querySelectorAll('#screen-menu .path-emoji')).toHaveLength(0);
   });
 
-  test('extras are stickers', () => {
+  test('home is a cork board with grain', () => {
+    const { document } = loadApp(size);
+    const screen = document.getElementById('screen-menu');
+    expect(screen.classList.contains('board')).toBe(true);
+    const grain = screen.firstElementChild;
+    expect(grain.localName).toBe('svg');
+    expect(grain.classList.contains('board-grain')).toBe(true);
+    expect(grain.getAttribute('aria-hidden')).toBe('true');
+    expect(grain.getAttribute('focusable')).toBe('false');
+    const filter = grain.querySelector('#board-grain-noise');
+    expect(filter.localName).toBe('filter');
+    const [turbulence, colorMatrix] = [...filter.children];
+    expect(turbulence.localName).toBe('feTurbulence');
+    expect(turbulence.getAttribute('type')).toBe('fractalNoise');
+    expect(turbulence.getAttribute('baseFrequency')).toBe('0.95');
+    expect(turbulence.getAttribute('numOctaves')).toBe('2');
+    expect(turbulence.getAttribute('seed')).toBe('7');
+    expect(colorMatrix.localName).toBe('feColorMatrix');
+    expect(colorMatrix.getAttribute('values')).toBe('0 0 0 0 .42  0 0 0 0 .24  0 0 0 0 .08  0 0 0 1.3 -.4');
+    const rect = grain.querySelector('rect');
+    expect(rect.getAttribute('filter')).toBe('url(#board-grain-noise)');
+    expect(rect.getAttribute('width')).toBe('100%');
+    expect(rect.getAttribute('height')).toBe('100%');
+    expect(screen.children[1].classList.contains('menu-container')).toBe(true);
+  });
+
+  test('banner holds the title and two yellow pins', () => {
+    const { document } = loadApp(size);
+    const banner = document.querySelector('#screen-menu .menu-container > .menu-banner');
+    expect(banner).not.toBeNull();
+    const pins = banner.querySelectorAll(':scope > span.pin.pin-yellow');
+    expect(pins).toHaveLength(2);
+    const title = banner.querySelector(':scope > h1.menu-title');
+    expect(title.textContent).toBe('Cosa creiamo oggi?');
+  });
+
+  test('each path card is paper with its pin colour', () => {
+    const { document } = loadApp(size);
+    const expected = [
+      ['path-wizard', 'pin-red', 'pedina-wizard.png'],
+      ['path-colora', 'pin-blue', 'pedina-colora.png'],
+      ['path-free', 'pin-green', 'pedina-free.png'],
+    ];
+    expected.forEach(([id, pinColour, file]) => {
+      const button = document.getElementById(id);
+      expect(button.classList.contains('paper')).toBe(true);
+      expect(button.getAttribute('aria-label')).toBeNull();
+      const children = [...button.children];
+      expect(children).toHaveLength(3);
+      expect(children[0].matches(`span.pin.${pinColour}.card-pin`)).toBe(true);
+      expect(children[1].matches('span.pedina-box')).toBe(true);
+      expect(children[1].querySelector(`:scope > img[src="assets/ui/${file}"]`)).not.toBeNull();
+      expect(children[2].matches('span.path-name')).toBe(true);
+    });
+  });
+
+  test('notes carry tape and a chevron, not the sticker style', () => {
+    const { document } = loadApp(size);
+    ['path-drafts', 'path-my-tpls'].forEach((id) => {
+      const note = document.getElementById(id);
+      expect(note.classList.contains('menu-extra-btn')).toBe(true);
+      expect(note.classList.contains('note')).toBe(true);
+      expect(note.classList.contains('ui-sticker')).toBe(false);
+      expect(note.querySelectorAll('.tape')).toHaveLength(1);
+      expect(note.firstElementChild.matches('span.tape')).toBe(true);
+      const chevrons = note.querySelectorAll('svg.note-chevron');
+      expect(chevrons).toHaveLength(1);
+      expect(note.lastElementChild).toBe(chevrons[0]);
+      expect(chevrons[0].getAttribute('aria-hidden')).toBe('true');
+      expect(chevrons[0].getAttribute('focusable')).toBe('false');
+    });
+  });
+
+  test('logo carries a red pin before its image', () => {
+    const { document } = loadApp(size);
+    const logo = document.getElementById('header-logo');
+    expect(logo.firstElementChild.matches('span.pin.pin-red.logo-pin')).toBe(true);
+    expect(logo.querySelector(':scope > img[src$="assets/ui/logo.png"]')).not.toBeNull();
+  });
+
+  test('extras keep their icon, label and count', () => {
     const { document } = loadApp(size);
     const drafts = document.getElementById('path-drafts');
     const templates = document.getElementById('path-my-tpls');
     [[drafts, 'icon-drafts.png', 'Riprendi bozza'], [templates, 'icon-templates.png', 'I miei modelli']].forEach(
       ([button, file, label]) => {
-        expect(button.classList.contains('ui-sticker')).toBe(true);
         const icon = button.querySelector(`img[src$="${file}"]`);
         expect(icon).not.toBeNull();
         expect(icon.getAttribute('alt')).toBe('');
@@ -133,8 +212,63 @@ describe('home stylesheet', () => {
   const css = readCss('home');
   const reducedStart = css.indexOf('@media (prefers-reduced-motion: reduce)');
 
-  test('pedina is sized with the spec clamp', () => {
-    expect(ruleBody(css, '.pedina img')).toContain('width: clamp(110px, 18vw, 150px)');
+  test('pedina fits the height of its box', () => {
+    const box = ruleBody(css, '.pedina-box');
+    expect(box).toMatch(/display:\s*flex/);
+    expect(box).toMatch(/align-items:\s*flex-end/);
+    expect(box).toMatch(/justify-content:\s*center/);
+    const image = ruleBody(css, '.pedina-box img');
+    expect(image).toMatch(/max-height:\s*100%/);
+    expect(image).toMatch(/width:\s*auto/);
+  });
+
+  test('board sizes interpolate between phone and tablet', () => {
+    expect(ruleBody(css, 'body.mode-menu')).toContain(
+      '--board-t: min(calc((100cqh - 378px) / 350), calc((100cqw - 832px) / 336))',
+    );
+    expect(ruleBody(css, '.path-card')).toContain('width: clamp(152px, calc(190px + 100 * var(--board-t)), 406px)');
+    expect(ruleBody(css, '.pedina-box')).toContain('height: clamp(96px, calc(120px + 116 * var(--board-t)), 330px)');
+    expect(ruleBody(css, '.menu-title')).toContain('font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px)');
+  });
+
+  test('logo pin shows only on the home', () => {
+    expect(ruleBody(css, '.logo-pin')).toMatch(/display:\s*none/);
+    const homePin = ruleBody(css, 'body.mode-menu .logo-pin');
+    expect(homePin).toMatch(/display:\s*block/);
+    expect(homePin).toMatch(/top:\s*-9px/);
+  });
+
+  test('home-only layout rules stay on the home', () => {
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const scoped = rules.filter(([, , body]) =>
+      /container-type\s*:|overflow\s*:\s*hidden|(?:^|[;\s])height\s*:\s*100dvh/.test(body));
+    expect(scoped.length).toBeGreaterThan(0);
+    scoped.forEach(([, selectorList]) => {
+      selectorList.split(',').forEach((selector) => expect(selector.trim()).toMatch(/^body\.mode-menu\b/));
+    });
+  });
+
+  test('home header lets taps through to the board', () => {
+    const header = ruleBody(css, 'body.mode-menu .app-header');
+    expect(header).toMatch(/position:\s*absolute/);
+    expect(header).toMatch(/pointer-events:\s*none/);
+    expect(header).toMatch(/top:\s*var\(--frame-edge\)/);
+    expect(ruleBody(css, 'body.mode-menu #header-logo')).toMatch(/pointer-events:\s*auto/);
+    expect(ruleBody(css, 'body.mode-menu #btn-fullscreen-exit')).toMatch(/pointer-events:\s*auto/);
+  });
+
+  test('board padding adds the safe areas', () => {
+    const screen = ruleBody(css, 'body.mode-menu #screen-menu:not([hidden])');
+    ['top', 'right', 'bottom', 'left'].forEach((side) => {
+      expect(screen).toContain(`env(safe-area-inset-${side}`);
+    });
+  });
+
+  test('pedine cast a tinted drop shadow instead of an ellipse', () => {
+    expect(css).not.toMatch(/\.pedina::after/);
+    expect(ruleBody(css, '#path-wizard img')).toContain('filter: drop-shadow(0 10px 8px rgba(40,30,80,.22))');
+    expect(ruleBody(css, '#path-colora img')).toContain('filter: drop-shadow(0 10px 8px rgba(80,50,0,.22))');
+    expect(ruleBody(css, '#path-free img')).toContain('filter: drop-shadow(0 10px 8px rgba(20,70,50,.22))');
   });
 
   test('swing pivots at the base on hover and on tap', () => {
@@ -174,24 +308,21 @@ describe('home stylesheet', () => {
     expect(ruleBody(css, '.menu-paths')).not.toMatch(/flex-direction:\s*column/);
   });
 
-  test('home fills the viewport with the extras at the bottom', () => {
-    expect(ruleBody(css, 'body.mode-menu')).toMatch(/min-height:\s*100dvh/);
-    expect(ruleBody(css, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/flex:\s*1/);
-    expect(ruleBody(css, '.menu-paths')).toMatch(/flex:\s*1/);
-    expect(ruleBody(css, '.menu-paths')).toMatch(/align-content:\s*center/);
+  test('home fills the viewport with the notes at the bottom', () => {
+    const body = ruleBody(css, 'body.mode-menu');
+    expect(body).toMatch(/(?:^|[;\s])height:\s*100dvh/);
+    expect(body).toMatch(/min-height:\s*0/);
+    expect(body).toMatch(/overflow:\s*hidden/);
+    expect(body).toMatch(/position:\s*relative/);
+    expect(body).toMatch(/container-type:\s*size/);
+    const screen = ruleBody(css, 'body.mode-menu #screen-menu:not([hidden])');
+    expect(screen).toMatch(/flex:\s*1/);
+    expect(screen).toMatch(/overflow:\s*hidden/);
+    expect(ruleBody(css, '.menu-extras')).toMatch(/margin-top:\s*auto/);
   });
 
-  test('phone landscape has a compact home', () => {
-    const start = css.indexOf('@media (orientation: landscape) and (max-height: 500px)');
-    expect(start).toBeGreaterThan(-1);
-    const block = css.slice(start, css.indexOf('@media', start + 1));
-    expect(block).toMatch(/\.menu-title\s*\{/);
-    expect(block).toMatch(/\.pedina img\s*\{[^}]*width:/);
-  });
-
-  test('shadow widens while lifted', () => {
-    expect(ruleBody(css, '.pedina::after')).toContain('radial-gradient');
-    expect(css).toMatch(/\.pedina:hover::after[^{]*\{[^}]*scale/s);
+  test('no separate landscape phone block', () => {
+    expect(css).not.toMatch(/max-height:\s*500px/);
   });
 
   test('reduced motion removes the swing and keeps a plain lift', () => {
@@ -205,25 +336,19 @@ describe('home stylesheet', () => {
     expect(ruleBody(css, '.menu-extra-btn[hidden]')).toMatch(/display:\s*none/);
   });
 
-  test('uses only --ui tokens', () => {
-    expect(css).not.toMatch(/var\(--(?!ui-)/);
+  test('uses only ui, board, frame and home layout tokens', () => {
+    expect(css).not.toMatch(/var\(--(?!ui-|board-|frame-edge\)|card-tilt\)|banner-notch\))/);
   });
 
-  test('framed home centres the title and scales the pedine to the frame', () => {
+  test('framed home measures the board inside the frame', () => {
     const framed = extractMediaBlock(
       css,
       'screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine)',
     );
     expect(framed).toBeTruthy();
-    expect(ruleBody(framed, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/container-type:\s*size/);
-    expect(ruleBody(framed, 'body.mode-menu #screen-menu:not([hidden])')).toMatch(/max-width:\s*none/);
-    expect(ruleBody(framed, '.menu-container')).toMatch(/justify-content:\s*center/);
-    expect(ruleBody(framed, '.menu-container')).toMatch(/gap:\s*8cqh/);
-    expect(ruleBody(framed, '.menu-title')).toMatch(/font-size:\s*min\(7cqh,\s*4\.5cqw\)/);
-    expect(ruleBody(framed, '.menu-paths')).toMatch(/align-items:\s*flex-end/);
-    expect(ruleBody(framed, '.menu-paths')).toMatch(/flex:\s*0 0 auto/);
-    expect(ruleBody(framed, '.menu-paths')).toMatch(/gap:\s*5cqw/);
-    expect(ruleBody(framed, '.pedina img')).toMatch(/width:\s*min\(15cqw,\s*30cqh\)/);
-    expect(ruleBody(framed, '.pedina .path-name')).toMatch(/font-size:\s*min\(3\.4cqh,\s*2\.2cqw\)/);
+    const frame = ruleBody(framed, 'body.mode-menu #app-frame');
+    expect(frame).toMatch(/container-type:\s*size/);
+    expect(frame).toMatch(/position:\s*relative/);
+    expect(framed.match(/\{/g)).toHaveLength(1);
   });
 });
