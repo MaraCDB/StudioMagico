@@ -84,19 +84,22 @@ describe('desktop frame', () => {
 
   test('frame variables use the spec values', () => {
     const root = ruleBody(framedBlock, ':root');
-    expect(root).toMatch(/--frame-border:\s*clamp\(26px,\s*2\.8vw,\s*72px\)/);
+    expect(root).toMatch(/--frame-border:\s*14px/);
     expect(root).toMatch(/--frame-wall-top:\s*24px/);
     expect(root).toMatch(/--frame-wall-side:\s*32px/);
   });
 
-  test('frame draws the sliced image around cork and scrolls inside', () => {
+  test('frame draws a 14px gradient border around cork and scrolls inside', () => {
     const frame = ruleBody(framedBlock, '#app-frame');
-    expect(frame).toMatch(/border-image:\s*url\("\.\.\/assets\/ui\/frame\.webp"\)\s+100 107 103 110/);
-    expect(frame).toMatch(/border-width:\s*var\(--frame-border\)/);
-    expect(frame).toMatch(/url\("\.\.\/assets\/ui\/cork\.svg"\)[^;]*400px/);
-    expect(frame).toMatch(/background-clip:\s*padding-box/);
+    expect(frame).toMatch(/border:\s*var\(--frame-border\) solid transparent/);
+    expect(frame).toMatch(
+      /linear-gradient\(135deg,\s*#ecd0a4 0%,\s*#d8ae78 45%,\s*#e9c999 100%\)\s+border-box\s*;/,
+    );
+    expect(frame).toMatch(/url\("\.\.\/assets\/ui\/cork\.svg"\)[^,;]*400px\s+padding-box/);
+    expect(frame).toMatch(/border-radius:\s*6px/);
     expect(frame).toMatch(/overflow-y:\s*auto/);
-    expect(frame).toMatch(/box-shadow:[^;]*0 8px 18px rgba\(60, 40, 20, 0\.18\)/);
+    expect(frame).toMatch(/box-shadow:[^;]*0 10px 30px rgba\(\s*40,\s*20,\s*0,\s*0\.25\s*\)/);
+    expect(frame).toMatch(/box-shadow:[^;]*0 10px 30px[^;]*inset 0 3px 8px rgba\(60, 30, 5, 0\.3\)/);
   });
 
   test('flex chain from body to the home screen keeps its height', () => {
@@ -134,9 +137,9 @@ describe('desktop frame', () => {
     expect(ruleBody(framedBlock, 'body.modal-open #app-frame')).toMatch(/overflow:\s*hidden/);
   });
 
-  test('compact frame shrinks wall, border and footer', () => {
+  test('compact frame shrinks wall and footer', () => {
     const root = ruleBody(compactBlock, ':root');
-    expect(root).toMatch(/--frame-border:\s*26px/);
+    expect(root).not.toMatch(/--frame-border/);
     expect(root).toMatch(/--frame-footer-height:\s*44px/);
   });
 
@@ -181,9 +184,10 @@ describe('desktop frame', () => {
     expect(printIndex).toBeGreaterThan(frameIndex);
   });
 
-  test('frame image keeps the slice proportions', async () => {
-    const { width, height } = await require('sharp')(path.join(projectRoot, 'assets/ui/frame.webp')).metadata();
-    expect([width, height]).toEqual([3359, 1911]);
+  test('no stylesheet references frame.webp', () => {
+    listFiles('css', '.css').forEach((file) => {
+      expect(fs.readFileSync(file, 'utf8')).not.toMatch(/frame\.webp/);
+    });
   });
 
   test('every 1200px media query in css/ is one of the two frame queries', () => {

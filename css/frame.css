@@ -45,7 +45,7 @@ body.pseudo-fullscreen #app-frame::before {
     --frame-edge: 0px;
     --frame-wall-top: 24px;
     --frame-wall-side: 32px;
-    --frame-border: clamp(26px, 2.8vw, 72px);
+    --frame-border: 14px;
     --frame-footer-height: 80px;
     --frame-menu-top: 72px;
   }
@@ -70,12 +70,12 @@ body.pseudo-fullscreen #app-frame::before {
     flex: 1 1 auto;
     min-height: 0;
     margin: var(--frame-wall-top) var(--frame-wall-side) 0;
-    border-style: solid;
-    border-width: var(--frame-border);
-    border-image: url("../assets/ui/frame.webp") 100 107 103 110 stretch;
-    background: #d4a46c url("../assets/ui/cork.svg") repeat center / 400px;
-    background-clip: padding-box;
-    box-shadow: 0 8px 18px rgba(60, 40, 20, 0.18), inset 0 3px 8px rgba(60, 30, 5, 0.3);
+    border: var(--frame-border) solid transparent;
+    border-radius: 6px;
+    background:
+      url("../assets/ui/cork.svg") repeat center / 400px padding-box,
+      linear-gradient(135deg, #ecd0a4 0%, #d8ae78 45%, #e9c999 100%) border-box;
+    box-shadow: 0 10px 30px rgba(40, 20, 0, 0.25), inset 0 3px 8px rgba(60, 30, 5, 0.3);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -125,7 +125,6 @@ body.pseudo-fullscreen #app-frame::before {
   :root {
     --frame-wall-top: 12px;
     --frame-wall-side: 24px;
-    --frame-border: 26px;
     --frame-footer-height: 44px;
     --frame-menu-top: 58px;
   }
