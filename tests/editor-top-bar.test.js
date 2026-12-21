@@ -181,7 +181,7 @@ describe('editor top bar stylesheet', () => {
     const mobile = readCss('mobile');
     const portrait = mobile.slice(0, mobile.indexOf('@media screen and (orientation: landscape) and (max-height: 500px)'));
     expect(portrait).toMatch(
-      /body\[class\*="mode-editor-"\] \.toast \{[^}]*bottom:\s*calc\(var\(--dock-size\) \+ env\(safe-area-inset-bottom, 0px\) \+ 12px\)/
+      /body\[class\*="mode-editor-"\] \.toast \{[^}]*bottom:\s*calc\(var\(--dock-size\) \+ env\(safe-area-inset-bottom, 0px\) \+ 12px \+ var\(--frame-edge\)\)/
     );
   });
 

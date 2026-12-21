@@ -124,8 +124,8 @@ body[class*="mode-editor-"] .editor-bar {
 
 .more-menu-items {
   position: absolute;
-  top: 72px;
-  right: 20px;
+  top: calc(72px + var(--frame-edge));
+  right: calc(20px + var(--frame-edge));
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -203,8 +203,8 @@ body[class*="mode-editor-"] .editor-bar {
 
 @media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px) {
   .more-menu-items {
-    top: calc(46px + env(safe-area-inset-top, 0px) + 4px);
-    right: max(8px, env(safe-area-inset-right, 0px));
+    top: calc(46px + env(safe-area-inset-top, 0px) + 4px + var(--frame-edge));
+    right: calc(max(8px, env(safe-area-inset-right, 0px)) + var(--frame-edge));
     max-height: calc(100vh - 58px - env(safe-area-inset-top, 0px));
     max-height: calc(100dvh - 58px - env(safe-area-inset-top, 0px));
   }

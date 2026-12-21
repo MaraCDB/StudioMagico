@@ -34,7 +34,7 @@
   }
 
   body[class*="mode-editor-"] .toast {
-    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px) + 12px);
+    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px) + 12px + var(--frame-edge));
   }
 
   body[class*="mode-editor-"] main {
@@ -125,9 +125,9 @@
   body[class*="mode-editor-"] #panel-photo {
     position: fixed;
     top: auto;
-    right: 0;
-    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px));
-    left: 0;
+    right: var(--frame-edge);
+    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px) + var(--frame-edge));
+    left: var(--frame-edge);
     box-sizing: border-box;
     width: auto;
     max-width: none;
@@ -147,9 +147,9 @@
 
   body[class*="mode-editor-"] #tape-popup {
     top: auto;
-    right: 0;
-    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px));
-    left: 0;
+    right: var(--frame-edge);
+    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px) + var(--frame-edge));
+    left: var(--frame-edge);
     box-sizing: border-box;
     flex-wrap: wrap;
     justify-content: center;
@@ -442,7 +442,7 @@
   }
 
   body[class*="mode-editor-"] .toast {
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px) + var(--frame-edge));
     max-width: calc(100vw - 2 * (var(--dock-size) + 16px) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 
@@ -469,9 +469,9 @@
   }
 
   body[class*="mode-editor-"] #toolbar [id^="panel-"] {
-    top: calc(46px + env(safe-area-inset-top, 0px));
-    right: calc(var(--dock-size) + env(safe-area-inset-right, 0px));
-    bottom: 0;
+    top: calc(46px + env(safe-area-inset-top, 0px) + var(--frame-edge));
+    right: calc(var(--dock-size) + env(safe-area-inset-right, 0px) + var(--frame-edge));
+    bottom: var(--frame-edge);
     left: auto;
     width: min(320px, 55vw);
     max-height: none;
@@ -481,9 +481,9 @@
   }
 
   body[class*="mode-editor-"] #tape-popup {
-    right: calc(var(--dock-size) + env(safe-area-inset-right, 0px));
+    right: calc(var(--dock-size) + env(safe-area-inset-right, 0px) + var(--frame-edge));
     left: auto;
-    bottom: 0;
+    bottom: var(--frame-edge);
     width: min(320px, 55vw);
     border-radius: 22px 0 0 0;
     animation-name: sheetSlide;

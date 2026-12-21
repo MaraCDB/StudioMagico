@@ -51,7 +51,7 @@ describe('mobile editor safe-area insets', () => {
   test('portrait bottom sheets sit right above the dock including the inset', () => {
     const sheetBody = ruleBody(mobileBlock, `${editorBody} #panel-sticker`);
     const tapeBody = ruleBody(mobileBlock, `${editorBody} #tape-popup`);
-    const expected = /bottom:\s*calc\(var\(--dock-size\) \+ env\(safe-area-inset-bottom, 0px\)\)/;
+    const expected = /bottom:\s*calc\(var\(--dock-size\) \+ env\(safe-area-inset-bottom, 0px\) \+ var\(--frame-edge\)\)/;
     expect(sheetBody).toMatch(expected);
     expect(tapeBody).toMatch(expected);
   });
@@ -70,8 +70,8 @@ describe('mobile editor safe-area insets', () => {
   test('landscape side sheets start under the header and stop before the dock including the insets', () => {
     const panelBody = ruleBody(landscapeBlock, `${editorBody} #toolbar [id^="panel-"]`);
     const tapeBody = ruleBody(landscapeBlock, `${editorBody} #tape-popup`);
-    const expectedRight = /right:\s*calc\(var\(--dock-size\) \+ env\(safe-area-inset-right, 0px\)\)/;
-    expect(panelBody).toMatch(/top:\s*calc\(46px \+ env\(safe-area-inset-top, 0px\)\)/);
+    const expectedRight = /right:\s*calc\(var\(--dock-size\) \+ env\(safe-area-inset-right, 0px\) \+ var\(--frame-edge\)\)/;
+    expect(panelBody).toMatch(/top:\s*calc\(46px \+ env\(safe-area-inset-top, 0px\) \+ var\(--frame-edge\)\)/);
     expect(panelBody).toMatch(expectedRight);
     expect(tapeBody).toMatch(expectedRight);
   });

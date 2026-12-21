@@ -51,4 +51,9 @@ describe('print stylesheet', () => {
     expect(printBlock).toMatch(/body > \*:not\(#app-frame\),\s*#app-frame > \*:not\(main\)\s*\{\s*display:\s*none !important;?\s*\}/);
     expect(printBlock).not.toMatch(/body > \*:not\(main\)/);
   });
+
+  test('print zeroes the edge and hides the touch border', () => {
+    expect(ruleBodies(printRules, ':root').join('\n')).toMatch(/--frame-edge:\s*0px/);
+    expect(ruleBodies(printRules, '#app-frame::before').join('\n')).toMatch(/display:\s*none\s*!important/);
+  });
 });

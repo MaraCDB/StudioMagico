@@ -1,3 +1,37 @@
+:root {
+  --frame-edge: 6px;
+}
+
+body {
+  padding: var(--frame-edge);
+}
+
+body.fullscreen-active {
+  --frame-edge: 0px;
+}
+
+body.pseudo-fullscreen {
+  --frame-edge: 0px;
+}
+
+#app-frame::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  border: var(--frame-edge) solid transparent;
+  border-image: linear-gradient(135deg, #ecd0a4 0%, #d8ae78 45%, #e9c999 100%) 1;
+}
+
+body.fullscreen-active #app-frame::before {
+  display: none;
+}
+
+body.pseudo-fullscreen #app-frame::before {
+  display: none;
+}
+
 #app-frame {
   display: contents;
 }
@@ -8,6 +42,7 @@
 
 @media screen and (min-width: 1200px) and (min-height: 501px) and (hover: hover) and (pointer: fine) {
   :root {
+    --frame-edge: 0px;
     --frame-wall-top: 24px;
     --frame-wall-side: 32px;
     --frame-border: clamp(26px, 2.8vw, 72px);
@@ -23,6 +58,10 @@
     min-height: 0;
     overflow: hidden;
     background: #f6f5f2;
+  }
+
+  #app-frame::before {
+    content: none;
   }
 
   #app-frame {

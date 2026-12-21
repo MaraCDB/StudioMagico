@@ -75,6 +75,14 @@ body.printing #selection-layer { display: none !important; }
    Print stylesheet — solo #card-canvas a tutta pagina
    ======================================================= */
 @media print {
+  :root, body {
+    --frame-edge: 0px;
+  }
+
+  #app-frame::before {
+    display: none !important;
+  }
+
   html, body {
     margin: 0 !important;
     padding: 0 !important;
