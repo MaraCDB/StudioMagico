@@ -336,6 +336,7 @@ window.tools.text = {
   buttonEl: null,
   panelEl: null,
   active: false,
+  editOnly: false,
   _docClickHandler: null,
 
   /**
@@ -407,18 +408,29 @@ window.tools.text = {
     const canvas = document.getElementById('card-canvas');
     if (canvas) canvas.classList.remove('text-tool-active');
     this.active = false;
+    this.editOnly = false;
   },
 
   toggleActive() {
     this._setActive(!this.active);
   },
 
-  _setActive(active) {
+  /**
+   * Opens the text panel to edit the selected text: a tap on the empty sheet closes it instead of adding a text.
+   * Leaves an already open panel in its current mode.
+   */
+  openForEditing() {
+    if (this.active) return;
+    this._setActive(true, { editOnly: true });
+  },
+
+  _setActive(active, { editOnly = false } = {}) {
     this.active = active;
+    this.editOnly = active && editOnly;
     if (this.buttonEl) this.buttonEl.classList.toggle('active', active);
     if (this.panelEl)  this.panelEl.hidden = !active;
     const canvas = document.getElementById('card-canvas');
-    if (canvas) canvas.classList.toggle('text-tool-active', active);
+    if (canvas) canvas.classList.toggle('text-tool-active', active && !this.editOnly);
     if (active) window.tools.closeAllExcept('text');
     window.MobileShell.syncSheetInset();
   },

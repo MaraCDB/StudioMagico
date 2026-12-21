@@ -2915,6 +2915,7 @@ window.editor = {
     DoubleTap.onDoubleTap(el, (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (window.tools && window.tools.text) window.tools.text.openForEditing();
       this.startEditingTextElement(data.id);
     });
 
@@ -3032,13 +3033,14 @@ window.editor = {
     canvas.addEventListener('click', (e) => {
       if (e.target !== canvas) return;
       const textTool = window.tools && window.tools.text;
-      if (textTool && textTool.active) {
+      if (textTool && textTool.active && !textTool.editOnly) {
         const rect = canvas.getBoundingClientRect();
         const x = rect.width  ? ((e.clientX - rect.left) / rect.width)  * 100 : 50;
         const y = rect.height ? ((e.clientY - rect.top)  / rect.height) * 100 : 50;
         this.addTextElement(x, y);
       } else {
         this.clearSelection();
+        if (textTool && textTool.editOnly) textTool._setActive(false);
       }
     });
   },

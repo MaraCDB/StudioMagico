@@ -123,6 +123,61 @@ describe.each(Object.entries(actions))('double tap: %s', (_label, action) => {
   });
 });
 
+describe('double tap on a text opens the Text panel in edit mode', () => {
+  let app;
+
+  beforeEach(() => {
+    app = openEditor();
+    app.window.editor.addTextElement(10, 10);
+  });
+
+  afterEach(() => {
+    app.window.PointerDrag.cancelActive();
+    jest.restoreAllMocks();
+  });
+
+  const textPanel = () => app.window.document.getElementById('panel-text');
+
+  test('a native double click opens the Text panel without the create mode', () => {
+    nativeDoubleClick(app.window, app.canvas.querySelector('.text-el'));
+    expect(textPanel().hidden).toBe(false);
+    expect(app.canvas.classList.contains('text-tool-active')).toBe(false);
+  });
+
+  test('a double tap opens the Text panel', () => {
+    const text = app.canvas.querySelector('.text-el');
+    tap(app.window, text);
+    app.clock.now += 100;
+    tap(app.window, text);
+    expect(textPanel().hidden).toBe(false);
+  });
+
+  test('a tap on the empty sheet after the double click closes the panel and creates no text', () => {
+    nativeDoubleClick(app.window, app.canvas.querySelector('.text-el'));
+    click(app.window, app.canvas, { clientX: 300, clientY: 300 });
+    expect(app.window.APP_STATE.textElements).toHaveLength(1);
+    expect(textPanel().hidden).toBe(true);
+    expect(app.canvas.querySelector('.text-el.selected')).toBeNull();
+  });
+
+  test('the toolbar Text button still creates a text with a tap on the sheet', () => {
+    app.window.document.querySelector('[data-tool="text"]').click();
+    click(app.window, app.canvas, { clientX: 300, clientY: 300 });
+    expect(app.window.APP_STATE.textElements).toHaveLength(2);
+    expect(textPanel().hidden).toBe(false);
+  });
+
+  test('the toolbar Text button after a double click switches the panel to the create mode', () => {
+    nativeDoubleClick(app.window, app.canvas.querySelector('.text-el'));
+    const textButton = app.window.document.querySelector('[data-tool="text"]');
+    textButton.click();
+    expect(textPanel().hidden).toBe(true);
+    textButton.click();
+    click(app.window, app.canvas, { clientX: 300, clientY: 300 });
+    expect(app.window.APP_STATE.textElements).toHaveLength(2);
+  });
+});
+
 describe('double tap on a sticker', () => {
   test('two quick taps and a native double click leave the sticker in place', () => {
     const app = openEditor();
