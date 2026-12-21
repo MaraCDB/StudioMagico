@@ -382,25 +382,51 @@ body.mode-menu #screen-menu:not([hidden]) {
 }
 
 @media (max-width: 760px) and (orientation: portrait) {
+  body.mode-menu #header-logo {
+    width: clamp(40px, 6cqh, 60px);
+    height: clamp(40px, 6cqh, 60px);
+  }
+
+  .menu-banner {
+    width: fit-content;
+    margin-top: calc(clamp(40px, 6cqh, 60px) + 8px);
+  }
+
+  @container (min-width: 380px) {
+    .menu-banner {
+      margin-top: 0;
+    }
+  }
+
+  .menu-title {
+    font-size: clamp(18px, 5.6cqw, 27px);
+    white-space: nowrap;
+  }
+
   .menu-paths {
     flex-direction: column;
     flex-wrap: nowrap;
     justify-content: center;
     align-items: center;
-    gap: 0;
+    gap: clamp(6px, 1.6cqh, 16px);
   }
 
-  .pedina {
-    padding: 0 8px;
+  #path-wizard,
+  #path-colora,
+  #path-free {
+    margin-top: 0;
   }
 
-  .pedina img {
-    width: clamp(90px, 16vh, 130px);
+  .path-card {
+    width: min(62cqw, 240px);
+  }
+
+  .pedina-box {
+    height: clamp(56px, 13cqh, 120px);
   }
 
   .pedina .path-name {
-    margin-top: 0;
-    font-size: 1.4rem;
+    font-size: clamp(16px, 2.6cqh, 22px);
   }
 }
 

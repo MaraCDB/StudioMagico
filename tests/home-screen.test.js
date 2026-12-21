@@ -286,18 +286,39 @@ describe('home stylesheet', () => {
     expect(css).toMatch(/@keyframes pedina-swing-tap/);
   });
 
-  test('portrait phones stack the pedine in a centred column', () => {
-    const start = css.indexOf('@media (max-width: 760px) and (orientation: portrait)');
-    expect(start).toBeGreaterThan(-1);
-    const block = css.slice(start, css.indexOf('@media', start + 1));
-    const paths = /\.menu-paths\s*\{([^}]*)\}/.exec(block)[1];
-    expect(paths).toMatch(/flex-direction:\s*column/);
-    expect(paths).toMatch(/flex-wrap:\s*nowrap/);
-    expect(paths).toMatch(/justify-content:\s*center/);
-    expect(paths).toMatch(/align-items:\s*center/);
-    expect(paths).toMatch(/gap:\s*0;/);
-    expect(block).toMatch(/\.pedina img\s*\{[^}]*width:/);
-    expect(block).toMatch(/\.pedina \.path-name\s*\{[^}]*font-size:\s*1\.4rem/);
+  describe('portrait phone column', () => {
+    const block = extractMediaBlock(css, '(max-width: 760px) and (orientation: portrait)');
+
+    test('portrait phone stacks the cards in a column', () => {
+      expect(block).toBeTruthy();
+      const paths = ruleBody(block, '.menu-paths');
+      expect(paths).toMatch(/flex-direction:\s*column/);
+      expect(paths).not.toMatch(/flex-wrap:\s*wrap/);
+      expect(paths).toMatch(/align-items:\s*center/);
+    });
+
+    test('portrait sizes follow the screen height', () => {
+      expect(ruleBody(block, '.path-card')).toContain('width: min(62cqw, 240px)');
+      expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(56px, 13cqh, 120px)');
+      expect(ruleBody(block, '.pedina .path-name')).toContain('font-size: clamp(16px, 2.6cqh, 22px)');
+      expect(ruleBody(block, '.menu-paths')).toContain('gap: clamp(6px, 1.6cqh, 16px)');
+      const logo = ruleBody(block, 'body.mode-menu #header-logo');
+      expect(logo).toContain('width: clamp(40px, 6cqh, 60px)');
+      expect(logo).toContain('height: clamp(40px, 6cqh, 60px)');
+      expect(ruleBody(block, '.menu-title')).toContain('font-size: clamp(18px, 5.6cqw, 27px)');
+      expect(ruleBody(block, '.menu-banner')).toMatch(/width:\s*fit-content/);
+    });
+
+    test('portrait cards drop the vertical offsets', () => {
+      ['#path-wizard', '#path-colora', '#path-free'].forEach((id) => {
+        expect(block).toMatch(new RegExp(`${id}[^{}]*\\{[^}]*margin-top:\\s*0;`));
+      });
+    });
+
+    test('portrait banner sits below the logo until it fits beside it', () => {
+      expect(ruleBody(block, '.menu-banner')).toMatch(/margin-top:\s*calc\(clamp\(40px, 6cqh, 60px\)/);
+      expect(block).toMatch(/@container\s*\(min-width:\s*\d+px\)\s*\{\s*\.menu-banner\s*\{[^}]*margin-top:\s*0/);
+    });
   });
 
   test('pedina names are uppercase and bold', () => {
