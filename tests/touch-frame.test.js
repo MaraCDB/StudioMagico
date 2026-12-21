@@ -117,4 +117,13 @@ describe('touch frame', () => {
     expect(body).not.toBe('');
     sides.forEach((side) => expect(sideValue(body, side)).toContain('var(--frame-edge)'));
   });
+
+  test('the touch more menu max-height leaves room for the top and bottom edge', () => {
+    const body = ruleBody(editorTouchBlock, '.more-menu-items');
+    const maxHeights = body.match(/max-height:[^;]+;/g) || [];
+    expect(maxHeights).toHaveLength(2);
+    expect(maxHeights[0]).toContain('100vh');
+    expect(maxHeights[1]).toContain('100dvh');
+    maxHeights.forEach((declaration) => expect(declaration).toContain('2 * var(--frame-edge)'));
+  });
 });

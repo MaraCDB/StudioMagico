@@ -205,8 +205,8 @@ body[class*="mode-editor-"] .editor-bar {
   .more-menu-items {
     top: calc(46px + env(safe-area-inset-top, 0px) + 4px + var(--frame-edge));
     right: calc(max(8px, env(safe-area-inset-right, 0px)) + var(--frame-edge));
-    max-height: calc(100vh - 58px - env(safe-area-inset-top, 0px));
-    max-height: calc(100dvh - 58px - env(safe-area-inset-top, 0px));
+    max-height: calc(100vh - 58px - env(safe-area-inset-top, 0px) - 2 * var(--frame-edge));
+    max-height: calc(100dvh - 58px - env(safe-area-inset-top, 0px) - 2 * var(--frame-edge));
   }
 
   #editor-bar-actions .undo-badge {
