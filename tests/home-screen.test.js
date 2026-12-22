@@ -367,6 +367,31 @@ describe('home stylesheet', () => {
     expect(paths).toMatch(/align-items:\s*center/);
   });
 
+  describe('mouse-driven screens', () => {
+    const desktop = extractMediaBlock(css, 'screen and (hover: hover) and (pointer: fine)');
+
+    test.each([
+      ['#path-wizard img', 313],
+      ['#path-colora img', 328],
+      ['#path-free img', 285],
+    ])('%s is capped at 70%% of its natural height', (selector, naturalHeight) => {
+      const cap = Math.round(naturalHeight * 0.7);
+      expect(ruleBody(desktop, selector)).toContain(`max-height: min(100%, ${cap}px)`);
+    });
+
+    test('pedina box and card stop growing with the capped pedine', () => {
+      expect(ruleBody(desktop, '.pedina-box')).toContain('max-height: 230px');
+      expect(ruleBody(desktop, '.path-card')).toContain('max-width: 340px');
+    });
+
+    test('cards are centred between banner and notes in any window shape', () => {
+      const paths = ruleBody(desktop, '.menu-paths');
+      expect(paths).toMatch(/flex:\s*1;/);
+      expect(paths).toMatch(/align-items:\s*center/);
+      expect(paths).toContain('margin-block: clamp(5.5px, calc(7px + 15 * var(--board-t)), 31px)');
+    });
+  });
+
   test('notes keep the touch target height', () => {
     expect(ruleBody(css, '.note')).toContain('min-height: var(--ui-touch-target)');
   });
