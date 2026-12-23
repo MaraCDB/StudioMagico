@@ -43,7 +43,6 @@ function listFiles(directory, extension) {
 
 describe('cork surface', () => {
   const boardCss = readCss('board');
-  const baseCss = readCss('base');
   const frameCss = readCss('frame');
   const printCss = readCss('print');
   const rootBody = ruleBody(boardCss, ':root');
@@ -64,8 +63,7 @@ describe('cork surface', () => {
   });
 
   test('touch body::before is the fixed cork layer', () => {
-    const outsidePrint = baseCss.slice(0, baseCss.indexOf('@media print'));
-    const body = ruleBody(outsidePrint, 'body::before');
+    const body = ruleBody(boardCss, 'body::before');
     expect(declaration(body, 'content')).toBe('""');
     expect(declaration(body, 'position')).toBe('fixed');
     expect(declaration(body, 'inset')).toBe('var(--frame-edge)');

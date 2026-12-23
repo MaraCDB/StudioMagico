@@ -58,17 +58,6 @@ body {
   background-color: #c79050;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  inset: var(--frame-edge);
-  z-index: -1;
-  pointer-events: none;
-  background: var(--cork-grain), var(--cork-gradient);
-  background-blend-mode: multiply, normal;
-  box-shadow: var(--cork-shadow);
-}
-
 .ui-icon {
   width: 1.5em;
   height: 1.5em;

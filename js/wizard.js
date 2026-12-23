@@ -73,7 +73,6 @@ const FONTS = [
   'Sarina'            // decorativo
 ];
 
-/* ---------- STEP 1 ---------- */
 /**
  * Builds the pinned banner that titles a wizard page.
  * @param {string} title Static page title, never user input.
@@ -83,6 +82,7 @@ function pageBannerHtml(title) {
   return `<div class="banner page-banner"><span class="pin pin-yellow"></span><span class="pin pin-yellow"></span><h2 class="step-title banner-title">${title}</h2></div>`;
 }
 
+/* ---------- STEP 1 ---------- */
 function renderStep1() {
   const root = document.getElementById('step1');
   root.innerHTML = `

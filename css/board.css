@@ -9,6 +9,17 @@
   --cork-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1024' height='1024'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .24 0 0 0 0 .08 0 0 0 .78 -.24'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+body::before {
+  content: "";
+  position: fixed;
+  inset: var(--frame-edge);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--cork-grain), var(--cork-gradient);
+  background-blend-mode: multiply, normal;
+  box-shadow: var(--cork-shadow);
+}
+
 .paper {
   background: var(--board-paper);
   box-shadow: 0 16px 24px -10px rgba(60,30,0,.55), inset 0 -3px 0 rgba(150,110,60,.12);
