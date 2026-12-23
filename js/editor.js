@@ -3914,7 +3914,7 @@ window.editor = {
 
   /**
    * Handles the browser back button inside the editor: closes the topmost
-   * open layer (zone panel, save modals, tool sheet) or asks to leave.
+   * open layer (zone panel, save modals, tool sheet, colour bar) or asks to leave.
    */
   _handleEditorBack() {
     const zoneTextPanel = document.getElementById('zone-text-panel');
@@ -3936,6 +3936,11 @@ window.editor = {
     const openSheetCloseButton = document.querySelector('[data-sheet-decorated]:not([hidden]) > .sheet-close');
     if (openSheetCloseButton) {
       openSheetCloseButton.click();
+      return;
+    }
+    const colorTool = window.tools && window.tools.color;
+    if (colorTool && colorTool.collapsed) {
+      colorTool._setActive(false);
       return;
     }
     const undoStack = window.APP_STATE && window.APP_STATE.undoStack;

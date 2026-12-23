@@ -955,7 +955,9 @@ const COLOR_PALETTE_20 = [
 window.tools.color = {
   buttonEl: null,
   panelEl: null,
+  barEl: null,
   active: false,
+  collapsed: false,
   activeTab: 'brush',
   _docClickHandler: null,
   _bucketClickHandler: null,
@@ -999,11 +1001,13 @@ window.tools.color = {
     panel.id = 'panel-color';
     panel.hidden = true;
     panel.innerHTML = this._buildPanelHTML();
-    window.MobileShell.decorateSheet(panel, () => this._setActive(false));
+    window.MobileShell.decorateSheet(panel, () => this._closeMenu());
     panel.addEventListener('click',     (e) => e.stopPropagation());
     panel.addEventListener('mousedown', (e) => e.stopPropagation());
     toolbar.appendChild(panel);
     this.panelEl = panel;
+    this.barEl = this._buildBar();
+    toolbar.appendChild(this.barEl);
 
     this._bindPanelEvents();
     this._syncPanelSelection();
@@ -1013,14 +1017,14 @@ window.tools.color = {
 
     // chiusura su click esterno
     this._docClickHandler = (e) => {
-      if (!this.active) return;
+      if (!this.active || this.collapsed) return;
       const cardCanvas  = document.getElementById('card-canvas');
       const brushCanvas = document.getElementById('brush-canvas');
       if (this.panelEl   && this.panelEl.contains(e.target))   return;
       if (this.buttonEl  && this.buttonEl.contains(e.target))  return;
       if (cardCanvas     && cardCanvas.contains(e.target))     return;
       if (brushCanvas    && brushCanvas.contains(e.target))    return;
-      this._setActive(false);
+      this._closeMenu();
     };
     document.addEventListener('click', this._docClickHandler);
   },
@@ -1040,19 +1044,54 @@ window.tools.color = {
     const brushCanvas = document.getElementById('brush-canvas');
     if (cardCanvas)  cardCanvas.classList.remove('bucket-tab-active', 'brush-tab-active');
     if (brushCanvas) brushCanvas.classList.remove('brush-tab-active');
+    if (this.barEl) { this.barEl.remove(); this.barEl = null; }
     this.active = false;
+    this.collapsed = false;
     this._drawing = false;
     this._currentStroke = null;
   },
 
   toggleActive() {
-    this._setActive(!this.active);
+    if (!this.active) this._setActive(true);
+    else if (this.collapsed) this.expand();
+    else this._closeMenu();
+  },
+
+  /**
+   * Hides the panel and shows the colour bar, while the brush or the bucket stays on.
+   */
+  collapse() {
+    if (this.active) this._setCollapsed(true);
+  },
+
+  /**
+   * Shows the panel again in place of the colour bar. Does nothing when the bar is not visible.
+   */
+  expand() {
+    if (this.collapsed) this._setCollapsed(false);
+  },
+
+  _closeMenu() {
+    if (window.LayoutMode.isMobile()) this.collapse();
+    else this._setActive(false);
+  },
+
+  _setCollapsed(collapsed) {
+    this.collapsed = collapsed;
+    this._syncMenuVisibility();
+    window.MobileShell.syncSheetInset();
+  },
+
+  _syncMenuVisibility() {
+    if (this.panelEl) this.panelEl.hidden = !this.active || this.collapsed;
+    if (this.barEl) this.barEl.hidden = !this.collapsed;
   },
 
   _setActive(active, tab) {
     this.active = active;
+    this.collapsed = false;
     if (this.buttonEl) this.buttonEl.classList.toggle('active', active);
-    if (this.panelEl)  this.panelEl.hidden = !active;
+    this._syncMenuVisibility();
 
     if (active) {
       this._showTab(tab || this.activeTab || 'brush');
@@ -1073,7 +1112,39 @@ window.tools.color = {
         c.hidden = c.dataset.tab !== tab;
       });
     }
+    this._syncBar();
     this._applyTabState();
+  },
+
+  _buildBar() {
+    const bar = document.createElement('div');
+    bar.id = 'color-bar';
+    bar.hidden = true;
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', 'Colore');
+    const toolButtonMarkup = (tab, iconName, label) =>
+      `<button type="button" class="color-bar-tool ui-sticker ui-sticker-icon-only" data-tab="${tab}" aria-label="${label}" aria-pressed="false">${window.UiIcons.svg(iconName)}</button>`;
+    bar.innerHTML =
+      '<button type="button" class="color-bar-swatch" aria-label="Cambia colore"></button>' +
+      toolButtonMarkup('brush', 'paint-brush', 'Pennello') +
+      toolButtonMarkup('bucket', 'paint-bucket', 'Secchiello') +
+      '<button type="button" class="color-bar-done ui-sticker">Fine</button>';
+    bar.addEventListener('click', (event) => event.stopPropagation());
+    bar.addEventListener('mousedown', (event) => event.stopPropagation());
+    bar.querySelector('.color-bar-swatch').addEventListener('click', () => this.expand());
+    bar.querySelector('.color-bar-done').addEventListener('click', () => this._setActive(false));
+    bar.querySelectorAll('.color-bar-tool').forEach((button) => {
+      button.addEventListener('click', () => this._showTab(button.dataset.tab));
+    });
+    return bar;
+  },
+
+  _syncBar() {
+    if (!this.barEl) return;
+    this.barEl.querySelector('.color-bar-swatch').style.backgroundColor = window.APP_STATE.currentColor;
+    this.barEl.querySelectorAll('.color-bar-tool').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.tab === this.activeTab));
+    });
   },
 
   /**
@@ -1206,6 +1277,7 @@ window.tools.color = {
     this.panelEl.querySelectorAll('.color-picker-big').forEach(p => {
       p.value = window.APP_STATE.currentColor;
     });
+    this._syncBar();
   },
 
   /* -------- Secchiello: click su .colorable o flood fill su pixel ---------- */

@@ -68,13 +68,17 @@
 }
 
 #canvas-wrapper.pan-mode #card-canvas,
-#canvas-wrapper.pan-mode #card-canvas * {
-  cursor: grab;
+#canvas-wrapper.pan-mode #card-canvas *,
+#canvas-wrapper.pan-mode #selection-layer,
+#canvas-wrapper.pan-mode #selection-layer * {
+  cursor: grab !important;
 }
 
 #canvas-wrapper.pan-mode.is-panning #card-canvas,
-#canvas-wrapper.pan-mode.is-panning #card-canvas * {
-  cursor: grabbing;
+#canvas-wrapper.pan-mode.is-panning #card-canvas *,
+#canvas-wrapper.pan-mode.is-panning #selection-layer,
+#canvas-wrapper.pan-mode.is-panning #selection-layer * {
+  cursor: grabbing !important;
 }
 
 .zoom-button.layer-button[hidden] {

@@ -282,10 +282,6 @@
     refitKeepingZoom();
   }
 
-  /**
-   * Switches the hand on or off: while on, a drag moves the zoomed sheet and the tools do not see it.
-   * @param {boolean} enabled
-   */
   function setPanMode(enabled) {
     panMode = enabled;
     if (!enabled) endPan();

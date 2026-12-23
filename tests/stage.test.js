@@ -3,6 +3,7 @@ const ZoomMath = require('../js/zoom-math');
 const PointerDrag = require('../js/pointer-drag');
 const { firePointer } = require('./helpers/pointer');
 const { evaluateMediaQuery } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 const { window } = globalThis;
 const { document } = window;
 
@@ -994,5 +995,24 @@ describe('sheet stage view listeners and insets', () => {
     SheetStage.setBottomInset(0);
     SheetStage.setRightInset(0);
     expect(SheetStage.getInsets()).toEqual({ bottom: 0, right: 0 });
+  });
+});
+
+describe('hand cursor', () => {
+  test.each([
+    ['#canvas-wrapper.pan-mode', 'grab'],
+    ['#canvas-wrapper.pan-mode.is-panning', 'grabbing'],
+  ])('%s shows %s on the sheet and over the selection handles', (stageSelector, cursor) => {
+    const rule = readCss('canvas')
+      .split('}')
+      .find((block) => block.trim().startsWith(`${stageSelector} #card-canvas`));
+    const [selectors, declarations] = rule.split('{');
+    expect(selectors.split(',').map((selector) => selector.trim())).toEqual([
+      `${stageSelector} #card-canvas`,
+      `${stageSelector} #card-canvas *`,
+      `${stageSelector} #selection-layer`,
+      `${stageSelector} #selection-layer *`,
+    ]);
+    expect(declarations.trim()).toBe(`cursor: ${cursor} !important;`);
   });
 });

@@ -162,6 +162,61 @@
     z-index: 61;
   }
 
+  body[class*="mode-editor-"] #color-bar:not([hidden]) {
+    position: fixed;
+    right: var(--frame-edge);
+    bottom: calc(var(--dock-size) + env(safe-area-inset-bottom, 0px) + var(--frame-edge));
+    left: var(--frame-edge);
+    z-index: 60;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 22px 22px 0 0;
+    background: var(--ui-paper);
+    box-shadow: 0 -3px 0 var(--ui-rim);
+  }
+
+  .color-bar-swatch {
+    flex: none;
+    box-sizing: border-box;
+    width: var(--ui-touch-target);
+    height: var(--ui-touch-target);
+    padding: 0;
+    border: 3px solid var(--ui-ink);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .color-bar-swatch:focus-visible {
+    outline: 3px solid var(--ui-purple);
+    outline-offset: 3px;
+  }
+
+  .color-bar-tool,
+  .color-bar-done {
+    flex: none;
+  }
+
+  .color-bar-tool[aria-pressed='true'],
+  .color-bar-tool[aria-pressed='true']:hover {
+    --ui-icon-accent: var(--ui-yellow);
+    background: var(--ui-purple);
+    border-color: var(--ui-purple);
+    box-shadow: var(--ui-shadow-press);
+  }
+
+  .color-bar-tool[aria-pressed='true'] .ui-icon-line {
+    color: var(--ui-paper);
+  }
+
+  .color-bar-done {
+    background: var(--ui-mint);
+    border-color: var(--ui-mint);
+  }
+
   .sheet-handle {
     display: block;
     position: sticky;
@@ -487,6 +542,21 @@
     width: min(320px, 55vw);
     border-radius: 22px 0 0 0;
     animation-name: sheetSlide;
+  }
+
+  body[class*="mode-editor-"] #color-bar:not([hidden]) {
+    top: calc(46px + env(safe-area-inset-top, 0px) + var(--frame-edge));
+    right: calc(var(--dock-size) + env(safe-area-inset-right, 0px) + var(--frame-edge));
+    bottom: var(--frame-edge);
+    left: auto;
+    flex-direction: column;
+    padding: 8px;
+    border-radius: 22px 0 0 22px;
+    box-shadow: -3px 0 0 var(--ui-rim);
+  }
+
+  .color-bar-done {
+    padding: 8px;
   }
 
   .sheet-handle::after {

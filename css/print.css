@@ -10,6 +10,7 @@ body.printing #panel-color,
 body.printing #panel-background,
 body.printing #panel-photo,
 body.printing #tape-popup,
+body.printing #color-bar,
 body.printing #confirm-overlay,
 body.printing #confirm-dialog {
   display: none !important;
@@ -210,6 +211,7 @@ body.printing #selection-layer { display: none !important; }
   #panel-background,
   #panel-photo,
   #tape-popup,
+  #color-bar,
   #confirm-overlay,
   #confirm-dialog,
   .action-btn-wrap {

@@ -8,7 +8,7 @@
     'action-btn-save-tpl',
     'action-btn-export',
   ];
-  const openSheetSelector = '#toolbar > [id^="panel-"], #tape-popup';
+  const openSheetSelector = '#toolbar > [id^="panel-"], #tape-popup, #color-bar';
   const desktopSheetSelector = '#toolbar > [id^="panel-"]';
   const desktopPanelGap = 16;
   const stripSelector = '.sticker-grid, .color-palette, .color-grid, .bg-palette, .tape-preview-grid, .shape-grid, .font-grid';
@@ -192,7 +192,7 @@
   }
 
   /**
-   * Measures the open tool sheets and tells the stage how much of its edge they cover.
+   * Measures the open tool sheets and the colour bar, and tells the stage how much of its edge they cover.
    * Portrait mobile: the tallest sheet covers the bottom edge. Landscape: the widest side column covers the right edge.
    * Desktop: the widest panel column covers the right edge, plus a 16px gap; the tape popup is not a column and is ignored.
    * Whenever there is a right inset the zoom controls shift left of it through --sheet-inset-right on the stage.
@@ -353,7 +353,10 @@
       closeMoreMenu();
       const fullscreenButton = root.document.getElementById('btn-fullscreen');
       if (fullscreenButton) fullscreenButton.hidden = mode === 'desktop';
-      if (mode === 'desktop') exitFullscreen();
+      if (mode === 'desktop') {
+        exitFullscreen();
+        root.tools.color.expand();
+      }
       if (root.SheetStage) root.SheetStage.refitKeepingZoom();
       syncSheetInset();
     });
