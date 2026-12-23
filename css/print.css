@@ -83,6 +83,10 @@ body.printing #selection-layer { display: none !important; }
     display: none !important;
   }
 
+  body::before {
+    display: none !important;
+  }
+
   html, body {
     margin: 0 !important;
     padding: 0 !important;

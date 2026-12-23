@@ -10,10 +10,11 @@ function ruleBody(source, selector) {
 }
 
 describe('base stylesheet', () => {
-  test('body uses the wood image', () => {
+  test('body paints no image, only the colour under the frame edge', () => {
     const body = ruleBody(css.slice(0, printStart), 'body');
-    expect(body).toContain('url("../assets/ui/wood.jpg")');
-    expect(body).toMatch(/background-repeat:\s*repeat/);
+    expect(body).not.toMatch(/background-image/);
+    expect(body).not.toMatch(/url\(/);
+    expect(body).toMatch(/background-color:\s*#c79050/);
   });
 
   test('print removes the wood', () => {

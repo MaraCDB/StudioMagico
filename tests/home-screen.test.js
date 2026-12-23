@@ -61,30 +61,15 @@ describe('home screen', () => {
     expect(document.querySelectorAll('#screen-menu .path-emoji')).toHaveLength(0);
   });
 
-  test('home is a cork board with grain', () => {
+  test('home paints no cork of its own', () => {
     const { document } = loadApp(size);
     const screen = document.getElementById('screen-menu');
-    expect(screen.classList.contains('board')).toBe(true);
-    const grain = screen.firstElementChild;
-    expect(grain.localName).toBe('svg');
-    expect(grain.classList.contains('board-grain')).toBe(true);
-    expect(grain.getAttribute('aria-hidden')).toBe('true');
-    expect(grain.getAttribute('focusable')).toBe('false');
-    const filter = grain.querySelector('#board-grain-noise');
-    expect(filter.localName).toBe('filter');
-    const [turbulence, colorMatrix] = [...filter.children];
-    expect(turbulence.localName).toBe('feTurbulence');
-    expect(turbulence.getAttribute('type')).toBe('fractalNoise');
-    expect(turbulence.getAttribute('baseFrequency')).toBe('0.95');
-    expect(turbulence.getAttribute('numOctaves')).toBe('2');
-    expect(turbulence.getAttribute('seed')).toBe('7');
-    expect(colorMatrix.localName).toBe('feColorMatrix');
-    expect(colorMatrix.getAttribute('values')).toBe('0 0 0 0 .42  0 0 0 0 .24  0 0 0 0 .08  0 0 0 1.3 -.4');
-    const rect = grain.querySelector('rect');
-    expect(rect.getAttribute('filter')).toBe('url(#board-grain-noise)');
-    expect(rect.getAttribute('width')).toBe('100%');
-    expect(rect.getAttribute('height')).toBe('100%');
-    expect(screen.children[1].classList.contains('menu-container')).toBe(true);
+    expect(screen.classList.contains('board')).toBe(false);
+    expect(screen.querySelector('svg.board-grain')).toBeNull();
+    expect(screen.firstElementChild.classList.contains('menu-container')).toBe(true);
+    const menuRule = ruleBody(readCss('home'), 'body.mode-menu #screen-menu:not([hidden])');
+    expect(menuRule).not.toMatch(/background/);
+    expect(menuRule).toMatch(/position:\s*relative/);
   });
 
   test('banner holds the title and two yellow pins', () => {

@@ -56,9 +56,17 @@ body {
   -webkit-font-smoothing: antialiased;
   color: var(--ui-ink);
   background-color: #c79050;
-  background-image: url("../assets/ui/wood.jpg");
-  background-repeat: repeat;
-  background-size: 512px 512px;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: var(--frame-edge);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--cork-grain), var(--cork-gradient);
+  background-blend-mode: multiply, normal;
+  box-shadow: var(--cork-shadow);
 }
 
 .ui-icon {

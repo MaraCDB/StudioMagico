@@ -25,27 +25,10 @@ describe('board.css', () => {
     expect(declaration(body, '--board-note')).toBe('#FFF3C4');
   });
 
-  test('.board is the cork surface', () => {
-    const body = ruleBody('.board');
-    expect(declaration(body, 'border-radius')).toBe('3px');
-    expect(declaration(body, 'background')).toBe(
-      'radial-gradient(ellipse 75% 70% at 50% 42%, #e9c493 0%, #d9a768 55%, #bf8449 100%)'
-    );
-    expect(declaration(body, 'box-shadow')).toBe(
-      'inset 0 8px 22px rgba(70, 35, 0, .5), inset 0 0 0 2px rgba(120, 70, 20, .35)'
-    );
-    expect(declaration(body, 'position')).toBe('relative');
-  });
-
-  test('.board-grain covers the board without catching clicks', () => {
-    const body = ruleBody('.board-grain');
-    expect(declaration(body, 'position')).toBe('absolute');
-    expect(declaration(body, 'inset')).toBe('0');
-    expect(declaration(body, 'width')).toBe('100%');
-    expect(declaration(body, 'height')).toBe('100%');
-    expect(declaration(body, 'mix-blend-mode')).toBe('multiply');
-    expect(declaration(body, 'opacity')).toBe('.6');
-    expect(declaration(body, 'pointer-events')).toBe('none');
+  test('the cork is no longer a .board class or a grain element', () => {
+    expect(ruleBody('.board')).toBe('');
+    expect(ruleBody('.board-grain')).toBe('');
+    expect(css).not.toMatch(/\.board(?:-grain)?\s*[{,]/);
   });
 
   test('.paper has the paper colour and a lifted shadow', () => {

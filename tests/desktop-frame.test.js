@@ -95,7 +95,7 @@ describe('desktop frame', () => {
     expect(frame).toMatch(
       /linear-gradient\(135deg,\s*#ecd0a4 0%,\s*#d8ae78 45%,\s*#e9c999 100%\)\s+border-box\s*;/,
     );
-    expect(frame).toMatch(/url\("\.\.\/assets\/ui\/cork\.svg"\)[^,;]*400px\s+padding-box/);
+    expect(frame).toMatch(/var\(--cork-gradient\)\s+padding-box/);
     expect(frame).toMatch(/border-radius:\s*6px/);
     expect(frame).toMatch(/overflow-y:\s*auto/);
     expect(frame).toMatch(/box-shadow:[^;]*0 10px 30px rgba\(\s*40,\s*20,\s*0,\s*0\.25\s*\)/);
