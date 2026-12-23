@@ -39,10 +39,7 @@ body.mode-menu #header-logo {
   width: clamp(48px, calc(60px + 36 * var(--board-t)), 134px);
   height: clamp(48px, calc(60px + 36 * var(--board-t)), 134px);
   padding: clamp(4px, calc(5px + 3 * var(--board-t)), 11px);
-  border: 0;
   border-radius: clamp(10px, calc(12px + 6 * var(--board-t)), 25px);
-  background: var(--board-paper);
-  box-shadow: 0 10px 14px -6px rgba(60,30,0,.5);
   transform: rotate(-4deg);
   pointer-events: auto;
 }
@@ -55,9 +52,7 @@ body.mode-menu #header-logo img {
 body.mode-menu .logo-pin {
   display: block;
   top: -9px;
-  left: 50%;
   --pin-size: clamp(11px, calc(14px + 8 * var(--board-t)), 31px);
-  transform: translateX(-50%);
 }
 
 body.mode-menu #btn-fullscreen-exit {

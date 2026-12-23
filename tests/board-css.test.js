@@ -105,7 +105,7 @@ describe('board.css', () => {
     expect(declaration(body, 'justify-content')).toBe('center');
     expect(declaration(body, 'min-height')).toBe('var(--banner-height)');
     expect(declaration(body, 'margin')).toBe('0');
-    expect(declaration(body, 'padding')).toBe('var(--banner-pad-y, 0px) var(--banner-notch)');
+    expect(declaration(body, 'padding')).toBe('var(--banner-pad-y, 0px) calc(var(--banner-notch) + var(--banner-text-gap, 0px))');
     expect(declaration(body, 'font-family')).toBe('var(--ui-font-title)');
     expect(declaration(body, 'font-weight')).toBe('700');
     expect(declaration(body, 'font-size')).toBe('var(--banner-font-size)');
@@ -127,6 +127,7 @@ describe('board.css', () => {
     expect(declaration(body, '--banner-pin-size')).toBe('clamp(12px, calc(8px + 1vw), 22px)');
     expect(declaration(body, '--banner-pin-inset')).toBe('clamp(16px, calc(8px + 2vw), 36px)');
     expect(declaration(body, '--banner-pad-y')).toBe('8px');
+    expect(declaration(body, '--banner-text-gap')).toBe('0.5em');
     expect(declaration(body, 'margin')).toBe('0 auto 12px');
     expect(css.indexOf('.page-banner {')).toBeGreaterThan(css.indexOf('.banner {'));
     const title = ruleBody('.page-banner .banner-title');
@@ -145,6 +146,45 @@ describe('board.css', () => {
   test('board.css has no media query except prefers-reduced-motion', () => {
     const queries = [...css.matchAll(/@media\s+([^{]+)\{/g)].map((match) => match[1].trim());
     expect(queries).toEqual(['(prefers-reduced-motion: reduce)']);
+  });
+
+  describe('paper strip', () => {
+    const stripRule = /\.paper-label,([^{}]*)\{([^{}]*)\}/.exec(css);
+    const stripSelectors = stripRule ? stripRule[1].split(/,(?![^()]*\))/).map((selector) => selector.trim()) : [];
+    const stripBody = stripRule ? stripRule[2].replace(/\s+/g, ' ') : '';
+
+    test('one shared rule lists every plain text on the cork', () => {
+      expect(stripRule).not.toBeNull();
+      expect(stripSelectors).toEqual([
+        ':is(#wizard, #screen-colora, #screen-free) .step-subtitle',
+        '#wizard :is(.type-name, .template-name)',
+        '#screen-colora .colora-loading',
+        '#screen-free :is(.free-section-title, .bg-gradient-dir-label)',
+        '#screen-free .bg-gradient-color > span',
+      ]);
+    });
+
+    test('the strip is paper with ink text, a small radius and a light shadow', () => {
+      expect(declaration(stripBody, 'background')).toBe('var(--board-paper)');
+      expect(declaration(stripBody, 'color')).toBe('var(--board-ink)');
+      expect(declaration(stripBody, 'padding')).toBe('2px 10px');
+      expect(declaration(stripBody, 'border-radius')).toBe('6px');
+      expect(declaration(stripBody, 'width')).toBe('fit-content');
+      expect(declaration(stripBody, 'max-width')).toBe('100%');
+      expect(declaration(stripBody, 'min-width')).toBe('0');
+      expect(declaration(stripBody, 'box-shadow')).toBe('0 2px 3px rgba(60, 30, 0, .25)');
+      expect(stripBody).not.toMatch(/!important/);
+    });
+
+    test('the strip never reaches the editor panels or the dialogs', () => {
+      stripSelectors.forEach((selector) => expect(selector).toMatch(/#(wizard|screen-colora|screen-free)/));
+    });
+
+    test('centred texts keep their centre', () => {
+      const centred = /:is\(#wizard, #screen-colora, #screen-free\) \.step-subtitle,\s*#screen-colora \.colora-loading\s*\{([^{}]*)\}/.exec(css);
+      expect(centred).not.toBeNull();
+      expect(declaration(centred[1], 'margin-inline')).toBe('auto');
+    });
   });
 
   describe('logo card', () => {

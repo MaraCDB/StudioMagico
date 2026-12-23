@@ -17,7 +17,12 @@ describe('base stylesheet', () => {
     expect(body).toMatch(/background-color:\s*#c79050/);
   });
 
-  test('print removes the wood', () => {
+  test('body isolates its stacking context so the cork layer paints over its own colour', () => {
+    const body = ruleBody(css.slice(0, printStart), 'body');
+    expect(body).toMatch(/isolation:\s*isolate/);
+  });
+
+  test('print removes the body background', () => {
     expect(printStart).toBeGreaterThan(-1);
     expect(ruleBody(css.slice(printStart), 'body')).toMatch(/background:\s*none\s*!important/);
   });

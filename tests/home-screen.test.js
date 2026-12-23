@@ -222,6 +222,14 @@ describe('home stylesheet', () => {
     expect(ruleBody(css, '.menu-banner .pin')).toBe('');
   });
 
+  test('the home logo card repeats nothing the shared #header-logo rule already paints', () => {
+    const homeLogo = ruleBody(css, 'body.mode-menu #header-logo');
+    expect(homeLogo).not.toMatch(/(^|[\s;])(border|background|box-shadow)\s*:/);
+    expect(homeLogo).toMatch(/transform:\s*rotate\(-4deg\)/);
+    expect(homeLogo).toMatch(/--board-t/);
+    expect(ruleBody(css, 'body.mode-menu .logo-pin')).not.toMatch(/(^|[\s;])(left|transform)\s*:/);
+  });
+
   test('logo pin is never hidden and keeps its home sizing', () => {
     expect(css).not.toMatch(/\.logo-pin\s*\{[^}]*display:\s*none/);
     const homePin = ruleBody(css, 'body.mode-menu .logo-pin');

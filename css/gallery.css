@@ -117,6 +117,10 @@
   margin-bottom: 32px;
 }
 
+.my-tpls-header .page-banner {
+  margin-bottom: 0;
+}
+
 .my-tpls-header-spacer {
   visibility: hidden;
   width: 160px;
@@ -478,6 +482,11 @@
   font-family: var(--ui-font-title);
   font-weight: 700;
   font-size: 1.4rem;
+  color: var(--board-ink);
+}
+
+#screen-free :is(.bg-gradient-color, .bg-gradient-dir-label) {
+  font-weight: 700;
   color: var(--board-ink);
 }
 

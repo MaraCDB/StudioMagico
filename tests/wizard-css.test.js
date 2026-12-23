@@ -30,14 +30,37 @@ function mediaBlock(source, query) {
 
 describe('wizard stylesheet, page titles', () => {
   test('.step-title leaves font, colour and size to the banner', () => {
-    const body = ruleBodies(wizardCss, '.step-title').join('\n');
-    expect(body).not.toMatch(/color|font-size|font-family|font-weight|line-height|letter-spacing|margin/);
+    const stepTitleRules = [...wizardCss.matchAll(/[^{}]*\.step-title[^{}]*\{([^{}]*)\}/g)];
+    stepTitleRules.forEach((rule) => {
+      expect(rule[1]).not.toMatch(/color|font-size|font-family|font-weight|line-height|letter-spacing|margin/);
+    });
+    const bannerTitle = ruleBodies(readCss('board'), '.banner-title').join('\n');
+    expect(bannerTitle).toMatch(/font-family:/);
+    expect(bannerTitle).toMatch(/font-size:/);
+    expect(bannerTitle).toMatch(/color:/);
   });
 
   test('.step-subtitle is ink bold text on the cork', () => {
     const body = ruleBodies(wizardCss, '.step-subtitle')[0];
     expect(body).toMatch(/color:\s*var\(--board-ink\)/);
     expect(body).toMatch(/font-weight:\s*700/);
+  });
+
+  test('selected card names stay ink on the paper strip, the purple stays on the outline', () => {
+    const selectedName = ruleBodies(
+      wizardCss,
+      '#wizard :is(.type-card, .template-card).selected :is(.type-name, .template-name)'
+    );
+    expect(selectedName).toHaveLength(1);
+    expect(selectedName[0]).toMatch(/color:\s*var\(--board-ink\)/);
+    expect(selectedName[0]).not.toMatch(/ui-purple/);
+    const outline = ruleBodies(wizardCss, '#wizard :is(.type-card, .template-card).selected .mini-sheet-slip')[0];
+    expect(outline).toMatch(/outline:\s*3px solid var\(--ui-purple\)/);
+  });
+
+  test('card names leave colour and background to the shared paper strip in board.css', () => {
+    const names = ruleBodies(wizardCss, '#wizard :is(.type-name, .template-name)');
+    names.forEach((body) => expect(body).not.toMatch(/(^|[\s;])(color|background|padding)\s*:/));
   });
 
   test('.user-tpls-separator is ink text on the cork', () => {
@@ -76,11 +99,21 @@ describe('wizard stylesheet, step 3', () => {
     expect(ruleBodies(mobile, ':is(#wizard, #screen-colora) .step-title')).toHaveLength(0);
     const subtitle = ruleBodies(mobile, ':is(#wizard, #screen-colora) .step-subtitle');
     expect(subtitle).toHaveLength(1);
-    expect(subtitle[0]).toMatch(/color:\s*var\(--board-ink\)/);
-    expect(subtitle[0]).toMatch(/font-weight:\s*700/);
+    expect(subtitle[0]).not.toMatch(/(^|[\s;])(color|font-weight)\s*:/);
     expect(ruleBodies(mobile, ':is(#screen-colora, #wizard) .colora-filter')).toHaveLength(1);
     expect(ruleBodies(mobile, ':is(#step3, #screen-colora) .nav-buttons .btn')[0]).toMatch(/min-height:\s*48px/);
     expect(ruleBodies(mobile, ':is(#step3, #screen-colora) .nav-buttons .btn-primary')[0]).toMatch(/flex:\s*1/);
+  });
+
+  test('phone landscape compacts the page banner and the subtitle gap', () => {
+    const landscape = mediaBlock(wizardCss, landscapeQuery).body;
+    const banner = ruleBodies(landscape, '#wizard .page-banner');
+    expect(banner).toHaveLength(1);
+    expect(banner[0]).toMatch(/--banner-height:\s*28px/);
+    expect(banner[0]).toMatch(/--banner-font-size:\s*17px/);
+    expect(banner[0]).toMatch(/--banner-pad-y:\s*4px/);
+    expect(banner[0]).toMatch(/margin-bottom:\s*2px/);
+    expect(ruleBodies(landscape, '#wizard .wizard-step .step-subtitle')[0]).toMatch(/margin-bottom:\s*4px/);
   });
 
   test('the step 3 phone footer never blocks the buttons', () => {

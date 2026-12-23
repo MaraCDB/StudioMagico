@@ -166,7 +166,6 @@
   font-weight: 600;
   font-size: 1.15rem;
   line-height: 1.2;
-  color: var(--ui-ink);
 }
 
 #wizard .type-name {
@@ -174,7 +173,7 @@
 }
 
 #wizard :is(.type-card, .template-card).selected :is(.type-name, .template-name) {
-  color: var(--ui-purple);
+  color: var(--board-ink);
 }
 
 #wizard .template-category {
@@ -573,9 +572,7 @@
 
   :is(#wizard, #screen-colora) .step-subtitle {
     font-size: 15px;
-    font-weight: 700;
     opacity: 1;
-    color: var(--board-ink);
     margin-bottom: 18px;
   }
 
@@ -655,8 +652,15 @@
     --ui-mini-sheet-height: 88px;
   }
 
+  #wizard .page-banner {
+    --banner-height: 28px;
+    --banner-font-size: 17px;
+    --banner-pad-y: 4px;
+    margin-bottom: 2px;
+  }
+
   #wizard .wizard-step .step-subtitle {
-    margin-bottom: 10px;
+    margin-bottom: 4px;
   }
 
   #wizard #step1 .type-grid {

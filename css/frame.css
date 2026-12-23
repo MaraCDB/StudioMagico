@@ -80,8 +80,10 @@ body.pseudo-fullscreen #app-frame::before {
       var(--cork-grain) padding-box,
       var(--cork-gradient) padding-box,
       linear-gradient(135deg, #ecd0a4 0%, #d8ae78 45%, #e9c999 100%) border-box;
+    background-size: 100% 100%, auto, auto;
+    background-repeat: no-repeat;
     background-blend-mode: multiply, normal, normal;
-    box-shadow: 0 10px 30px rgba(40, 20, 0, 0.25), inset 0 3px 8px rgba(60, 30, 5, 0.3), var(--cork-shadow);
+    box-shadow: 0 10px 30px rgba(40, 20, 0, 0.25), var(--cork-shadow);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;

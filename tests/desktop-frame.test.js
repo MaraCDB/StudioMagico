@@ -99,7 +99,7 @@ describe('desktop frame', () => {
     expect(frame).toMatch(/border-radius:\s*6px/);
     expect(frame).toMatch(/overflow-y:\s*auto/);
     expect(frame).toMatch(/box-shadow:[^;]*0 10px 30px rgba\(\s*40,\s*20,\s*0,\s*0\.25\s*\)/);
-    expect(frame).toMatch(/box-shadow:[^;]*0 10px 30px[^;]*inset 0 3px 8px rgba\(60, 30, 5, 0\.3\)/);
+    expect(frame).not.toMatch(/inset 0 3px 8px/);
   });
 
   test('flex chain from body to the home screen keeps its height', () => {

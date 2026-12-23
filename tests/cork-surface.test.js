@@ -56,8 +56,8 @@ describe('cork surface', () => {
     expect(grain).toContain("baseFrequency='0.95'");
     expect(grain).toContain("numOctaves='2'");
     expect(grain).toContain("seed='7'");
-    expect(grain).toContain("stitchTiles='stitch'");
-    expect(grain).toContain("width='1024' height='1024'");
+    expect(grain).not.toContain('stitchTiles');
+    expect(grain).not.toMatch(/<svg[^>]* (width|height)=/);
     expect(grain).toContain("type='fractalNoise'");
     expect(grain).toContain('0 0 0 0 .42 0 0 0 0 .24 0 0 0 0 .08 0 0 0 .78 -.24');
   });
@@ -66,10 +66,16 @@ describe('cork surface', () => {
     const body = ruleBody(boardCss, 'body::before');
     expect(declaration(body, 'content')).toBe('""');
     expect(declaration(body, 'position')).toBe('fixed');
-    expect(declaration(body, 'inset')).toBe('var(--frame-edge)');
+    expect(declaration(body, 'inset')).toBe('0');
+    expect(declaration(body, 'border')).toBe('var(--frame-edge) solid transparent');
+    expect(declaration(body, 'box-sizing')).toBe('border-box');
     expect(declaration(body, 'z-index')).toBe('-1');
     expect(declaration(body, 'pointer-events')).toBe('none');
     expect(declaration(body, 'background')).toBe('var(--cork-grain), var(--cork-gradient)');
+    expect(declaration(body, 'background-clip')).toBe('padding-box');
+    expect(declaration(body, 'background-origin')).toBe('padding-box');
+    expect(declaration(body, 'background-size')).toBe('100% 100%, auto');
+    expect(declaration(body, 'background-repeat')).toBe('no-repeat');
     expect(declaration(body, 'background-blend-mode')).toBe('multiply, normal');
     expect(declaration(body, 'box-shadow')).toBe('var(--cork-shadow)');
   });
@@ -82,10 +88,12 @@ describe('cork surface', () => {
     expect(background).toMatch(
       /^var\(--cork-grain\) padding-box, var\(--cork-gradient\) padding-box, linear-gradient\(135deg, #ecd0a4 0%, #d8ae78 45%, #e9c999 100%\) border-box$/
     );
+    expect(declaration(frame, 'background-size')).toBe('100% 100%, auto, auto');
+    expect(declaration(frame, 'background-repeat')).toBe('no-repeat');
     expect(declaration(frame, 'background-blend-mode')).toBe('multiply, normal, normal');
     expect(frame).not.toMatch(/background-attachment/);
     expect(declaration(frame, 'box-shadow')).toBe(
-      '0 10px 30px rgba(40, 20, 0, 0.25), inset 0 3px 8px rgba(60, 30, 5, 0.3), var(--cork-shadow)'
+      '0 10px 30px rgba(40, 20, 0, 0.25), var(--cork-shadow)'
     );
   });
 

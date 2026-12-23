@@ -280,7 +280,7 @@ function renderStep2() {
   ` : '';
 
   const userBlockHtml = userTemplates.length > 0 ? `
-    <div class="user-tpls-separator">I miei modelli</div>
+    <div class="user-tpls-separator"><span class="paper-label">I miei modelli</span></div>
     ${userFilterHtml}
     <div class="template-grid user-template-grid">
       ${userCardsHtml}

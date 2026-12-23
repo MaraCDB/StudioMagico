@@ -46,6 +46,13 @@ describe('step 2 category filter for user templates', () => {
     expect(labels).toEqual(['Tutti', 'Compleanno', 'Altro']);
   });
 
+  test('the My models separator wraps its text in a paper label', () => {
+    const { document } = openStep2().window;
+    const label = document.querySelector('#step2 .user-tpls-separator > span.paper-label');
+    expect(label).not.toBeNull();
+    expect(label.textContent).toBe('I miei modelli');
+  });
+
   test('renders no chip row with a single category', () => {
     const { document } = openStep2(['Compleanno', 'Compleanno']);
     expect(document.querySelector('#step2 .user-template-filter')).toBeNull();

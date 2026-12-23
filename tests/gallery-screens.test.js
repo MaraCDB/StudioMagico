@@ -246,6 +246,20 @@ describe('gallery stylesheet', () => {
     expect(gallery.match(/\}\s*\.colora-empty \{([^}]*)\}/)[1]).toMatch(/background:\s*var\(--ui-paper\)/);
   });
 
+  test('the Gradiente labels of Crea libero are bold ink, only inside #screen-free', () => {
+    const rules = [...gallery.matchAll(/#screen-free :is\(\.bg-gradient-color, \.bg-gradient-dir-label\)\s*\{([^}]*)\}/g)];
+    expect(rules).toHaveLength(1);
+    expect(rules[0][1]).toMatch(/color:\s*var\(--board-ink\)/);
+    expect(rules[0][1]).toMatch(/font-weight:\s*700/);
+    expect(gallery).not.toMatch(/(^|[}\s,])\.bg-gradient-(color|dir-label)\s*\{/);
+  });
+
+  test('the banner of the saved templates and drafts pages sits on the Back button centre', () => {
+    const banner = gallery.match(/\.my-tpls-header \.page-banner\s*\{([^}]*)\}/);
+    expect(banner).not.toBeNull();
+    expect(banner[1]).toMatch(/margin-bottom:\s*0/);
+  });
+
   test('the action row of saved cards wraps its label and hides the arrow on phones', () => {
     const actions = declarationsIn(mobileQuery, ':is(#screen-my-templates, #screen-drafts) .my-tpl-use.ui-sticker');
     expect(actions).toContain('min-width: 0;');
