@@ -43,6 +43,40 @@
   touch-action: manipulation;
 }
 
+.zoom-controls .pan-button {
+  display: none;
+}
+
+@media (pointer: fine) {
+  #canvas-wrapper.is-zoomed .zoom-controls .pan-button {
+    display: inline-flex;
+  }
+}
+
+.zoom-controls .pan-button[aria-pressed='true'],
+.zoom-controls .pan-button[aria-pressed='true']:hover {
+  --ui-icon-accent: var(--ui-yellow);
+  color: var(--ui-paper);
+  background: var(--ui-purple);
+  border-color: var(--ui-purple);
+  box-shadow: var(--ui-shadow-press);
+  transform: translateY(2px);
+}
+
+.zoom-controls .pan-button[aria-pressed='true'] .ui-icon-line {
+  color: var(--ui-paper);
+}
+
+#canvas-wrapper.pan-mode #card-canvas,
+#canvas-wrapper.pan-mode #card-canvas * {
+  cursor: grab;
+}
+
+#canvas-wrapper.pan-mode.is-panning #card-canvas,
+#canvas-wrapper.pan-mode.is-panning #card-canvas * {
+  cursor: grabbing;
+}
+
 .zoom-button.layer-button[hidden] {
   display: none;
 }

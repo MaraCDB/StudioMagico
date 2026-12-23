@@ -56,6 +56,8 @@
   let unbindStageListeners = null;
   const viewListeners = new Set();
   let pinch = null;
+  let panMode = false;
+  let panDrag = null;
   const touchPoints = new Map();
 
   function isMobile() {
@@ -70,6 +72,7 @@
       indicatorEl.hidden = isAtFit();
     }
     stageEl.classList.toggle('is-zoomed', !isAtFit());
+    if (panMode && isAtFit()) setPanMode(false);
     viewListeners.forEach(listener => listener());
   }
 
@@ -279,15 +282,80 @@
     refitKeepingZoom();
   }
 
+  /**
+   * Switches the hand on or off: while on, a drag moves the zoomed sheet and the tools do not see it.
+   * @param {boolean} enabled
+   */
+  function setPanMode(enabled) {
+    panMode = enabled;
+    if (!enabled) endPan();
+    if (!stageEl) return;
+    stageEl.classList.toggle('pan-mode', enabled);
+    stageEl.querySelectorAll('[data-zoom-action="pan"]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(enabled));
+    });
+  }
+
+  function togglePanMode() {
+    if (!panMode && (!canZoom() || isAtFit())) return;
+    setPanMode(!panMode);
+  }
+
+  function isHandGesture(event) {
+    return panMode && !event.target.closest('.zoom-controls');
+  }
+
+  function startPan(event) {
+    panDrag = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY };
+    stageEl.classList.add('is-panning');
+    if (typeof stageEl.setPointerCapture === 'function') {
+      try {
+        stageEl.setPointerCapture(event.pointerId);
+      } catch {}
+    }
+  }
+
+  function endPan() {
+    if (!panDrag) return;
+    const { pointerId } = panDrag;
+    panDrag = null;
+    if (!stageEl) return;
+    stageEl.classList.remove('is-panning');
+    if (typeof stageEl.releasePointerCapture === 'function') {
+      try {
+        stageEl.releasePointerCapture(pointerId);
+      } catch {}
+    }
+  }
+
+  function panBy(deltaX, deltaY) {
+    if (!canZoom()) return;
+    applyView(ZoomMath.clampPan(
+      { scale: view.scale, x: view.x + deltaX, y: view.y + deltaY },
+      availableStage(),
+      sheetSize
+    ));
+  }
+
   function localTouchPoint(pointerId, offset) {
     const point = touchPoints.get(pointerId);
     return { x: point.x - offset.x, y: point.y - offset.y };
   }
 
   function handlePointerDown(event) {
-    if (event.pointerType !== 'touch') return;
+    const handGesture = isHandGesture(event) && event.button === 0;
+    if (handGesture) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if (event.pointerType !== 'touch') {
+      if (handGesture && event.isPrimary && !panDrag) startPan(event);
+      return;
+    }
     touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touchPoints.size === 1 && handGesture && !panDrag) startPan(event);
     if (touchPoints.size !== 2) return;
+    endPan();
     PointerDrag.cancelActive();
     PointerDrag.setSuspended(true);
     if (!canZoom()) return;
@@ -302,6 +370,13 @@
   }
 
   function handlePointerMove(event) {
+    if (panDrag && event.pointerId === panDrag.pointerId) {
+      const deltaX = event.clientX - panDrag.lastX;
+      const deltaY = event.clientY - panDrag.lastY;
+      panDrag.lastX = event.clientX;
+      panDrag.lastY = event.clientY;
+      panBy(deltaX, deltaY);
+    }
     if (!touchPoints.has(event.pointerId)) return;
     touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (!pinch || !pinch.pointerIds.includes(event.pointerId) || !canZoom()) return;
@@ -314,13 +389,27 @@
   }
 
   function handlePointerEnd(event) {
+    if (panDrag && event.pointerId === panDrag.pointerId) endPan();
     if (!touchPoints.delete(event.pointerId)) return;
     if (pinch && pinch.pointerIds.includes(event.pointerId)) pinch = null;
     if (touchPoints.size === 0) PointerDrag.setSuspended(false);
   }
 
+  function panWithWheel(event) {
+    if (!canZoom() || isAtFit()) return;
+    event.preventDefault();
+    const unit = event.deltaMode === 1 ? wheelLineHeight : 1;
+    const sideways = event.shiftKey && event.deltaX === 0;
+    const deltaX = (sideways ? event.deltaY : event.deltaX) * unit;
+    const deltaY = (sideways ? 0 : event.deltaY) * unit;
+    panBy(-deltaX, -deltaY);
+  }
+
   function handleWheel(event) {
-    if (!event.ctrlKey) return;
+    if (!event.ctrlKey) {
+      panWithWheel(event);
+      return;
+    }
     event.preventDefault();
     if (!canZoom()) return;
     const deltaPixels = event.deltaMode === 1 ? event.deltaY * wheelLineHeight : event.deltaY;
@@ -334,14 +423,23 @@
   function handleControlClick(event) {
     const control = event.target.closest && event.target.closest('[data-zoom-action]');
     if (!control) return;
-    const zoomActions = { in: zoomIn, out: zoomOut, fit: resetToFit };
+    const zoomActions = { in: zoomIn, out: zoomOut, fit: resetToFit, pan: togglePanMode };
     const action = zoomActions[control.dataset.zoomAction];
     if (action) action();
+  }
+
+  function hideFromTools(event) {
+    if (!isHandGesture(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   function bindStageListeners() {
     const boundStageEl = stageEl;
     const bindings = [
+      [boundStageEl, 'mousedown', hideFromTools, true],
+      [boundStageEl, 'click', hideFromTools, true],
+      [boundStageEl, 'dblclick', hideFromTools, true],
       [boundStageEl, 'pointerdown', handlePointerDown, true],
       [boundStageEl, 'pointermove', handlePointerMove, true],
       [root, 'pointerup', handlePointerEnd, true],
@@ -375,6 +473,7 @@
     if (touchPoints.size > 0) PointerDrag.setSuspended(false);
     touchPoints.clear();
     pinch = null;
+    setPanMode(false);
     stageEl = elements.stageEl;
     sheetEl = elements.sheetEl;
     indicatorEl = elements.indicatorEl || stageEl.querySelector('.zoom-indicator');
@@ -383,6 +482,7 @@
     sheetEl.style.left = '0';
     sheetEl.style.top = '0';
     sheetEl.style.transformOrigin = '0 0';
+    setPanMode(false);
     resizeHandler = refitKeepingZoom;
     root.addEventListener('resize', resizeHandler);
     bindStageListeners();

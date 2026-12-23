@@ -407,11 +407,15 @@ describe('sheet stage', () => {
       indicatorEl.className = 'zoom-indicator';
       mounted.stageEl.appendChild(indicatorEl);
       if (controls) {
-        ['in', 'out', 'fit'].forEach((action) => {
+        const controlsEl = document.createElement('div');
+        controlsEl.className = 'zoom-controls';
+        ['in', 'out', 'fit', 'pan'].forEach((action) => {
           const button = document.createElement('button');
           button.dataset.zoomAction = action;
-          mounted.stageEl.appendChild(button);
+          if (action === 'pan') button.setAttribute('aria-pressed', 'false');
+          controlsEl.appendChild(button);
         });
+        mounted.stageEl.appendChild(controlsEl);
       }
       SheetStage.mount({ stageEl: mounted.stageEl, sheetEl: mounted.sheetEl });
       SheetStage.setSheetSize({ width: 700, height: 466.67 });
@@ -576,6 +580,192 @@ describe('sheet stage', () => {
       expect(after.scale).toBeGreaterThan(before.scale);
       expect(after.x + sheetPoint.x * after.scale).toBeCloseTo(500, 5);
       expect(after.y + sheetPoint.y * after.scale).toBeCloseTo(400, 5);
+    });
+
+    describe('moving the zoomed sheet', () => {
+      const stageSize = { width: 390, height: 300 };
+      const sheet = { width: 700, height: 466.67 };
+
+      function mountZoomedStage() {
+        const mounted = mountZoomStage({ controls: true, ...stageSize });
+        for (let step = 0; step < 6; step += 1) SheetStage.zoomIn();
+        const canvasEl = document.createElement('div');
+        mounted.stageEl.appendChild(canvasEl);
+        const listeners = { pointerdown: jest.fn(), click: jest.fn() };
+        Object.entries(listeners).forEach(([type, listener]) => canvasEl.addEventListener(type, listener));
+        const panButton = mounted.stageEl.querySelector('[data-zoom-action="pan"]');
+        return { ...mounted, canvasEl, listeners, panButton };
+      }
+
+      function dragWith(target, pointerOptions) {
+        firePointer(target, 'pointerdown', { clientX: 200, clientY: 150, ...pointerOptions });
+        firePointer(target, 'pointermove', { clientX: 170, clientY: 130, ...pointerOptions });
+        firePointer(target, 'pointerup', { clientX: 170, clientY: 130, ...pointerOptions });
+        target.click();
+      }
+
+      test('plain wheel pans a zoomed sheet', () => {
+        const { stageEl } = mountZoomedStage();
+        const before = SheetStage.getView();
+        const event = fireWheel(stageEl, { deltaY: 50 });
+        const after = SheetStage.getView();
+        expect(event.defaultPrevented).toBe(true);
+        expect(after.scale).toBe(before.scale);
+        expect(after.y).toBeCloseTo(before.y - 50, 6);
+        expect(after.x).toBe(before.x);
+      });
+
+      test('wheel line mode moves by whole lines and deltaX moves sideways', () => {
+        const { stageEl } = mountZoomedStage();
+        const before = SheetStage.getView();
+        fireWheel(stageEl, { deltaY: 1, deltaX: 2, deltaMode: 1 });
+        const after = SheetStage.getView();
+        expect(after.y).toBeCloseTo(before.y - 33, 6);
+        expect(after.x).toBeCloseTo(before.x - 66, 6);
+      });
+
+      test('shift wheel pans sideways', () => {
+        const { stageEl } = mountZoomedStage();
+        const before = SheetStage.getView();
+        const event = fireWheel(stageEl, { shiftKey: true, deltaY: 50 });
+        const after = SheetStage.getView();
+        expect(event.defaultPrevented).toBe(true);
+        expect(after.x).toBeCloseTo(before.x - 50, 6);
+        expect(after.y).toBe(before.y);
+      });
+
+      test('wheel pan stops at the sheet edges', () => {
+        const { stageEl } = mountZoomedStage();
+        fireWheel(stageEl, { deltaY: 100000 });
+        const view = SheetStage.getView();
+        expect(view).toEqual(ZoomMath.clampPan({ ...view, y: -100000 }, stageSize, sheet));
+        expect(view.y).toBeGreaterThan(-100000);
+      });
+
+      test('plain wheel at fit is left to the page', () => {
+        const { stageEl } = mountZoomStage(stageSize);
+        const before = SheetStage.getView();
+        const event = fireWheel(stageEl, { deltaY: 50 });
+        expect(event.defaultPrevented).toBe(false);
+        expect(SheetStage.getView()).toEqual(before);
+      });
+
+      test('the hand drags the sheet and hides the gesture from the tools', () => {
+        const { canvasEl, listeners, panButton } = mountZoomedStage();
+        panButton.click();
+        const before = SheetStage.getView();
+        dragWith(canvasEl, { pointerType: 'mouse' });
+        const after = SheetStage.getView();
+        expect(after.x).toBeCloseTo(before.x - 30, 6);
+        expect(after.y).toBeCloseTo(before.y - 20, 6);
+        expect(listeners.pointerdown).not.toHaveBeenCalled();
+        expect(listeners.click).not.toHaveBeenCalled();
+      });
+
+      test('the hand also hides mousedown and dblclick from the tools', () => {
+        const { stageEl, canvasEl, panButton } = mountZoomedStage();
+        const mouseListener = jest.fn();
+        canvasEl.addEventListener('mousedown', mouseListener);
+        canvasEl.addEventListener('dblclick', mouseListener);
+        panButton.click();
+        ['mousedown', 'dblclick'].forEach((type) => {
+          const event = new window.MouseEvent(type, { bubbles: true, cancelable: true });
+          canvasEl.dispatchEvent(event);
+          expect(event.defaultPrevented).toBe(true);
+        });
+        expect(mouseListener).not.toHaveBeenCalled();
+        expect(stageEl.classList.contains('pan-mode')).toBe(true);
+      });
+
+      test('the hand stays on and shows grabbing while a drag runs', () => {
+        const { stageEl, canvasEl, panButton } = mountZoomedStage();
+        panButton.click();
+        expect(panButton.getAttribute('aria-pressed')).toBe('true');
+        expect(stageEl.classList.contains('pan-mode')).toBe(true);
+        firePointer(canvasEl, 'pointerdown', { pointerType: 'mouse', clientX: 200, clientY: 150 });
+        expect(stageEl.classList.contains('is-panning')).toBe(true);
+        firePointer(canvasEl, 'pointerup', { pointerType: 'mouse' });
+        expect(stageEl.classList.contains('is-panning')).toBe(false);
+        expect(stageEl.classList.contains('pan-mode')).toBe(true);
+      });
+
+      test('hand off gives the pointer back to the tools', () => {
+        const { canvasEl, listeners, panButton } = mountZoomedStage();
+        panButton.click();
+        panButton.click();
+        const before = SheetStage.getView();
+        dragWith(canvasEl, { pointerType: 'mouse' });
+        expect(SheetStage.getView()).toEqual(before);
+        expect(listeners.pointerdown).toHaveBeenCalledTimes(1);
+        expect(listeners.click).toHaveBeenCalledTimes(1);
+      });
+
+      test('a finger pans while the hand is on and a second finger pinches', () => {
+        const { canvasEl, listeners, panButton } = mountZoomedStage();
+        panButton.click();
+        const before = SheetStage.getView();
+        dragWith(canvasEl, { pointerType: 'touch' });
+        const after = SheetStage.getView();
+        expect(after.x).toBeCloseTo(before.x - 30, 6);
+        expect(after.y).toBeCloseTo(before.y - 20, 6);
+        expect(listeners.pointerdown).not.toHaveBeenCalled();
+        const panned = SheetStage.getView();
+        firePointer(canvasEl, 'pointerdown', { pointerId: 1, clientX: 100, clientY: 150 });
+        firePointer(canvasEl, 'pointerdown', { pointerId: 2, clientX: 200, clientY: 150, isPrimary: false });
+        firePointer(canvasEl, 'pointermove', { pointerId: 1, clientX: 50, clientY: 150 });
+        firePointer(canvasEl, 'pointermove', { pointerId: 2, clientX: 250, clientY: 150, isPrimary: false });
+        expect(SheetStage.getView().scale).toBeGreaterThan(panned.scale);
+        expect(listeners.pointerdown).not.toHaveBeenCalled();
+        firePointer(canvasEl, 'pointerup', { pointerId: 1 });
+        firePointer(canvasEl, 'pointerup', { pointerId: 2, isPrimary: false });
+      });
+
+      test('the hand ignores secondary mouse buttons', () => {
+        const { canvasEl, panButton } = mountZoomedStage();
+        panButton.click();
+        const before = SheetStage.getView();
+        dragWith(canvasEl, { pointerType: 'mouse', button: 2 });
+        expect(SheetStage.getView()).toEqual(before);
+      });
+
+      test('back at fit the hand switches off', () => {
+        const { stageEl, panButton } = mountZoomedStage();
+        panButton.click();
+        SheetStage.resetToFit();
+        expect(panButton.getAttribute('aria-pressed')).toBe('false');
+        expect(stageEl.classList.contains('pan-mode')).toBe(false);
+      });
+
+      test('mounting again switches the hand off', () => {
+        const { stageEl, sheetEl, panButton } = mountZoomedStage();
+        panButton.click();
+        SheetStage.mount({ stageEl, sheetEl });
+        expect(panButton.getAttribute('aria-pressed')).toBe('false');
+        expect(stageEl.classList.contains('pan-mode')).toBe(false);
+      });
+
+      test('the hand does not switch on at fit', () => {
+        const { stageEl, panButton } = mountZoomedStage();
+        SheetStage.resetToFit();
+        panButton.click();
+        expect(panButton.getAttribute('aria-pressed')).toBe('false');
+        expect(stageEl.classList.contains('pan-mode')).toBe(false);
+      });
+
+      test('the zoom buttons work while the hand is on', () => {
+        const { stageEl, panButton } = mountZoomedStage();
+        const [zoomInButton, zoomOutButton, fitButton] = stageEl.querySelectorAll('[data-zoom-action]');
+        panButton.click();
+        const scaleBefore = SheetStage.getView().scale;
+        firePointer(zoomInButton, 'pointerdown', { pointerType: 'mouse' });
+        firePointer(zoomInButton, 'pointerup', { pointerType: 'mouse' });
+        zoomOutButton.click();
+        expect(SheetStage.getView().scale).toBeLessThan(scaleBefore);
+        zoomInButton.click();
+        expect(SheetStage.getView().scale).toBeCloseTo(scaleBefore, 6);
+        fitButton.click();
+        expect(SheetStage.isAtFit()).toBe(true);
+      });
     });
 
     test('buttons zoom around the stage center and reset to fit', () => {
