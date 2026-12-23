@@ -58,3 +58,44 @@
   box-shadow: 0 2px 3px rgba(60,30,0,.25);
   pointer-events: none;
 }
+
+.banner {
+  position: relative;
+  width: var(--banner-width, fit-content);
+  max-width: 100%;
+  margin: 0 auto;
+  filter: drop-shadow(0 10px 8px rgba(60,30,0,.42));
+  transform: rotate(-1deg);
+}
+
+.banner .pin {
+  z-index: 1;
+  top: -8px;
+  --pin-size: var(--banner-pin-size);
+}
+
+.banner .pin:first-child {
+  left: var(--banner-pin-inset);
+}
+
+.banner .pin:nth-child(2) {
+  right: var(--banner-pin-inset);
+}
+
+.banner-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--banner-height);
+  margin: 0;
+  padding: var(--banner-pad-y, 0px) var(--banner-notch);
+  font-family: var(--ui-font-title);
+  font-weight: 700;
+  font-size: var(--banner-font-size);
+  line-height: 1;
+  letter-spacing: .3px;
+  text-align: center;
+  color: var(--board-cream);
+  background: var(--board-navy);
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--banner-notch)) 50%, 100% 100%, 0 100%, var(--banner-notch) 50%);
+}

@@ -79,6 +79,46 @@ describe('board.css', () => {
     expect(declaration(body, 'pointer-events')).toBe('none');
   });
 
+  test('.banner is the tilted shadowed wrapper', () => {
+    const body = ruleBody('.banner');
+    expect(declaration(body, 'position')).toBe('relative');
+    expect(declaration(body, 'width')).toBe('var(--banner-width, fit-content)');
+    expect(declaration(body, 'max-width')).toBe('100%');
+    expect(declaration(body, 'margin')).toBe('0 auto');
+    expect(declaration(body, 'filter')).toBe('drop-shadow(0 10px 8px rgba(60, 30, 0, .42))');
+    expect(declaration(body, 'transform')).toBe('rotate(-1deg)');
+  });
+
+  test('.banner pins sit on the top edge, sized and inset by banner properties', () => {
+    const pin = ruleBody('.banner .pin');
+    expect(declaration(pin, 'z-index')).toBe('1');
+    expect(declaration(pin, 'top')).toBe('-8px');
+    expect(declaration(pin, '--pin-size')).toBe('var(--banner-pin-size)');
+    expect(declaration(ruleBody('.banner .pin:first-child'), 'left')).toBe('var(--banner-pin-inset)');
+    expect(declaration(ruleBody('.banner .pin:nth-child(2)'), 'right')).toBe('var(--banner-pin-inset)');
+  });
+
+  test('.banner-title is the navy notched strip', () => {
+    const body = ruleBody('.banner-title');
+    expect(declaration(body, 'display')).toBe('flex');
+    expect(declaration(body, 'align-items')).toBe('center');
+    expect(declaration(body, 'justify-content')).toBe('center');
+    expect(declaration(body, 'min-height')).toBe('var(--banner-height)');
+    expect(declaration(body, 'margin')).toBe('0');
+    expect(declaration(body, 'padding')).toBe('var(--banner-pad-y, 0px) var(--banner-notch)');
+    expect(declaration(body, 'font-family')).toBe('var(--ui-font-title)');
+    expect(declaration(body, 'font-weight')).toBe('700');
+    expect(declaration(body, 'font-size')).toBe('var(--banner-font-size)');
+    expect(declaration(body, 'line-height')).toBe('1');
+    expect(declaration(body, 'letter-spacing')).toBe('.3px');
+    expect(declaration(body, 'text-align')).toBe('center');
+    expect(declaration(body, 'color')).toBe('var(--board-cream)');
+    expect(declaration(body, 'background')).toBe('var(--board-navy)');
+    expect(declaration(body, 'clip-path')).toBe(
+      'polygon(0 0, 100% 0, calc(100% - var(--banner-notch)) 50%, 100% 100%, 0 100%, var(--banner-notch) 50%)'
+    );
+  });
+
   test('board.css loads right after base.css with a version stamp', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     expect(html).toMatch(

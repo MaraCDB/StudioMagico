@@ -96,44 +96,13 @@ body.mode-menu #screen-menu:not([hidden]) {
 }
 
 .menu-banner {
-  position: relative;
-  flex: none;
-  width: clamp(304px, calc(380px + 200 * var(--board-t)), 812px);
-  margin: 0 auto;
-  filter: drop-shadow(0 10px 8px rgba(60,30,0,.42));
-  transform: rotate(-1deg);
-}
-
-.menu-banner .pin {
-  z-index: 1;
-  top: -8px;
-  --pin-size: clamp(11px, calc(14px + 8 * var(--board-t)), 31px);
-}
-
-.menu-banner .pin:first-child {
-  left: clamp(18px, calc(22px + 12 * var(--board-t)), 48px);
-}
-
-.menu-banner .pin:nth-child(2) {
-  right: clamp(18px, calc(22px + 12 * var(--board-t)), 48px);
-}
-
-.menu-title {
+  --banner-width: clamp(304px, calc(380px + 200 * var(--board-t)), 812px);
+  --banner-height: clamp(40px, calc(50px + 38 * var(--board-t)), 123px);
+  --banner-font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px);
   --banner-notch: clamp(14px, calc(17px + 9 * var(--board-t)), 36px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: clamp(40px, calc(50px + 38 * var(--board-t)), 123px);
-  margin: 0;
-  padding: 0 var(--banner-notch);
-  font-family: var(--ui-font-title);
-  font-weight: 700;
-  font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px);
-  line-height: 1;
-  letter-spacing: .3px;
-  color: var(--board-cream);
-  background: var(--board-navy);
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--banner-notch)) 50%, 100% 100%, 0 100%, var(--banner-notch) 50%);
+  --banner-pin-size: clamp(11px, calc(14px + 8 * var(--board-t)), 31px);
+  --banner-pin-inset: clamp(18px, calc(22px + 12 * var(--board-t)), 48px);
+  flex: none;
 }
 
 .menu-paths {
@@ -399,7 +368,8 @@ body.mode-menu #screen-menu:not([hidden]) {
   }
 
   .menu-banner {
-    width: fit-content;
+    --banner-width: fit-content;
+    --banner-font-size: clamp(18px, 5.6cqw, 27px);
     margin-top: calc(clamp(44px, 6cqh, 60px) + 8px);
   }
 
@@ -410,7 +380,6 @@ body.mode-menu #screen-menu:not([hidden]) {
   }
 
   .menu-title {
-    font-size: clamp(18px, 5.6cqw, 27px);
     white-space: nowrap;
   }
 

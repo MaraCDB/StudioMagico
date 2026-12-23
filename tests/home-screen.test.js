@@ -74,11 +74,11 @@ describe('home screen', () => {
 
   test('banner holds the title and two yellow pins', () => {
     const { document } = loadApp(size);
-    const banner = document.querySelector('#screen-menu .menu-container > .menu-banner');
+    const banner = document.querySelector('#screen-menu .menu-container > .menu-banner.banner');
     expect(banner).not.toBeNull();
     const pins = banner.querySelectorAll(':scope > span.pin.pin-yellow');
     expect(pins).toHaveLength(2);
-    const title = banner.querySelector(':scope > h1.menu-title');
+    const title = banner.querySelector(':scope > h1.menu-title.banner-title');
     expect(title.textContent).toBe('Cosa creiamo oggi?');
   });
 
@@ -212,7 +212,14 @@ describe('home stylesheet', () => {
     );
     expect(ruleBody(css, '.path-card')).toContain('width: clamp(152px, calc(190px + 100 * var(--board-t)), 406px)');
     expect(ruleBody(css, '.pedina-box')).toContain('height: clamp(96px, calc(120px + 116 * var(--board-t)), 330px)');
-    expect(ruleBody(css, '.menu-title')).toContain('font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px)');
+    const banner = ruleBody(css, '.menu-banner');
+    expect(banner).toContain('--banner-width: clamp(304px, calc(380px + 200 * var(--board-t)), 812px)');
+    expect(banner).toContain('--banner-height: clamp(40px, calc(50px + 38 * var(--board-t)), 123px)');
+    expect(banner).toContain('--banner-font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px)');
+    expect(banner).toContain('--banner-notch: clamp(14px, calc(17px + 9 * var(--board-t)), 36px)');
+    expect(banner).toContain('--banner-pin-size: clamp(11px, calc(14px + 8 * var(--board-t)), 31px)');
+    expect(banner).toContain('--banner-pin-inset: clamp(18px, calc(22px + 12 * var(--board-t)), 48px)');
+    expect(ruleBody(css, '.menu-banner .pin')).toBe('');
   });
 
   test('logo pin shows only on the home', () => {
@@ -308,8 +315,10 @@ describe('home stylesheet', () => {
       const logo = ruleBody(block, 'body.mode-menu #header-logo');
       expect(logo).toContain('width: clamp(44px, 6cqh, 60px)');
       expect(logo).toContain('height: clamp(44px, 6cqh, 60px)');
-      expect(ruleBody(block, '.menu-title')).toContain('font-size: clamp(18px, 5.6cqw, 27px)');
-      expect(ruleBody(block, '.menu-banner')).toMatch(/width:\s*fit-content/);
+      expect(ruleBody(block, '.menu-title')).toContain('white-space: nowrap');
+      expect(ruleBody(block, '.menu-title')).not.toMatch(/font-size/);
+      expect(ruleBody(block, '.menu-banner')).toContain('--banner-font-size: clamp(18px, 5.6cqw, 27px)');
+      expect(ruleBody(block, '.menu-banner')).toContain('--banner-width: fit-content');
       expect(ruleBody(block, '.menu-extras')).toContain('gap: clamp(6px, 1.4cqh, 14px)');
       expect(ruleBody(block, '.menu-extra-icon')).toContain('width: clamp(22px, 4.2cqh, 32px)');
     });
