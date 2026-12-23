@@ -153,9 +153,11 @@ describe.each([
   });
 
   test('the swatch reopens the menu on the tool in use', () => {
-    closePanelWithBar(app, 'bucket');
+    closePanelWithBar(app);
+    app.colorBar.querySelector('.color-bar-tool[data-tab="bucket"]').click();
     app.colorBar.querySelector('.color-bar-swatch').click();
     expect(visibleControls(app)).toEqual(panelOpen);
+    expect(app.colorPanel.querySelector('.color-tab-content[data-tab="bucket"]').hidden).toBe(false);
     expect(app.colorPanel.querySelector('.color-tab.active').dataset.tab).toBe('bucket');
   });
 
@@ -176,6 +178,8 @@ describe.each([
       toolButton(app.document, tool).click();
       expect(visibleControls(app)).toEqual(colouringOff);
       expect(app.document.getElementById(`panel-${tool}`).hidden).toBe(false);
+      toolButton(app.document, 'color').click();
+      expect(visibleControls(app)).toEqual(panelOpen);
     }
   );
 
@@ -217,12 +221,53 @@ describe.each([
   });
 
   test('opening the editor again starts without the bar', () => {
+    Object.defineProperty(app.colorBar, size === portraitSize ? 'offsetHeight' : 'offsetWidth', { value: 60 });
     closePanelWithBar(app);
     app.window.editor.init();
+    expect(app.window.SheetStage.getInsets()).toEqual({ bottom: 0, right: 0 });
     expect(app.document.querySelectorAll('#color-bar')).toHaveLength(1);
     expect(app.document.getElementById('color-bar').hidden).toBe(true);
     expect(app.colorTool.active).toBe(false);
     expect(app.colorTool.collapsed).toBe(false);
+    expect(app.document.querySelectorAll('.brush-tab-active, .bucket-tab-active')).toHaveLength(0);
+  });
+
+  test('undo and redo keep the swatch on the colour that paints', () => {
+    const pickColor = (color) => {
+      app.colorPanel.querySelector(`.palette-brush .color-swatch-big[data-color="${color}"]`).click();
+    };
+    const swatch = app.colorBar.querySelector('.color-bar-swatch');
+    toolButton(app.document, 'color').click();
+    pickColor('#FF3B5C');
+    drawStroke(app);
+    pickColor('#2ECC71');
+    app.colorPanel.querySelector('.sheet-close').click();
+    drawStroke(app);
+    app.window.editor.undo();
+    app.window.editor.undo();
+    expect(app.window.APP_STATE.currentColor).toBe('#FF3B5C');
+    expect(swatch.style.backgroundColor).toBe('rgb(255, 59, 92)');
+    expect(app.colorPanel.querySelector('.palette-brush .selected').dataset.color).toBe('#FF3B5C');
+    app.window.editor.redo();
+    expect(app.window.APP_STATE.currentColor).toBe('#2ECC71');
+    expect(swatch.style.backgroundColor).toBe('rgb(46, 204, 113)');
+  });
+
+  test('keyboard focus follows the menu, the bar and the Colore button', () => {
+    toolButton(app.document, 'color').click();
+    const closeButton = app.colorPanel.querySelector('.sheet-close');
+    closeButton.focus();
+    closeButton.click();
+    const swatch = app.colorBar.querySelector('.color-bar-swatch');
+    expect(app.document.activeElement).toBe(swatch);
+    swatch.click();
+    expect(app.document.activeElement).toBe(app.colorPanel.querySelector('.color-tab.active'));
+    closeButton.focus();
+    closeButton.click();
+    const doneButton = app.colorBar.querySelector('.color-bar-done');
+    doneButton.focus();
+    doneButton.click();
+    expect(app.document.activeElement).toBe(toolButton(app.document, 'color'));
   });
 
   test('the stage inset follows the bar', () => {

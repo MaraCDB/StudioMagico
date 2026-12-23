@@ -3693,6 +3693,7 @@ window.editor = {
       this.redrawBrush();
       this._applyLayerOrder();
       this._restoreSelectionLayer();
+      window.tools.color._syncPanelSelection();
     } finally {
       this._suppressSnapshot = false;
     }

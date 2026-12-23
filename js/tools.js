@@ -1077,8 +1077,16 @@ window.tools.color = {
   },
 
   _setCollapsed(collapsed) {
+    const leavingEl = collapsed ? this.panelEl : this.barEl;
+    const hadFocus = leavingEl.contains(document.activeElement);
     this.collapsed = collapsed;
     this._syncMenuVisibility();
+    if (hadFocus) {
+      const focusTarget = collapsed
+        ? this.barEl.querySelector('.color-bar-swatch')
+        : this.panelEl.querySelector('.color-tab.active');
+      focusTarget.focus();
+    }
     window.MobileShell.syncSheetInset();
   },
 
@@ -1088,10 +1096,12 @@ window.tools.color = {
   },
 
   _setActive(active, tab) {
+    const barHadFocus = Boolean(this.barEl) && this.barEl.contains(document.activeElement);
     this.active = active;
     this.collapsed = false;
     if (this.buttonEl) this.buttonEl.classList.toggle('active', active);
     this._syncMenuVisibility();
+    if (barHadFocus) this.buttonEl.focus();
 
     if (active) {
       this._showTab(tab || this.activeTab || 'brush');
