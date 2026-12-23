@@ -4662,6 +4662,16 @@ window.editor = {
       });
     }
 
+    const swapButton = root.querySelector('.bg-gradient-swap');
+    if (swapButton) {
+      swapButton.addEventListener('click', () => {
+        [localState.gradColor1, localState.gradColor2] = [localState.gradColor2, localState.gradColor1];
+        if (grad1) grad1.value = localState.gradColor1;
+        if (grad2) grad2.value = localState.gradColor2;
+        recomputeBg();
+      });
+    }
+
     // gradiente: direzione
     root.querySelectorAll('.bg-dir-btn').forEach(btn => {
       btn.addEventListener('click', () => {

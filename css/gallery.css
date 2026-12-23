@@ -674,6 +674,17 @@
   border-color: var(--ui-purple);
 }
 
+#screen-free .bg-gradient-swap {
+  border-width: 3px;
+  border-radius: var(--ui-radius-md);
+  box-shadow: var(--ui-shadow-rest);
+}
+
+#screen-free .bg-gradient-swap:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ui-shadow-lift);
+}
+
 @media screen and (max-width: 760px), screen and (orientation: landscape) and (max-height: 500px) {
   .festa-piece,
   .festa-slot-add {
@@ -870,7 +881,8 @@
   .festa-piece:hover,
   .festa-piece:focus-visible,
   #screen-free .bg-mode-tab:hover,
-  #screen-free .bg-dir-btn:hover {
+  #screen-free .bg-dir-btn:hover,
+  #screen-free .bg-gradient-swap:hover {
     transform: none;
   }
 }

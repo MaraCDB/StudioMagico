@@ -1708,7 +1708,7 @@ window.tools.background = {
     return `
       <div class="bg-mode-tabs">
         <button type="button" class="bg-mode-tab" data-bg-mode="solid">${window.UiIcons.svg('palette')} <span>Tinta unita</span></button>
-        <button type="button" class="bg-mode-tab" data-bg-mode="gradient">${window.UiIcons.svg('gradient')} <span>Gradiente</span></button>
+        <button type="button" class="bg-mode-tab" data-bg-mode="gradient">${window.UiIcons.svg('gradient')} <span>Sfumatura</span></button>
       </div>
 
       <div class="bg-mode-content" data-bg-mode="solid">
@@ -1725,6 +1725,7 @@ window.tools.background = {
             <span>Colore 1</span>
             <input type="color" class="bg-grad-1" value="${this._gradColor1}" />
           </label>
+          <button type="button" class="bg-gradient-swap" title="Inverti i colori" aria-label="Inverti i colori">${window.UiIcons.svg('arrows-counter-clockwise')}</button>
           <label class="bg-gradient-color">
             <span>Colore 2</span>
             <input type="color" class="bg-grad-2" value="${this._gradColor2}" />
@@ -1809,6 +1810,16 @@ window.tools.background = {
         this._gradColor2 = grad2.value;
         this._mode = 'gradient';
         this._commitLiveBackground();
+      });
+    }
+
+    const swapButton = panel.querySelector('.bg-gradient-swap');
+    if (swapButton) {
+      swapButton.addEventListener('click', () => {
+        [this._gradColor1, this._gradColor2] = [this._gradColor2, this._gradColor1];
+        this._mode = 'gradient';
+        this._applyBackground(true);
+        this._syncPanel();
       });
     }
 

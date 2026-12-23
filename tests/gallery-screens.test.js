@@ -246,7 +246,7 @@ describe('gallery stylesheet', () => {
     expect(gallery.match(/\}\s*\.colora-empty \{([^}]*)\}/)[1]).toMatch(/background:\s*var\(--ui-paper\)/);
   });
 
-  test('the Gradiente labels of Crea libero are bold ink, only inside #screen-free', () => {
+  test('the Sfumatura labels of Crea libero are bold ink, only inside #screen-free', () => {
     const rules = [...gallery.matchAll(/#screen-free :is\(\.bg-gradient-color, \.bg-gradient-dir-label\)\s*\{([^}]*)\}/g)];
     expect(rules).toHaveLength(1);
     expect(rules[0][1]).toMatch(/color:\s*var\(--board-ink\)/);

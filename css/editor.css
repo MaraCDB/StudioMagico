@@ -975,16 +975,38 @@ body[class*="mode-editor-"] .editor-bar {
 .bg-gradient-row {
   display: flex;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   margin-bottom: 14px;
 }
 
 .bg-gradient-color {
   flex: 1;
-  min-width: 110px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.bg-gradient-swap {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  width: var(--ui-touch-target);
+  height: var(--ui-touch-target);
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ui-ink);
+  background: var(--ui-sticker);
+  border: 2px solid var(--ui-rim);
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.bg-gradient-swap:hover {
+  transform: scale(1.05);
 }
 
 .bg-gradient-color input[type='color'] {
