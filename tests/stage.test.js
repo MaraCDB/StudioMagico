@@ -587,8 +587,23 @@ describe('sheet stage', () => {
       const stageSize = { width: 390, height: 300 };
       const sheet = { width: 700, height: 466.67 };
 
-      function mountZoomedStage() {
-        const mounted = mountZoomStage({ controls: true, ...stageSize });
+      afterEach(() => {
+        SheetStage.setRightInset(0);
+      });
+
+      function resizeStage(stageEl, { width, height }) {
+        Object.defineProperty(stageEl, 'clientWidth', { value: width, configurable: true });
+        Object.defineProperty(stageEl, 'clientHeight', { value: height, configurable: true });
+      }
+
+      function expectHand({ stageEl, panButton }, isOn) {
+        expect(panButton.getAttribute('aria-pressed')).toBe(String(isOn));
+        expect(stageEl.classList.contains('pan-mode')).toBe(isOn);
+        expect(SheetStage.isAtFit()).toBe(!isOn);
+      }
+
+      function mountZoomedStage(size = stageSize) {
+        const mounted = mountZoomStage({ controls: true, ...size });
         for (let step = 0; step < 6; step += 1) SheetStage.zoomIn();
         const canvasEl = document.createElement('div');
         mounted.stageEl.appendChild(canvasEl);
@@ -735,6 +750,66 @@ describe('sheet stage', () => {
         SheetStage.resetToFit();
         expect(panButton.getAttribute('aria-pressed')).toBe('false');
         expect(stageEl.classList.contains('pan-mode')).toBe(false);
+      });
+
+      test('the hand stays on when the stage is resized', () => {
+        const observers = stubResizeObserver();
+        const mounted = mountZoomedStage();
+        mounted.panButton.click();
+        const zoomedScale = SheetStage.getView().scale;
+        resizeStage(mounted.stageEl, { width: 844, height: 300 });
+        observers[observers.length - 1].callback();
+        expectHand(mounted, true);
+        expect(SheetStage.getView().scale).toBe(zoomedScale);
+      });
+
+      test('the hand stays on when the right inset changes', () => {
+        const mounted = mountZoomedStage();
+        mounted.panButton.click();
+        const zoomedScale = SheetStage.getView().scale;
+        SheetStage.setRightInset(60);
+        expectHand(mounted, true);
+        SheetStage.setRightInset(0);
+        expectHand(mounted, true);
+        expect(SheetStage.getView().scale).toBe(zoomedScale);
+      });
+
+      test('the hand stays on through neutralize and restore when the fit scale is 1', () => {
+        const mounted = mountZoomedStage({ width: 900, height: 700 });
+        expect(SheetStage.getFitScale()).toBe(1);
+        mounted.panButton.click();
+        const zoomedView = SheetStage.getView();
+        const restore = SheetStage.neutralize();
+        restore();
+        expectHand(mounted, true);
+        expect(SheetStage.getView()).toEqual(zoomedView);
+      });
+
+      test('zooming out down to fit switches the hand off', () => {
+        const mounted = mountZoomedStage();
+        mounted.panButton.click();
+        for (let step = 0; step < 5; step += 1) SheetStage.zoomOut();
+        expectHand(mounted, true);
+        SheetStage.zoomOut();
+        expectHand(mounted, false);
+      });
+
+      test('a refit that ends at fit switches the hand off', () => {
+        const mounted = mountZoomedStage();
+        for (let step = 0; step < 5; step += 1) SheetStage.zoomOut();
+        mounted.panButton.click();
+        expectHand(mounted, true);
+        resizeStage(mounted.stageEl, { width: 900, height: 700 });
+        window.dispatchEvent(new window.Event('resize'));
+        expectHand(mounted, false);
+      });
+
+      test('a stage without size switches the hand off', () => {
+        const mounted = mountZoomedStage();
+        mounted.panButton.click();
+        resizeStage(mounted.stageEl, { width: 0, height: 0 });
+        window.dispatchEvent(new window.Event('resize'));
+        expectHand(mounted, false);
       });
 
       test('mounting again switches the hand off', () => {

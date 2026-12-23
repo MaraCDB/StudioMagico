@@ -72,7 +72,7 @@
       indicatorEl.hidden = isAtFit();
     }
     stageEl.classList.toggle('is-zoomed', !isAtFit());
-    if (panMode && isAtFit()) setPanMode(false);
+    if (panMode && neutralizedDepth === 0 && isAtFit()) setPanMode(false);
     viewListeners.forEach(listener => listener());
   }
 
@@ -160,6 +160,10 @@
       refitPending = true;
       return;
     }
+    applyView(measureFit());
+  }
+
+  function measureFit() {
     const mobile = isMobile();
     const padding = mobile ? mobilePadding : desktopStagePadding();
     if (mobile) stageEl.style.height = '';
@@ -169,19 +173,17 @@
     if (!stageWidth || !stageHeight || !sheetSize.width || !sheetSize.height) {
       if (!mobile) stageEl.style.height = '';
       fitScale = 1;
-      applyView({ scale: 1, x: 0, y: 0 });
-      return;
+      return { scale: 1, x: 0, y: 0 };
     }
     if (mobile) {
       fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: stageHeight }, sheetSize, padding);
-      applyView(ZoomMath.centerView({ width: stageWidth, height: stageHeight }, sheetSize, fitScale));
-      return;
+      return ZoomMath.centerView({ width: stageWidth, height: stageHeight }, sheetSize, fitScale);
     }
     fitScale = ZoomMath.computeFitScale({ width: stageWidth, height: desktopAvailableHeight() }, sheetSize, padding);
     const scaledStageHeight = sheetSize.height * fitScale + 2 * padding;
     stageEl.style.height = `${scaledStageHeight}px`;
-    applyView(ZoomMath.centerView({ width: stageWidth, height: scaledStageHeight }, sheetSize, fitScale));
     observedSize = { width: stageEl.clientWidth, height: stageEl.clientHeight };
+    return ZoomMath.centerView({ width: stageWidth, height: scaledStageHeight }, sheetSize, fitScale);
   }
 
   function availableStage() {
@@ -206,14 +208,13 @@
       fit();
       return;
     }
-    const previousScale = view.scale;
-    const previousX = view.x;
-    const previousY = view.y;
-    fit();
-    const scale = ZoomMath.clampScale(previousScale, fitScale, maxZoomScale);
-    if (canZoom()) {
-      applyView(ZoomMath.clampPan({ scale, x: previousX, y: previousY }, availableStage(), sheetSize));
+    const fitView = measureFit();
+    if (!canZoom()) {
+      applyView(fitView);
+      return;
     }
+    const scale = ZoomMath.clampScale(view.scale, fitScale, maxZoomScale);
+    applyView(ZoomMath.clampPan({ scale, x: view.x, y: view.y }, availableStage(), sheetSize));
   }
 
   function handleStageResize() {

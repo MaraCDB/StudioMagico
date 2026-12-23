@@ -1,4 +1,5 @@
 const { loadApp } = require('./helpers/load-app');
+const { firePointer } = require('./helpers/pointer');
 
 function openEditor(tipo = 'biglietto', { phoneStage = false } = {}) {
   const app = phoneStage ? loadApp({ width: 390, height: 844 }) : loadApp();
@@ -61,6 +62,32 @@ describe('editor sheet stage', () => {
     const scaledSize = renderTapeWidth(app, 350, 233);
     expect(fullSize).toBeCloseTo(350, 3);
     expect(scaledSize).toBe(fullSize);
+  });
+
+  test('one click on the hand turns it on while a tool panel is open', () => {
+    const { window, document } = loadApp({ width: 1100, height: 800 });
+    window.scrollTo = () => {};
+    const stageEl = document.getElementById('canvas-wrapper');
+    Object.defineProperty(stageEl, 'clientWidth', { value: 1000, configurable: true });
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+    window.editor.init();
+    const panel = document.getElementById('panel-background');
+    Object.defineProperty(panel, 'offsetWidth', { value: 320, configurable: true });
+    document.querySelector('#toolbar .tool-btn[data-tool="background"]').click();
+    expect(window.SheetStage.getInsets().right).toBe(336);
+    for (let step = 0; step < 4; step += 1) window.SheetStage.zoomIn();
+    const handButton = stageEl.querySelector('[data-zoom-action="pan"]');
+    firePointer(handButton, 'pointerdown', { pointerType: 'mouse' });
+    handButton.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    firePointer(handButton, 'pointerup', { pointerType: 'mouse' });
+    handButton.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+    handButton.click();
+    expect(panel.hidden).toBe(true);
+    expect(window.SheetStage.getInsets().right).toBe(0);
+    expect(window.SheetStage.isAtFit()).toBe(false);
+    expect(handButton.getAttribute('aria-pressed')).toBe('true');
+    expect(stageEl.classList.contains('pan-mode')).toBe(true);
   });
 
   test('export captures unscaled sheet', async () => {
