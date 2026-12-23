@@ -3694,6 +3694,11 @@ window.editor = {
       this._applyLayerOrder();
       this._restoreSelectionLayer();
       window.tools.color._syncPanelSelection();
+      const backgroundTool = window.tools.background;
+      if (backgroundTool.panelEl && !backgroundTool.panelEl.hidden) {
+        backgroundTool._readStateFromTemplate();
+        backgroundTool._syncPanel();
+      }
     } finally {
       this._suppressSnapshot = false;
     }

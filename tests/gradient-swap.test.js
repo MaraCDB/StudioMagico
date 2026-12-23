@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadApp } = require('./helpers/load-app');
+const { readCss } = require('./helpers/read-css');
 
 const firstColor = '#3300dd';
 const secondColor = '#33e0d0';
@@ -97,7 +98,8 @@ describe('Sfumatura swap button', () => {
   });
 
   test('one undo restores the colours', () => {
-    const { window, swapButton, firstInput, secondInput } = openEditorBackground();
+    const { window, swapButton, firstInput, secondInput, panel } = openEditorBackground();
+    window.tools.background._setOpen(true);
     setColor(window, firstInput, firstColor);
     setColor(window, secondInput, secondColor);
     const before = sheetBackground(window);
@@ -106,9 +108,54 @@ describe('Sfumatura swap button', () => {
     expect(window.APP_STATE.undoStack).toHaveLength(stepsBefore + 1);
     window.editor.undo();
     expect(sheetBackground(window)).toBe(before);
+    expect(panel.hidden).toBe(false);
+    expect(firstInput.value).toBe(firstColor);
+    expect(secondInput.value).toBe(secondColor);
+    window.editor.redo();
+    expect(firstInput.value).toBe(secondColor);
+    expect(secondInput.value).toBe(firstColor);
+    window.editor.undo();
     window.tools.background._setOpen(true);
     expect(firstInput.value).toBe(firstColor);
     expect(secondInput.value).toBe(secondColor);
+  });
+
+  test('undo with the panel open goes back to the plain colour tab', () => {
+    const { window, panel } = openEditorBackground();
+    window.tools.background._setOpen(true);
+    panel.querySelector('.bg-swatch').click();
+    panel.querySelector('.bg-mode-tab[data-bg-mode="gradient"]').click();
+    window.editor.undo();
+    expect(panel.querySelector('.bg-mode-tab.active').dataset.bgMode).toBe('solid');
+    expect(panel.querySelector('.bg-mode-content[data-bg-mode="solid"]').hidden).toBe(false);
+  });
+
+  test('a live colour gesture is one undo step and never redraws the open panel', () => {
+    const { window, firstInput } = openEditorBackground();
+    window.tools.background._setOpen(true);
+    const renderAll = jest.spyOn(window.editor, 'renderAll');
+    const syncPanel = jest.spyOn(window.tools.background, '_syncPanel');
+    const stepsBefore = window.APP_STATE.undoStack.length;
+    [secondColor, firstColor].forEach((color) => {
+      firstInput.value = color;
+      firstInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+      expect(firstInput.value).toBe(color);
+    });
+    firstInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(renderAll).not.toHaveBeenCalled();
+    expect(syncPanel).not.toHaveBeenCalled();
+    expect(sheetBackground(window)).toContain(firstColor);
+    expect(window.APP_STATE.undoStack).toHaveLength(stepsBefore + 1);
+  });
+
+  test('reduced motion stops the swap button transition and hover scale', () => {
+    const reducedMotion = readCss('editor')
+      .split('@media (prefers-reduced-motion: reduce)')
+      .slice(1)
+      .map((block) => block.split('\n}')[0])
+      .join('\n');
+    expect(reducedMotion).toMatch(/\.bg-gradient-swap\s*\{\s*transition:\s*none;\s*\}/);
+    expect(reducedMotion).toMatch(/\.bg-gradient-swap:hover\s*\{\s*transform:\s*none;\s*\}/);
   });
 
   test('two swaps give the starting background', () => {

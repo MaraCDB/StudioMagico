@@ -1183,6 +1183,14 @@ body[class*="mode-editor-"] .editor-bar {
   .bg-mode-content {
     animation: none;
   }
+
+  .bg-gradient-swap {
+    transition: none;
+  }
+
+  .bg-gradient-swap:hover {
+    transform: none;
+  }
 }
 
 #zone-text-panel.ui-slip {
