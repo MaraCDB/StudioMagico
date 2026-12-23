@@ -12,6 +12,8 @@
 
 **Start condition:** do not start Task 1 until SMG-28 is `done` on the board (owner decision 6). If the owner's SMG-28 test changed the home, update this plan first.
 
+**Update 2026-12-23 (SMG-28 done at 49f889f):** the owner test added a `@media screen and (hover: hover) and (pointer: fine)` block to `css/home.css` (centred `.menu-paths`, `.path-card` max 340px, pedine capped at 219/230/200px). It touches no banner, logo or cork rule, so the tasks stand; that block must stay as it is. The visual reference for the home is now 49f889f, and image checks also run at devicePixelRatio 1.25 and 1.5. `.board` also gave `#screen-menu` its `position: relative`: Task 1 moves that declaration to `body.mode-menu #screen-menu:not([hidden])`.
+
 ## Global Constraints
 
 - No logic change; no copy change; no new image assets.
@@ -73,9 +75,9 @@
 - `.banner-title`: flex centred, `min-height: var(--banner-height)`, `padding: var(--banner-pad-y) var(--banner-notch)`, `margin: 0`, Fredoka 700, `font-size: var(--banner-font-size)`, `line-height: 1`, `letter-spacing: .3px`, `color: var(--board-cream)`, `background: var(--board-navy)`, `text-align: center`, and the existing `clip-path` written with `var(--banner-notch)`.
 - `.banner .pin`: `z-index: 1`, `top: -8px`, `--pin-size: var(--banner-pin-size)`; first child `left: var(--banner-pin-inset)`, second `right: var(--banner-pin-inset)`.
 
-- [ ] **Step 1: Write the failing tests:** `board-css.test.js` asserts the `.banner`, `.banner .pin`, `.banner .pin:first-child`, `.banner .pin:nth-child(2)`, `.banner-title` declarations listed above. `home-screen.test.js`: the banner markup is `.menu-banner.banner > span.pin.pin-yellow ×2 + h1.menu-title.banner-title`; `.menu-banner` sets `--banner-width: clamp(304px, calc(380px + 200 * var(--board-t)), 812px)`, `--banner-pin-size: clamp(11px, calc(14px + 8 * var(--board-t)), 31px)`, `--banner-pin-inset: clamp(18px, calc(22px + 12 * var(--board-t)), 48px)`; `.menu-title` sets `--banner-notch: clamp(14px, calc(17px + 9 * var(--board-t)), 36px)`, `--banner-height: clamp(40px, calc(50px + 38 * var(--board-t)), 123px)`, `--banner-font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px)`; the portrait block keeps `--banner-width: fit-content`, `--banner-font-size: clamp(18px, 5.6cqw, 27px)`, `white-space: nowrap` and the `margin-top` rules. Rewrite the existing assertions on `.menu-title font-size` and `.menu-banner width` to these properties instead of deleting them.
+- [ ] **Step 1: Write the failing tests:** `board-css.test.js` asserts the `.banner`, `.banner .pin`, `.banner .pin:first-child`, `.banner .pin:nth-child(2)`, `.banner-title` declarations listed above. `home-screen.test.js`: the banner markup is `.menu-banner.banner > span.pin.pin-yellow ×2 + h1.menu-title.banner-title`; `.menu-banner` sets `--banner-width: clamp(304px, calc(380px + 200 * var(--board-t)), 812px)`, `--banner-pin-size: clamp(11px, calc(14px + 8 * var(--board-t)), 31px)`, `--banner-pin-inset: clamp(18px, calc(22px + 12 * var(--board-t)), 48px)`; `.menu-banner` also sets `--banner-notch: clamp(14px, calc(17px + 9 * var(--board-t)), 36px)`, `--banner-height: clamp(40px, calc(50px + 38 * var(--board-t)), 123px)`, `--banner-font-size: clamp(22px, calc(27px + 19 * var(--board-t)), 64px)`; the portrait block keeps `--banner-width: fit-content`, `--banner-font-size: clamp(18px, 5.6cqw, 27px)`, `white-space: nowrap` and the `margin-top` rules. Rewrite the existing assertions on `.menu-title font-size` and `.menu-banner width` to these properties instead of deleting them.
 - [ ] **Step 2: Run** `npx jest tests/board-css.test.js tests/home-screen.test.js` → FAIL.
-- [ ] **Step 3: Implement.** `--banner-notch` must be set on the element that owns the `clip-path` or an ancestor (set on `.menu-banner`). Every computed home value stays the same as at 35d97c7.
+- [ ] **Step 3: Implement.** `--banner-notch` must be set on the element that owns the `clip-path` or an ancestor (every `--banner-*` property of the home is set on `.menu-banner`, in the portrait block too). Every computed home value stays the same as at 49f889f.
 - [ ] **Step 4: Run** the same command → PASS; `npm run stamp`.
 - [ ] **Step 5: Commit** `refactor(board): shared banner component, home banner unchanged (SMG-29)`.
 
@@ -85,7 +87,7 @@
 - Modify: `css/board.css` (add `.page-banner`)
 - Modify: `index.html:115, 130, 144` (wrap `.my-tpls-title` ×2 and `#screen-free .step-title`)
 - Modify: `js/wizard.js:81, 283, 449, 570` (wrap `.step-title` in the step and Colora templates)
-- Modify: `css/wizard.css:21-38, 584-595`, `css/gallery.css:116-124, 482-488, 709-711, 773-776, 835-841` (drop font/colour/size declarations the banner now owns; text on the cork → `--board-ink`)
+- Modify: `css/wizard.css:21-38, 584-595`, `css/gallery.css:116-124, 482-488, 709-711, 773-776, 835-841` (drop every declaration the banner now owns: font, colour, size, line-height, letter-spacing and margin, because these files load after `board.css` and would win; text on the cork → `--board-ink`)
 - Test: `tests/board-css.test.js`, `tests/wizard-css.test.js:59-60`, `tests/gallery-screens.test.js`, new `tests/page-banners.test.js`
 
 **Interfaces:**
@@ -106,9 +108,9 @@
 - Test: `tests/home-screen.test.js:226-240`, new cases in `tests/base-css.test.js`
 
 **Interfaces:**
-- Produces: `#header-logo` card outside the home: `position: relative`, `padding: 6px`, `border: 0`, `border-radius: 12px`, `background: var(--board-paper)`, `box-shadow: 0 10px 14px -6px rgba(60,30,0,.5)`, `transform: rotate(-4deg)`; `#header-logo .logo-pin` `top: -9px`, `left: 50%`, `--pin-size: 16px`, `transform: translateX(-50%)`. Image stays 40×40 (card 52px ≥ 44px).
+- Produces: `#header-logo` card outside the home: `position: relative`, `padding: 6px`, `border: 0`, `border-radius: 12px`, `background: var(--board-paper)`, `box-shadow: 0 10px 14px -6px rgba(60,30,0,.5)`, `transform: rotate(-4deg)`; `.logo-pin` (single class in `css/base.css`, so `body.mode-menu .logo-pin` still wins on the home) `top: -9px`, `left: 50%`, `--pin-size: 16px`, `transform: translateX(-50%)`. Image stays 40×40 (card 52px ≥ 44px).
 
-- [ ] **Step 1: Write the failing tests:** `base-css.test.js` asserts the `#header-logo` and `#header-logo .logo-pin` declarations above, and that `#header-logo:hover` sets `transform: rotate(-4deg) translateY(-2px)` while the reduced-motion block sets `#header-logo:hover` to `transform: rotate(-4deg)`. `home-screen.test.js`: replace the `.logo-pin display: none` assertion with "no rule hides `.logo-pin`"; `body.mode-menu #header-logo` and `body.mode-menu .logo-pin` keep their `--board-t` values.
+- [ ] **Step 1: Write the failing tests:** `base-css.test.js` asserts the `#header-logo` and `.logo-pin` declarations above, and that `#header-logo:hover` sets `transform: rotate(-4deg) translateY(-2px)` while the reduced-motion block sets `#header-logo:hover` to `transform: rotate(-4deg)`. `home-screen.test.js`: replace the `.logo-pin display: none` assertion with "no rule hides `.logo-pin`"; `body.mode-menu #header-logo` and `body.mode-menu .logo-pin` keep their `--board-t` values.
 - [ ] **Step 2: Run** `npx jest tests/base-css.test.js tests/home-screen.test.js` → FAIL.
 - [ ] **Step 3: Implement.** Check that `body.mode-menu #header-logo` (higher specificity) still wins every property on the home; the editor keeps the logo hidden (`editor.css:5-7`).
 - [ ] **Step 4: Run** the same command plus `npx jest tests/mobile-shell.test.js tests/chrome-no-emoji.test.js` → PASS; `npm run stamp`.
@@ -121,7 +123,7 @@
 - Modify (only if a check fails): the CSS file owning the failing element; a `.paper` strip behind text under 4.5:1
 
 - [ ] **Step 1: Browser pass** (browser agent, server on `http://localhost:8765/`, gate-runner idle): at 1180x740, 844x390, 667x375, 390x844, 360x640 and desktop 1366x657 screenshot home, wizard steps 1-3, Colora, Crea libero, I miei modelli (empty and with one item), Le mie bozze, editor in each mode, one dialog, the "Finito!" menu. Record: anything off-screen or overlapping; network requests for `cork.svg`/`wood.jpg` (must be 0).
-- [ ] **Step 2: Home equivalence:** compare home screenshots at each size side by side with a `git worktree` of 35d97c7 served on a second port (remove the worktree afterwards); record the four "after" measurements from `2026-12-21-home-cork-frame-baseline.md` → must match.
+- [ ] **Step 2: Home equivalence:** compare home screenshots at each size side by side with a `git worktree` of 49f889f served on a second port (remove the worktree afterwards); record the four "after" measurements from `2026-12-21-home-cork-frame-baseline.md` → must match.
 - [ ] **Step 3: Editor and print:** editor sheet size unchanged at every size vs the SMG-28 "after" column; print preview `#card-canvas` 566.93x377.94; no cork or banner in print.
 - [ ] **Step 4: Review Focus checks:** desktop wizard step 3 and a long template list scrolled to the bottom (cork still, no seam); 844x390 fullscreen and pseudo-fullscreen (cork edge to edge); logo hover keeps its tilt; "Scegli un disegno da colorare" at 360x640 wraps with both V-ends; a dialog and the more menu sit above the cork.
 - [ ] **Step 5: Contrast:** measure every text sitting directly on the cork at its real position with grain (subtitles, section titles, any plain label found). Any value under 4.5:1 → add a `.paper` strip behind that text, add a test pinning it, re-measure.
