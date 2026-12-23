@@ -52,10 +52,6 @@ body.mode-menu #header-logo img {
   height: 100%;
 }
 
-.logo-pin {
-  display: none;
-}
-
 body.mode-menu .logo-pin {
   display: block;
   top: -9px;

@@ -178,11 +178,6 @@ body {
   padding: 12px 20px;
 }
 
-.logo.ui-sticker {
-  padding: 4px;
-  border-radius: var(--ui-radius-md);
-}
-
 .logo img {
   display: block;
   width: 40px;

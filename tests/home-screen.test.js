@@ -222,11 +222,12 @@ describe('home stylesheet', () => {
     expect(ruleBody(css, '.menu-banner .pin')).toBe('');
   });
 
-  test('logo pin shows only on the home', () => {
-    expect(ruleBody(css, '.logo-pin')).toMatch(/display:\s*none/);
+  test('logo pin is never hidden and keeps its home sizing', () => {
+    expect(css).not.toMatch(/\.logo-pin\s*\{[^}]*display:\s*none/);
     const homePin = ruleBody(css, 'body.mode-menu .logo-pin');
     expect(homePin).toMatch(/display:\s*block/);
     expect(homePin).toMatch(/top:\s*-9px/);
+    expect(homePin).toMatch(/--pin-size:\s*clamp\(11px, calc\(14px \+ 8 \* var\(--board-t\)\), 31px\)/);
   });
 
   test('home-only layout rules stay on the home', () => {

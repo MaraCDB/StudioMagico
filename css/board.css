@@ -58,6 +58,31 @@ body::before {
   --pin-shadow: #c98300;
 }
 
+#header-logo {
+  position: relative;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--board-paper);
+  box-shadow: 0 10px 14px -6px rgba(60,30,0,.5);
+  transform: rotate(-4deg);
+}
+
+#header-logo:hover {
+  transform: rotate(-4deg) translateY(-2px);
+}
+
+#header-logo:active {
+  transform: rotate(-4deg) translateY(2px);
+}
+
+.logo-pin {
+  top: -9px;
+  left: 50%;
+  --pin-size: 16px;
+  transform: translateX(-50%);
+}
+
 .tape {
   position: absolute;
   top: -12px;
@@ -125,4 +150,11 @@ body::before {
   white-space: normal;
   line-height: 1.1;
   max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #header-logo:hover,
+  #header-logo:active {
+    transform: rotate(-4deg);
+  }
 }

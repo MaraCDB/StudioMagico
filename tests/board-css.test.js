@@ -142,7 +142,47 @@ describe('board.css', () => {
     );
   });
 
-  test('board.css has no media query', () => {
-    expect(css).not.toMatch(/@media/);
+  test('board.css has no media query except prefers-reduced-motion', () => {
+    const queries = [...css.matchAll(/@media\s+([^{]+)\{/g)].map((match) => match[1].trim());
+    expect(queries).toEqual(['(prefers-reduced-motion: reduce)']);
+  });
+
+  describe('logo card', () => {
+    const reducedMotionBlock = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+
+    test('#header-logo is the tilted paper card', () => {
+      const body = ruleBody('#header-logo');
+      expect(declaration(body, 'position')).toBe('relative');
+      expect(declaration(body, 'padding')).toBe('6px');
+      expect(declaration(body, 'border')).toBe('0');
+      expect(declaration(body, 'border-radius')).toBe('12px');
+      expect(declaration(body, 'background')).toBe('var(--board-paper)');
+      expect(declaration(body, 'box-shadow')).toBe('0 10px 14px -6px rgba(60, 30, 0, .5)');
+      expect(declaration(body, 'transform')).toBe('rotate(-4deg)');
+      expect(declaration(body, 'display')).toBe('');
+    });
+
+    test('hover and active keep the tilt while they lift and press', () => {
+      expect(declaration(ruleBody('#header-logo:hover'), 'transform')).toBe('rotate(-4deg) translateY(-2px)');
+      expect(declaration(ruleBody('#header-logo:active'), 'transform')).toBe('rotate(-4deg) translateY(2px)');
+    });
+
+    test('reduced motion keeps the tilt and drops the movement', () => {
+      expect(reducedMotionBlock).toMatch(/#header-logo:hover,\s*#header-logo:active\s*\{\s*transform:\s*rotate\(-4deg\);\s*\}/);
+    });
+
+    test('the card does not restyle the focus ring', () => {
+      expect(css).not.toMatch(/#header-logo:focus/);
+      expect(declaration(ruleBody('#header-logo'), 'outline')).toBe('');
+    });
+
+    test('.logo-pin is a single-class rule so the home overrides still win', () => {
+      const body = ruleBody('.logo-pin');
+      expect(declaration(body, 'top')).toBe('-9px');
+      expect(declaration(body, 'left')).toBe('50%');
+      expect(declaration(body, '--pin-size')).toBe('16px');
+      expect(declaration(body, 'transform')).toBe('translateX(-50%)');
+      expect(declaration(body, 'display')).toBe('');
+    });
   });
 });
