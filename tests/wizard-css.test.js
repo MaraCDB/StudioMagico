@@ -28,6 +28,23 @@ function mediaBlock(source, query) {
   return { start, end: -1, body: '' };
 }
 
+describe('wizard stylesheet, page titles', () => {
+  test('.step-title leaves font, colour and size to the banner', () => {
+    const body = ruleBodies(wizardCss, '.step-title').join('\n');
+    expect(body).not.toMatch(/color|font-size|font-family|font-weight|line-height|letter-spacing|margin/);
+  });
+
+  test('.step-subtitle is ink bold text on the cork', () => {
+    const body = ruleBodies(wizardCss, '.step-subtitle')[0];
+    expect(body).toMatch(/color:\s*var\(--board-ink\)/);
+    expect(body).toMatch(/font-weight:\s*700/);
+  });
+
+  test('.user-tpls-separator is ink text on the cork', () => {
+    expect(ruleBodies(wizardCss, '.user-tpls-separator')[0]).toMatch(/color:\s*var\(--board-ink\)/);
+  });
+});
+
 describe('wizard stylesheet, step 3', () => {
   test('long text stays clipped inside its zone and inside the sheet', () => {
     expect(ruleBodies(wizardCss, '.mini-sheet-zone')[0]).toMatch(/overflow:\s*hidden/);
@@ -56,8 +73,11 @@ describe('wizard stylesheet, step 3', () => {
 
   test('the moved shared mobile rules keep both ids', () => {
     const mobile = mediaBlock(wizardCss, mobileQuery).body;
-    expect(ruleBodies(mobile, ':is(#wizard, #screen-colora) .step-title')).toHaveLength(1);
-    expect(ruleBodies(mobile, ':is(#wizard, #screen-colora) .step-subtitle')).toHaveLength(1);
+    expect(ruleBodies(mobile, ':is(#wizard, #screen-colora) .step-title')).toHaveLength(0);
+    const subtitle = ruleBodies(mobile, ':is(#wizard, #screen-colora) .step-subtitle');
+    expect(subtitle).toHaveLength(1);
+    expect(subtitle[0]).toMatch(/color:\s*var\(--board-ink\)/);
+    expect(subtitle[0]).toMatch(/font-weight:\s*700/);
     expect(ruleBodies(mobile, ':is(#screen-colora, #wizard) .colora-filter')).toHaveLength(1);
     expect(ruleBodies(mobile, ':is(#step3, #screen-colora) .nav-buttons .btn')[0]).toMatch(/min-height:\s*48px/);
     expect(ruleBodies(mobile, ':is(#step3, #screen-colora) .nav-buttons .btn-primary')[0]).toMatch(/flex:\s*1/);
@@ -133,7 +153,7 @@ describe('wizard stylesheet, step 3', () => {
     );
   });
 
-  test('the new rules use only ui- custom properties', () => {
-    expect(wizardCss).not.toMatch(/var\(--(?!ui-|card-columns)/);
+  test('the new rules use only ui- custom properties and the board ink', () => {
+    expect(wizardCss).not.toMatch(/var\(--(?!ui-|card-columns|board-ink\))/);
   });
 });

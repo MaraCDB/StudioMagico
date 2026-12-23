@@ -229,6 +229,23 @@ describe('gallery stylesheet', () => {
     return block.slice(ruleStart, block.indexOf('}', ruleStart));
   }
 
+  test('page titles leave font, colour and size to the banner', () => {
+    ['.my-tpls-title'].forEach((selector) => {
+      const escaped = selector.replace('.', '\\.');
+      const rules = [...gallery.matchAll(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`, 'g'))].map((match) => match[1]);
+      expect(rules.join('\n')).not.toMatch(/color|font-|line-height|letter-spacing|margin|text-align/);
+    });
+    expect(gallery).not.toMatch(/#screen-colora \.step-title/);
+  });
+
+  test('text on the cork is ink and bold', () => {
+    const freeTitle = gallery.match(/\.free-section-title\s*\{([^}]*)\}/)[1];
+    expect(freeTitle).toMatch(/color:\s*var\(--board-ink\)/);
+    expect(freeTitle).toMatch(/font-weight:\s*700/);
+    expect(gallery.match(/\.colora-loading\s*\{([^}]*)\}/)[1]).toMatch(/color:\s*var\(--board-ink\)/);
+    expect(gallery.match(/\}\s*\.colora-empty \{([^}]*)\}/)[1]).toMatch(/background:\s*var\(--ui-paper\)/);
+  });
+
   test('the action row of saved cards wraps its label and hides the arrow on phones', () => {
     const actions = declarationsIn(mobileQuery, ':is(#screen-my-templates, #screen-drafts) .my-tpl-use.ui-sticker');
     expect(actions).toContain('min-width: 0;');

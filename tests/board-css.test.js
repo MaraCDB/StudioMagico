@@ -119,6 +119,22 @@ describe('board.css', () => {
     );
   });
 
+  test('.page-banner sets the page-sized banner properties after .banner', () => {
+    const body = ruleBody('.page-banner');
+    expect(declaration(body, '--banner-height')).toBe('clamp(44px, calc(24px + 4vw), 72px)');
+    expect(declaration(body, '--banner-font-size')).toBe('clamp(20px, calc(14px + 1.6vw), 36px)');
+    expect(declaration(body, '--banner-notch')).toBe('clamp(14px, calc(10px + 1.2vw), 26px)');
+    expect(declaration(body, '--banner-pin-size')).toBe('clamp(12px, calc(8px + 1vw), 22px)');
+    expect(declaration(body, '--banner-pin-inset')).toBe('clamp(16px, calc(8px + 2vw), 36px)');
+    expect(declaration(body, '--banner-pad-y')).toBe('8px');
+    expect(declaration(body, 'margin')).toBe('0 auto 12px');
+    expect(css.indexOf('.page-banner {')).toBeGreaterThan(css.indexOf('.banner {'));
+    const title = ruleBody('.page-banner .banner-title');
+    expect(declaration(title, 'white-space')).toBe('normal');
+    expect(declaration(title, 'line-height')).toBe('1.1');
+    expect(declaration(title, 'max-width')).toBe('100%');
+  });
+
   test('board.css loads right after base.css with a version stamp', () => {
     const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
     expect(html).toMatch(

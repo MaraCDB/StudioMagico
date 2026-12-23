@@ -74,11 +74,20 @@ const FONTS = [
 ];
 
 /* ---------- STEP 1 ---------- */
+/**
+ * Builds the pinned banner that titles a wizard page.
+ * @param {string} title Static page title, never user input.
+ * @returns {string} The banner markup.
+ */
+function pageBannerHtml(title) {
+  return `<div class="banner page-banner"><span class="pin pin-yellow"></span><span class="pin pin-yellow"></span><h2 class="step-title banner-title">${title}</h2></div>`;
+}
+
 function renderStep1() {
   const root = document.getElementById('step1');
   root.innerHTML = `
     <div class="wizard-scroll">
-      <h2 class="step-title">Cosa vuoi creare oggi?</h2>
+      ${pageBannerHtml('Cosa vuoi creare oggi?')}
       <p class="step-subtitle">Scegli il tipo di creazione magica</p>
       <div class="type-grid">
         ${FORMATS.map(t => `
@@ -280,7 +289,7 @@ function renderStep2() {
 
   root.innerHTML = `
     <div class="wizard-scroll">
-      <h2 class="step-title">Scegli un tema</h2>
+      ${pageBannerHtml('Scegli un tema')}
       <p class="step-subtitle">Ogni tema ha la sua magia</p>
       <div class="template-grid">
         ${baseCardsHtml}
@@ -446,7 +455,7 @@ function renderStep3() {
 
   root.innerHTML = `
     <div class="wizard-scroll">
-      <h2 class="step-title">Scrivi i tuoi testi</h2>
+      ${pageBannerHtml('Scrivi i tuoi testi')}
       <p class="step-subtitle">Le parole magiche e il font perfetto</p>
       <div class="text-stage">
         ${previewHtml}
@@ -567,7 +576,7 @@ async function renderScreenColora() {
 
   // markup iniziale (placeholder finché non carico il manifest)
   root.innerHTML = `
-    <h2 class="step-title">Scegli un disegno da colorare</h2>
+    ${pageBannerHtml('Scegli un disegno da colorare')}
     <p class="step-subtitle">Scegli dalla galleria o carica un disegno dal tuo computer</p>
 
     <div id="colora-gallery" class="colora-gallery" aria-live="polite">
