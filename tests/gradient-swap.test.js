@@ -79,6 +79,16 @@ describe('Sfumatura swap button', () => {
     expect(sheetBackground(window)).toBe(gradientOf(secondColor, firstColor));
   });
 
+  test('swap keeps the chosen direction', () => {
+    const { window, swapButton, firstInput, secondInput, panel } = openEditorBackground();
+    setColor(window, firstInput, firstColor);
+    setColor(window, secondInput, secondColor);
+    panel.querySelector('.bg-dir-btn[data-dir="90deg"]').click();
+    swapButton.click();
+    expect(sheetBackground(window)).toBe(`linear-gradient(90deg, ${secondColor} 0%, ${firstColor} 100%)`);
+    expect(panel.querySelector('.bg-dir-btn.active').dataset.dir).toBe('90deg');
+  });
+
   test('swap switches to the gradient mode', () => {
     const { window, swapButton, panel } = openEditorBackground();
     panel.querySelector('.bg-mode-tab[data-bg-mode="solid"]').click();
@@ -96,6 +106,9 @@ describe('Sfumatura swap button', () => {
     expect(window.APP_STATE.undoStack).toHaveLength(stepsBefore + 1);
     window.editor.undo();
     expect(sheetBackground(window)).toBe(before);
+    window.tools.background._setOpen(true);
+    expect(firstInput.value).toBe(firstColor);
+    expect(secondInput.value).toBe(secondColor);
   });
 
   test('two swaps give the starting background', () => {
