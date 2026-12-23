@@ -195,6 +195,27 @@ describe.each([
     expect(app.window.APP_STATE.brushStrokes).toHaveLength(1);
   });
 
+  test('print switches the colour tool off', () => {
+    closePanelWithBar(app);
+    app.window.editor._prePrint();
+    expect(visibleControls(app)).toEqual(colouringOff);
+    app.window.editor._postPrint();
+    expect(visibleControls(app)).toEqual(colouringOff);
+  });
+
+  test('the PNG export switches the colour tool off before the capture', async () => {
+    closePanelWithBar(app);
+    const controlsDuringCapture = [];
+    app.window.html2canvas = async () => {
+      controlsDuringCapture.push(visibleControls(app));
+      return { toDataURL: () => 'data:image/png;base64,AAAA' };
+    };
+    app.window.HTMLAnchorElement.prototype.click = () => {};
+    await app.window.editor.exportPNG();
+    expect(controlsDuringCapture).toEqual([colouringOff]);
+    expect(visibleControls(app)).toEqual(colouringOff);
+  });
+
   test('Back collapses, then stops, then leaves', () => {
     const exitEditor = jest.spyOn(app.window.editor, 'exitEditor').mockImplementation(() => {});
     toolButton(app.document, 'color').click();

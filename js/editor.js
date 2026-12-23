@@ -4067,6 +4067,7 @@ window.editor = {
     this._printEditingTexts.forEach(el => el.classList.remove('editing'));
 
     // chiudi i pannelli aperti (toggle delle tool-btn attive)
+    if (window.tools.color.active) window.tools.color._setActive(false);
     this._printToggledTools = [];
     document.querySelectorAll('#toolbar .tool-btn.active').forEach(btn => {
       this._printToggledTools.push(btn);
@@ -5659,6 +5660,7 @@ window.editor = {
 
     // disattiva tool attivi e nascondi handle/X durante la cattura
     document.body.classList.add('exporting-png');
+    if (window.tools.color.active) window.tools.color._setActive(false);
     const prevPanelsOpen = [];
     document.querySelectorAll('#toolbar .tool-btn.active').forEach(btn => {
       prevPanelsOpen.push(btn);
