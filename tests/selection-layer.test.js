@@ -329,4 +329,20 @@ describe('selection layer', () => {
       expectShapeDeselected(window, canvas, layer, 'textElements');
     });
   });
+
+  test('a small shape leaves its centre free', () => {
+    const { window, layer } = app;
+    window.editor.addShape('cerchio');
+    const data = window.APP_STATE.shapes[0];
+    window.editor.updateShape(data.id, { xPct: 50, yPct: 50, widthPct: 5, heightPct: 5 }, { snapshot: false });
+    const handles = [...layer.querySelectorAll('.layer-handle')];
+    expect(handles).toHaveLength(8);
+    const centre = { x: 350, y: sheetRect.height / 2 };
+    handles.forEach((handleEl) => {
+      expect(handleEl.hidden).toBe(false);
+      const position = centreOf(handleEl);
+      const farthest = Math.max(Math.abs(position.x - centre.x), Math.abs(position.y - centre.y));
+      expect(farthest).toBeGreaterThanOrEqual(44 - 1e-6);
+    });
+  });
 });

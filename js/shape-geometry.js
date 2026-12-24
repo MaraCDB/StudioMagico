@@ -240,6 +240,39 @@
   }
 
   /**
+   * Box on which the selection handles are placed. A box too small for its handles to leave a
+   * 44 px square free at its centre is enlarged symmetrically; any other box is returned as it is.
+   * Corner handles only: each half side grows up to 44 px while the two half sides add up to less than 88 px.
+   * With side handles: each half side grows to 44 px divided by the larger of |cos| and |sin| of the rotation.
+   * @param {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation?: number}} box centre in sheet %, heightPct in sheet-width units
+   * @param {{width: number, height: number}} sheetRect on-screen sheet rectangle, zoom included
+   * @param {boolean} hasSideHandles true when the element also has side handles
+   * @returns {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation?: number}} the same object when nothing changes, otherwise an enlarged copy
+   */
+  function controlBox(box, sheetRect, hasSideHandles) {
+    const halfWidth = box.widthPct / 100 * sheetRect.width / 2;
+    const halfHeight = box.heightPct / 100 * sheetRect.width / 2;
+    let controlHalfWidth;
+    let controlHalfHeight;
+    if (hasSideHandles) {
+      const radians = finiteOr(box.rotation, 0) * Math.PI / 180;
+      const reach = minTouchDistance / Math.max(Math.abs(Math.cos(radians)), Math.abs(Math.sin(radians)));
+      controlHalfWidth = Math.max(halfWidth, reach);
+      controlHalfHeight = Math.max(halfHeight, reach);
+    } else {
+      controlHalfWidth = Math.max(halfWidth, Math.min(minTouchDistance, 2 * minTouchDistance - halfHeight));
+      controlHalfHeight = Math.max(halfHeight, Math.min(minTouchDistance, 2 * minTouchDistance - halfWidth));
+    }
+    const epsilon = 1e-6;
+    if (controlHalfWidth - halfWidth < epsilon && controlHalfHeight - halfHeight < epsilon) return box;
+    return {
+      ...box,
+      widthPct: controlHalfWidth * 2 / sheetRect.width * 100,
+      heightPct: controlHalfHeight * 2 / sheetRect.width * 100,
+    };
+  }
+
+  /**
    * Moves a point inside an area, keeping a margin from every edge. A point that would
    * fall on a blocked rectangle (or within the margin around it) goes just below it.
    * @param {{x: number, y: number}} point
@@ -319,6 +352,7 @@
     resizeFromHandle,
     scaleFromCentre,
     handlePoints,
+    controlBox,
     pinPoint,
     separatePoint,
     roundedRectPath,

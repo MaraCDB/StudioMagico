@@ -5,6 +5,7 @@ const {
   toPixels,
   resizeFromHandle,
   handlePoints,
+  controlBox,
   pinPoint,
   separatePoint,
   roundedRectPath,
@@ -411,6 +412,52 @@ describe('handlePoints', () => {
     const normal = handlePoints(shape, rect);
     const zoomed = handlePoints(shape, { ...rect, width: rect.width * 2, height: rect.height * 2 });
     expect(distance(zoomed.nw, zoomed.se)).toBeCloseTo(2 * distance(normal.nw, normal.se));
+  });
+});
+
+describe('controlBox', () => {
+  const rect = { left: 0, top: 0, width: 1000, height: 700 };
+  const box = (widthPct, heightPct, rotation = 0) => ({ xPct: 50, yPct: 50, widthPct, heightPct, rotation });
+
+  test.each([
+    ['an 88px box with corner handles', box(8.8, 8.8), false],
+    ['a wide thin box with corner handles', box(30, 4), false],
+    ['an 88px box with side handles', box(8.8, 8.8), true],
+  ])('returns the same object for %s', (name, source, hasSideHandles) => {
+    expect(controlBox(source, rect, hasSideHandles)).toBe(source);
+  });
+
+  test.each([
+    ['a tiny box with corner handles', box(3.5, 3.5), false, 8.8, 8.8],
+    ['a thin box with corner handles', box(12, 2), false, 12, 5.6],
+    ['a tiny box with side handles', box(2, 2), true, 8.8, 8.8],
+    ['a rotated tiny box with side handles', box(2, 2, 45), true, 12.4451, 12.4451],
+    ['a wide thin box with side handles', box(30, 4), true, 30, 8.8],
+  ])('enlarges %s', (name, source, hasSideHandles, widthPct, heightPct) => {
+    const result = controlBox(source, rect, hasSideHandles);
+    expect(result).not.toBe(source);
+    expect(result.widthPct).toBeCloseTo(widthPct, 3);
+    expect(result.heightPct).toBeCloseTo(heightPct, 3);
+    expect(result.xPct).toBe(50);
+    expect(result.yPct).toBe(50);
+    expect(result.rotation).toBe(source.rotation);
+  });
+
+  test.each([false, true])('keeps every handle 44px from the centre on the larger axis (side handles: %s)', (hasSideHandles) => {
+    const sizes = [10, 35, 60, 87, 120, 200];
+    const handleNames = hasSideHandles ? ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] : ['nw', 'ne', 'se', 'sw'];
+    sizes.forEach((width) => {
+      sizes.forEach((height) => {
+        for (let rotation = 0; rotation < 360; rotation += 15) {
+          const source = box(width / rect.width * 100, height / rect.width * 100, rotation);
+          const points = handlePoints(controlBox(source, rect, hasSideHandles), rect);
+          handleNames.forEach((name) => {
+            const farthest = Math.max(Math.abs(points[name].x - 500), Math.abs(points[name].y - 350));
+            expect(farthest).toBeGreaterThanOrEqual(44 - 1e-6);
+          });
+        }
+      });
+    });
   });
 });
 

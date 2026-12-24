@@ -1,5 +1,6 @@
 (function (root) {
   const edgeMargin = 22;
+  const minHandleDistance = 44;
   const handleNamesByMode = {
     sides: ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw'],
     corners: ['nw', 'ne', 'se', 'sw'],
@@ -25,6 +26,7 @@
   let controls = { handles: {}, rotate: null, remove: null, extras: [] };
   let selection = null;
   let teardown = null;
+  let draggedControl = null;
   let notifyChange = () => {};
 
   function selectedDescriptor() {
@@ -72,6 +74,8 @@
    * Repositions the controls of the selected element. Handles that would fall outside
    * the visible stage area are pinned to its nearest inner point, clear of the zoom controls.
    * The rotate handle, the delete button and the extra buttons step inward to stay 44 px from the other points.
+   * On an element too small for its handles, the handles sit on an enlarged box so a 44 px square stays free at the centre.
+   * Handles that end up closer than 44 px to the centre are hidden, except the one being dragged.
    * Hides the layer when the selected element no longer exists.
    */
   function refresh() {
@@ -87,7 +91,12 @@
       return;
     }
     const stageRect = stageEl.getBoundingClientRect();
-    const points = root.ShapeGeometry.handlePoints(box, sheetRect);
+    const handleBox = descriptor.handles === 'none'
+      ? box
+      : root.ShapeGeometry.controlBox(box, sheetRect, descriptor.handles === 'sides');
+    const isEnlarged = handleBox !== box;
+    const points = root.ShapeGeometry.handlePoints(handleBox, sheetRect);
+    const outline = isEnlarged ? root.ShapeGeometry.handlePoints(box, sheetRect).outline : points.outline;
     const area = usableArea(stageRect);
     const blocked = area ? zoomControlsRect(stageRect) : null;
     const toLocal = (point) => ({ x: point.x - stageRect.left, y: point.y - stageRect.top });
@@ -99,15 +108,23 @@
       placeAt(element, position);
       placedPoints.push(position);
     };
-    const placedPoints = Object.entries(controls.handles).map(([name, handleEl]) => {
+    const elementCentre = toLocal({
+      x: sheetRect.left + box.xPct / 100 * sheetRect.width,
+      y: sheetRect.top + box.yPct / 100 * sheetRect.height,
+    });
+    const placedPoints = isEnlarged ? [elementCentre] : [];
+    Object.entries(controls.handles).forEach(([name, handleEl]) => {
       const position = pinHandle(points[name]);
       placeAt(handleEl, position);
-      return position;
+      const isTooClose = isEnlarged && handleEl !== draggedControl &&
+        Math.max(Math.abs(position.x - elementCentre.x), Math.abs(position.y - elementCentre.y)) < minHandleDistance - 1e-6;
+      handleEl.hidden = isTooClose;
+      if (!isTooClose) placedPoints.push(position);
     });
     if (controls.rotate) placeControl(controls.rotate, points.rotate, placedPoints);
     if (controls.remove) placeControl(controls.remove, points.remove, placedPoints);
     controls.extras.forEach((extraEl) => placeControl(extraEl, points.s, placedPoints));
-    placeOutline(points.outline.map(toLocal), box.rotation || 0);
+    placeOutline(outline.map(toLocal), box.rotation || 0);
     layerEl.hidden = false;
   }
 
@@ -213,15 +230,21 @@
         event.stopPropagation();
         begin(start, event);
         snapshotTaken = false;
+        draggedControl = controlEl;
       },
       onMove: (event) => {
         const changed = start.descriptor.update(start.id, patchFor(start, event), { snapshot: !snapshotTaken });
         if (changed) snapshotTaken = true;
         refresh();
       },
-      onEnd: () => notifyChange(),
+      onEnd: () => {
+        draggedControl = null;
+        refresh();
+        notifyChange();
+      },
       onCancel: () => {
         start.descriptor.update(start.id, start.box, { snapshot: false });
+        draggedControl = null;
         refresh();
       },
     });

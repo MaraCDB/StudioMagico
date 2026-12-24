@@ -215,4 +215,111 @@ describe('selection layer for every element type', () => {
     expect(window.APP_STATE.photos).toHaveLength(0);
     expect(layer.hidden).toBe(true);
   });
+
+  describe('small elements', () => {
+    function placeKitPiece(window, geometry) {
+      const data = window.editor.addKitPiece('animals', 'ground');
+      Object.assign(data, geometry);
+      window.SelectionLayer.refresh();
+      return data;
+    }
+
+    function handleCentre(layer, name) {
+      const handleEl = layer.querySelector(`.layer-handle-${name}`);
+      return { x: parseFloat(handleEl.style.left), y: parseFloat(handleEl.style.top) };
+    }
+
+    function distanceBetween(first, second) {
+      return Math.hypot(first.x - second.x, first.y - second.y);
+    }
+
+    test('a small kit piece leaves its centre free', () => {
+      const { window, layer } = app;
+      placeKitPiece(window, { xPct: 50, yPct: 50, widthPct: 5 });
+      expect(handleCentre(layer, 'nw')).toEqual({ x: 306, y: 189 });
+      expect(handleCentre(layer, 'ne')).toEqual({ x: 394, y: 189 });
+      expect(handleCentre(layer, 'se')).toEqual({ x: 394, y: 277 });
+      expect(handleCentre(layer, 'sw')).toEqual({ x: 306, y: 277 });
+      expect(parseFloat(layer.querySelector('.layer-outline').style.width)).toBeCloseTo(35, 5);
+    });
+
+    test('handles pinned over a small element are hidden', () => {
+      const { window, layer } = app;
+      placeKitPiece(window, { xPct: 3, yPct: 5, widthPct: 5 });
+      expect(layer.querySelector('.layer-handle-nw').hidden).toBe(true);
+      ['ne', 'se', 'sw'].forEach((name) => {
+        expect(layer.querySelector(`.layer-handle-${name}`).hidden).toBe(false);
+      });
+      const centre = { x: 21, y: 23.3 };
+      ['.layer-rotate-handle', '.layer-delete-btn'].forEach((selector) => {
+        const element = layer.querySelector(selector);
+        const position = { x: parseFloat(element.style.left), y: parseFloat(element.style.top) };
+        expect(distanceBetween(position, centre)).toBeGreaterThanOrEqual(44 - 1e-6);
+      });
+    });
+
+    test('the dragged handle stays visible', () => {
+      const { window, layer } = app;
+      const data = placeKitPiece(window, { xPct: 5, yPct: 10, widthPct: 30 });
+      const northWest = layer.querySelector('.layer-handle-nw');
+      firePointer(northWest, 'pointerdown', { clientX: 22, clientY: 22 });
+      firePointer(northWest, 'pointermove', { clientX: 33, clientY: 43 });
+      expect(data.widthPct).toBe(5);
+      expect(northWest.hidden).toBe(false);
+      firePointer(northWest, 'pointerup', { clientX: 33, clientY: 43 });
+      expect(data.widthPct).toBe(5);
+      expect(northWest.hidden).toBe(true);
+    });
+
+    test('a small kit piece still grows from its handle', () => {
+      const { window, layer } = app;
+      const data = placeKitPiece(window, { xPct: 50, yPct: 50, widthPct: 5 });
+      const steps = window.APP_STATE.undoStack.length;
+      drag(layer.querySelector('.layer-handle-se'), { x: 394, y: 277 }, { x: 438, y: 321 });
+      expect(data.widthPct).toBeCloseTo(10, 0);
+      expect(data.xPct).toBe(50);
+      expect(data.yPct).toBe(50);
+      expect(window.APP_STATE.undoStack.length).toBe(steps + 1);
+    });
+
+    test('zooming in brings the handles back', () => {
+      const { window, layer, canvas } = app;
+      placeKitPiece(window, { xPct: 3, yPct: 5, widthPct: 5 });
+      expect(layer.querySelector('.layer-handle-nw').hidden).toBe(true);
+      canvas.getBoundingClientRect = () => ({ left: 0, top: 0, right: 2800, bottom: 1864, width: 2800, height: 1864 });
+      window.SelectionLayer.refresh();
+      layer.querySelectorAll('.layer-handle').forEach((handleEl) => {
+        expect(handleEl.hidden).toBe(false);
+      });
+      expect(handleCentre(layer, 'se')).toEqual({ x: 154, y: 163.2 });
+    });
+
+    test.each([[50, 50], [3, 5], [97, 95]])('the controls of a small photo keep clear of its centre at (%s, %s)', (xPct, yPct) => {
+      const { window, layer } = app;
+      const frameId = window.editor.addEmptyFrame();
+      window.editor.setPhotoSource(frameId, photoSource, 1);
+      const data = window.APP_STATE.photos.find((photo) => photo.id === frameId);
+      Object.assign(data, { xPct, yPct, widthPct: 5 });
+      window.SelectionLayer.refresh();
+      const centre = { x: xPct / 100 * sheetRect.width, y: yPct / 100 * sheetRect.height };
+      ['.layer-rotate-handle', '.layer-delete-btn', '.photo-change-btn'].forEach((selector) => {
+        const element = layer.querySelector(selector);
+        const position = { x: parseFloat(element.style.left), y: parseFloat(element.style.top) };
+        expect(distanceBetween(position, centre)).toBeGreaterThanOrEqual(44 - 1e-6);
+      });
+    });
+
+    test('a large kit piece keeps its handles', () => {
+      const { window, layer } = app;
+      const data = placeKitPiece(window, { xPct: 50, yPct: 50, widthPct: 30 });
+      const points = window.ShapeGeometry.handlePoints(
+        { xPct: 50, yPct: 50, widthPct: 30, heightPct: 30, rotation: 0 }, sheetRect,
+      );
+      ['nw', 'ne', 'se', 'sw'].forEach((name) => {
+        expect(handleCentre(layer, name)).toEqual({ x: points[name].x, y: points[name].y });
+        expect(layer.querySelector(`.layer-handle-${name}`).hidden).toBe(false);
+      });
+      expect(data.widthPct).toBe(30);
+    });
+  });
 });
