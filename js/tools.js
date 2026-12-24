@@ -1024,6 +1024,7 @@ window.tools.color = {
       if (this.buttonEl  && this.buttonEl.contains(e.target))  return;
       if (cardCanvas     && cardCanvas.contains(e.target))     return;
       if (brushCanvas    && brushCanvas.contains(e.target))    return;
+      if (!window.LayoutMode.isMobile() && e.target.closest('.zoom-controls')) return;
       this._closeMenu();
     };
     document.addEventListener('click', this._docClickHandler);

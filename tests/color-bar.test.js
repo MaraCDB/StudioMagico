@@ -183,6 +183,12 @@ describe.each([
     }
   );
 
+  test('a tap on a zoom button with the menu open collapses it to the bar', () => {
+    toolButton(app.document, 'color').click();
+    app.document.querySelector('[data-zoom-action="in"]').click();
+    expect(visibleControls(app)).toEqual(barVisible);
+  });
+
   test('zoom buttons and cork taps keep colouring on', () => {
     closePanelWithBar(app);
     const scaleBefore = app.window.SheetStage.getView().scale;
@@ -312,6 +318,57 @@ describe('colour bar on the desktop layout', () => {
     toolButton(app.document, 'color').click();
     closePanel(app);
     expect(visibleControls(app)).toEqual(colouringOff);
+  });
+
+  describe('the hand and the zoom buttons', () => {
+    function zoomButton(app, action) {
+      return app.document.querySelector(`[data-zoom-action="${action}"]`);
+    }
+
+    function openColorOn(app, tab) {
+      toolButton(app.document, 'color').click();
+      app.colorPanel.querySelector(`.color-tab[data-tab="${tab}"]`).click();
+      app.window.APP_STATE.currentColor = '#3498DB';
+    }
+
+    test.each(['brush', 'bucket'])('keep the panel, the %s tool and the colour on', (tab) => {
+      const app = openEditor(desktopSize);
+      openColorOn(app, tab);
+      const scaleBefore = app.window.SheetStage.getView().scale;
+      ['in', 'pan', 'pan', 'out'].forEach((action) => {
+        zoomButton(app, action).click();
+        expect(visibleControls(app)).toEqual(panelOpen);
+        expect(app.colorTool.activeTab).toBe(tab);
+        expect(app.window.APP_STATE.currentColor).toBe('#3498DB');
+        if (action === 'in') expect(app.window.SheetStage.getView().scale).toBeGreaterThan(scaleBefore);
+      });
+    });
+
+    test('keep colouring after the hand is released', () => {
+      const app = openEditor(desktopSize);
+      openColorOn(app, 'brush');
+      ['in', 'pan', 'pan'].forEach((action) => zoomButton(app, action).click());
+      drawStroke(app);
+      expect(app.window.APP_STATE.brushStrokes).toHaveLength(1);
+    });
+
+    test('keep the bucket filling after the hand is released', () => {
+      const app = openEditor(desktopSize);
+      openColorOn(app, 'bucket');
+      ['in', 'pan', 'pan'].forEach((action) => zoomButton(app, action).click());
+      const zone = app.document.querySelector('#card-canvas .colorable[id]');
+      zone.dispatchEvent(new app.window.MouseEvent('click', { bubbles: true }));
+      expect(zone.getAttribute('fill')).toBe('#3498DB');
+    });
+
+    test('a drag on the sheet with the hand on adds no stroke', () => {
+      const app = openEditor(desktopSize);
+      openColorOn(app, 'brush');
+      ['in', 'pan'].forEach((action) => zoomButton(app, action).click());
+      expect(zoomButton(app, 'pan').getAttribute('aria-pressed')).toBe('true');
+      drawStroke(app);
+      expect(app.window.APP_STATE.brushStrokes).toHaveLength(0);
+    });
   });
 });
 
