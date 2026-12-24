@@ -427,6 +427,11 @@ describe('controlBox', () => {
     expect(controlBox(source, rect, hasSideHandles)).toBe(source);
   });
 
+  test.each([false, true])('returns the same object for a sheet without width (side handles: %s)', (hasSideHandles) => {
+    const source = box(5, 5);
+    expect(controlBox(source, { ...rect, width: 0 }, hasSideHandles)).toBe(source);
+  });
+
   test.each([
     ['a tiny box with corner handles', box(3.5, 3.5), false, 8.8, 8.8],
     ['a thin box with corner handles', box(12, 2), false, 12, 5.6],

@@ -271,6 +271,27 @@ describe('selection layer for every element type', () => {
       expect(northWest.hidden).toBe(true);
     });
 
+    test('a cancelled drag restores the size and hides the dragged handle again', () => {
+      const { window, layer } = app;
+      const data = placeKitPiece(window, { xPct: 3, yPct: 5, widthPct: 5 });
+      const handleStates = () => [...layer.querySelectorAll('.layer-handle')].map((handleEl) => ({
+        left: handleEl.style.left,
+        top: handleEl.style.top,
+        hidden: handleEl.hidden,
+      }));
+      const statesBefore = handleStates();
+      const northWest = layer.querySelector('.layer-handle-nw');
+      expect(northWest.hidden).toBe(true);
+      firePointer(northWest, 'pointerdown', { clientX: 40, clientY: 40 });
+      firePointer(northWest, 'pointermove', { clientX: 44, clientY: 44 });
+      expect(data.widthPct).toBeGreaterThan(5);
+      expect(data.widthPct).toBeLessThan(7);
+      expect(northWest.hidden).toBe(false);
+      firePointer(northWest, 'pointercancel', { clientX: 44, clientY: 44 });
+      expect(data.widthPct).toBe(5);
+      expect(handleStates()).toEqual(statesBefore);
+    });
+
     test('a small kit piece still grows from its handle', () => {
       const { window, layer } = app;
       const data = placeKitPiece(window, { xPct: 50, yPct: 50, widthPct: 5 });
@@ -294,7 +315,7 @@ describe('selection layer for every element type', () => {
       expect(handleCentre(layer, 'se')).toEqual({ x: 154, y: 163.2 });
     });
 
-    test.each([[50, 50], [3, 5], [97, 95]])('the controls of a small photo keep clear of its centre at (%s, %s)', (xPct, yPct) => {
+    test.each([[50, 50], [3, 5], [97, 95], [50, 5], [50, 97]])('the controls of a small photo keep clear of its centre at (%s, %s)', (xPct, yPct) => {
       const { window, layer } = app;
       const frameId = window.editor.addEmptyFrame();
       window.editor.setPhotoSource(frameId, photoSource, 1);

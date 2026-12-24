@@ -279,6 +279,10 @@ describe('shape CSS', () => {
     expect(css).toMatch(/\.shape-svg \.shape-hit\s*\{[^}]*pointer-events:\s*stroke;/);
   });
 
+  test('a touch on a handle is not redirected to the delete control: the handle has a press style', () => {
+    expect(readCss('canvas')).toMatch(/\.layer-handle:active\s*\{[^}]*background:/);
+  });
+
   test('the bucket hover shows no stroke change', () => {
     const css = readCss('canvas');
     const hover = css.match(/\.bucket-tab-active \.colorable:hover\s*\{([^}]*)\}/)[1];

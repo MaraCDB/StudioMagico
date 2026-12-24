@@ -542,6 +542,7 @@
   border-radius: 50%;
 }
 .layer-handle::after { inset: -16px; }
+.layer-handle:active { background: #F3E5FF; }
 
 /* Maniglia di rotazione sopra l'elemento */
 .layer-rotate-handle {

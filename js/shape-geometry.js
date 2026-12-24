@@ -250,6 +250,7 @@
    * @returns {{xPct: number, yPct: number, widthPct: number, heightPct: number, rotation?: number}} the same object when nothing changes, otherwise an enlarged copy
    */
   function controlBox(box, sheetRect, hasSideHandles) {
+    if (!sheetRect.width) return box;
     const halfWidth = box.widthPct / 100 * sheetRect.width / 2;
     const halfHeight = box.heightPct / 100 * sheetRect.width / 2;
     let controlHalfWidth;

@@ -320,6 +320,16 @@ describe('colour bar on the desktop layout', () => {
     expect(visibleControls(app)).toEqual(colouringOff);
   });
 
+  test('a click on the document itself stops colouring without errors', () => {
+    const app = openEditor(desktopSize);
+    const onError = jest.fn((event) => event.preventDefault());
+    app.window.addEventListener('error', onError);
+    toolButton(app.document, 'color').click();
+    app.document.dispatchEvent(new app.window.MouseEvent('click', { bubbles: true }));
+    expect(onError).not.toHaveBeenCalled();
+    expect(visibleControls(app)).toEqual(colouringOff);
+  });
+
   describe('the hand and the zoom buttons', () => {
     function zoomButton(app, action) {
       return app.document.querySelector(`[data-zoom-action="${action}"]`);
