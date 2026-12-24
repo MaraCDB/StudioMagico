@@ -842,6 +842,66 @@ describe('sheet stage', () => {
         fitButton.click();
         expect(SheetStage.isAtFit()).toBe(true);
       });
+
+      describe('room below the zoom buttons', () => {
+        const topLimit = 138 - 92 + 8;
+
+        function mountBelowButtons({ mobile = false, zoomSteps = 6 } = {}) {
+          const mounted = mountZoomStage({ controls: true, ...stageSize, mobile });
+          const controlsEl = mounted.stageEl.querySelector('.zoom-controls');
+          mounted.stageEl.getBoundingClientRect = () => ({ left: 74, top: 92 });
+          controlsEl.getBoundingClientRect = () => ({ left: 145, top: 94, right: 404, bottom: 138, width: 259, height: 44 });
+          for (let step = 0; step < zoomSteps; step += 1) SheetStage.zoomIn();
+          return { ...mounted, controlsEl, panButton: controlsEl.querySelector('[data-zoom-action="pan"]') };
+        }
+
+        function dragDown({ sheetEl, panButton }) {
+          panButton.click();
+          firePointer(sheetEl, 'pointerdown', { pointerType: 'mouse', clientX: 200, clientY: 150 });
+          firePointer(sheetEl, 'pointermove', { pointerType: 'mouse', clientX: 200, clientY: 5150 });
+          firePointer(sheetEl, 'pointerup', { pointerType: 'mouse', clientX: 200, clientY: 5150 });
+        }
+
+        const waysDown = [
+          ['the hand', dragDown],
+          ['the wheel', ({ stageEl }) => fireWheel(stageEl, { deltaY: -5000 })],
+        ];
+
+        test.each(waysDown)('on the desktop %s brings the top edge just below the buttons', (_name, moveDown) => {
+          const mounted = mountBelowButtons();
+          moveDown(mounted);
+          expect(SheetStage.getView().y).toBe(topLimit);
+        });
+
+        test.each(waysDown)('on the phone %s stops at the top of the stage', (_name, moveDown) => {
+          const mounted = mountBelowButtons({ mobile: true });
+          moveDown(mounted);
+          expect(SheetStage.getView().y).toBe(0);
+        });
+
+        test('a resize and the next zoom do not undo the pan', () => {
+          const { stageEl } = mountBelowButtons();
+          fireWheel(stageEl, { deltaY: -5000 });
+          window.dispatchEvent(new window.Event('resize'));
+          expect(SheetStage.getView().y).toBe(topLimit);
+          SheetStage.zoomIn();
+          expect(SheetStage.getView().y).toBeGreaterThan(0);
+        });
+
+        test('a sheet not taller than the stage stays centred', () => {
+          const { stageEl } = mountBelowButtons({ zoomSteps: 1 });
+          const before = SheetStage.getView();
+          fireWheel(stageEl, { deltaY: -5000 });
+          expect(SheetStage.getView().y).toBeCloseTo(before.y, 6);
+        });
+
+        test('hidden buttons need no room', () => {
+          const { stageEl, controlsEl } = mountBelowButtons();
+          controlsEl.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 });
+          fireWheel(stageEl, { deltaY: -5000 });
+          expect(SheetStage.getView().y).toBe(0);
+        });
+      });
     });
 
     test('buttons zoom around the stage center and reset to fit', () => {

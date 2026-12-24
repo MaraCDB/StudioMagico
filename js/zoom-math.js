@@ -56,23 +56,25 @@
     };
   }
 
-  function clampAxis(offset, stageLength, scaledSheetLength) {
+  function clampAxis(offset, stageLength, scaledSheetLength, startAllowance = 0) {
     if (scaledSheetLength <= stageLength) return (stageLength - scaledSheetLength) / 2;
-    return Math.min(0, Math.max(stageLength - scaledSheetLength, offset));
+    return Math.min(startAllowance, Math.max(stageLength - scaledSheetLength, offset));
   }
 
   /**
-   * Pan limits: a sheet smaller than the stage is centered on that axis, a larger one cannot leave the stage.
+   * Pan limits: a sheet smaller than the stage is centered on that axis, a larger one cannot leave the stage,
+   * except that a taller one can go down by the top allowance.
    * @param {{scale: number, x: number, y: number}} view
    * @param {{width: number, height: number}} stage
    * @param {{width: number, height: number}} sheet
+   * @param {number} [topAllowance] free space in px allowed above a sheet taller than the stage
    * @returns {{scale: number, x: number, y: number}}
    */
-  function clampPan(view, stage, sheet) {
+  function clampPan(view, stage, sheet, topAllowance = 0) {
     return {
       scale: view.scale,
       x: clampAxis(view.x, stage.width, sheet.width * view.scale),
-      y: clampAxis(view.y, stage.height, sheet.height * view.scale),
+      y: clampAxis(view.y, stage.height, sheet.height * view.scale, topAllowance),
     };
   }
 

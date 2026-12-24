@@ -52,6 +52,22 @@ describe('zoom math', () => {
     expect(clampPan({ scale: 4, x: -1000, y: 0 }, stage, sheet).x).toBe(-400);
   });
 
+  test('clampPan lets a tall sheet go down by the top allowance and changes no other limit', () => {
+    const stage = { width: 400, height: 400 };
+    const sheet = { width: 200, height: 200 };
+    expect(clampPan({ scale: 4, x: 50, y: 500 }, stage, sheet, 54)).toEqual({ scale: 4, x: 0, y: 54 });
+    expect(clampPan({ scale: 4, x: -1000, y: -1000 }, stage, sheet, 54)).toEqual({ scale: 4, x: -400, y: -400 });
+    expect(clampPan({ scale: 4, x: 0, y: 30 }, stage, sheet, 54).y).toBe(30);
+    expect(clampPan({ scale: 4, x: 0, y: 500 }, stage, sheet).y).toBe(0);
+  });
+
+  test('clampPan keeps a small sheet centred with a top allowance', () => {
+    const stage = { width: 400, height: 400 };
+    const sheet = { width: 200, height: 200 };
+    expect(clampPan({ scale: 1, x: 0, y: 500 }, stage, sheet, 54)).toEqual({ scale: 1, x: 100, y: 100 });
+    expect(clampPan({ scale: 2, x: 0, y: 500 }, stage, sheet, 54)).toEqual({ scale: 2, x: 0, y: 0 });
+  });
+
   test('pinchView scales around the start midpoint and follows the midpoint', () => {
     const startView = { scale: 1, x: 0, y: 0 };
     const limits = { minScale: 0.5, maxScale: 4 };

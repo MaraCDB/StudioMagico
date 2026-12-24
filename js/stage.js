@@ -8,6 +8,7 @@
   const desktopPadding = 48;
   const compactFramePadding = 24;
   const desktopDockReserve = 128;
+  const zoomControlsGap = 8;
   const freeSheetHeight = 600;
   const maxZoomScale = 4;
   const wheelZoomBase = 1.0015;
@@ -192,6 +193,13 @@
     return { width, height: sheetSize.height * fitScale + 2 * desktopStagePadding() };
   }
 
+  function zoomControlsAllowance() {
+    const controlsEl = isMobile() ? null : stageEl.querySelector('.zoom-controls');
+    const controlsRect = controlsEl ? controlsEl.getBoundingClientRect() : null;
+    if (!controlsRect || !controlsRect.height) return 0;
+    return Math.max(0, controlsRect.bottom - stageEl.getBoundingClientRect().top + zoomControlsGap);
+  }
+
   function canZoom() {
     if (!stageEl || !sheetEl || neutralizedDepth > 0 || !sheetSize.width || !sheetSize.height) return false;
     const stage = availableStage();
@@ -214,7 +222,7 @@
       return;
     }
     const scale = ZoomMath.clampScale(view.scale, fitScale, maxZoomScale);
-    applyView(ZoomMath.clampPan({ scale, x: view.x, y: view.y }, availableStage(), sheetSize));
+    applyView(ZoomMath.clampPan({ scale, x: view.x, y: view.y }, availableStage(), sheetSize, zoomControlsAllowance()));
   }
 
   function handleStageResize() {
@@ -232,7 +240,7 @@
 
   function zoomTo(newScale, focal) {
     const scale = ZoomMath.clampScale(newScale, fitScale, maxZoomScale);
-    applyView(ZoomMath.clampPan(ZoomMath.zoomAt(view, scale, focal), availableStage(), sheetSize));
+    applyView(ZoomMath.clampPan(ZoomMath.zoomAt(view, scale, focal), availableStage(), sheetSize, zoomControlsAllowance()));
   }
 
   function zoomStep(direction) {
@@ -330,7 +338,8 @@
     applyView(ZoomMath.clampPan(
       { scale: view.scale, x: view.x + deltaX, y: view.y + deltaY },
       availableStage(),
-      sheetSize
+      sheetSize,
+      zoomControlsAllowance()
     ));
   }
 
@@ -382,7 +391,7 @@
       minScale: fitScale,
       maxScale: maxZoomScale,
     });
-    applyView(ZoomMath.clampPan(pinchedView, availableStage(), sheetSize));
+    applyView(ZoomMath.clampPan(pinchedView, availableStage(), sheetSize, zoomControlsAllowance()));
   }
 
   function handlePointerEnd(event) {
