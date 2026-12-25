@@ -135,6 +135,46 @@ describe('selection layer for every element type', () => {
     expect(data.xPct).toBe(50);
   });
 
+  describe('kit pieces on the bookmark sheet', () => {
+    const bookmarkRect = { left: 0, top: 0, right: 220, bottom: 660, width: 220, height: 660 };
+    const centre = { x: 110, y: 330 };
+
+    function dragCornerBy(factor, data) {
+      const { window, layer } = app;
+      const corner = window.ShapeGeometry.handlePoints(
+        { xPct: 50, yPct: 50, widthPct: data.widthPct, heightPct: data.widthPct, rotation: 0 }, bookmarkRect,
+      ).se;
+      drag(layer.querySelector('.layer-handle-se'), corner, {
+        x: centre.x + factor * (corner.x - centre.x),
+        y: centre.y + factor * (corner.y - centre.y),
+      });
+    }
+
+    beforeEach(() => {
+      app.window.APP_STATE.tipo = 'segnalibro';
+      app.canvas.getBoundingClientRect = () => bookmarkRect;
+    });
+
+    test('a ground placed at 130 grows up to 400', () => {
+      const data = app.window.editor.addKitPiece('animals', 'ground');
+      data.widthPct = 130;
+      dragCornerBy(10, data);
+      expect(data.widthPct).toBe(400);
+    });
+
+    test('a new ground shrinks from 300 without jumping to 130', () => {
+      const data = app.window.editor.addKitPiece('animals', 'ground');
+      dragCornerBy(0.8, data);
+      expect(data.widthPct).toBeCloseTo(240, 5);
+    });
+
+    test('a hero still stops at 130', () => {
+      const data = app.window.editor.addKitPiece('animals', 'hero');
+      dragCornerBy(10, data);
+      expect(data.widthPct).toBe(130);
+    });
+  });
+
   test('a photo rotate handle turns the photo with one undo step', () => {
     const { window, layer } = app;
     window.editor.addPhoto(photoSource, 1);

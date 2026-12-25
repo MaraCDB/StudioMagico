@@ -49,6 +49,19 @@ describe('kit piece element', () => {
     expect(second.z).toBe(first.z + 1);
   });
 
+  test('on the bookmark a ground enters at 300 and the other pieces at 30', () => {
+    const { window } = app;
+    window.APP_STATE.tipo = 'segnalibro';
+    expect(window.editor.addKitPiece('animals', 'ground').widthPct).toBe(300);
+    expect(window.editor.addKitPiece('animals', 'hero').widthPct).toBe(30);
+  });
+
+  test.each(['biglietto', 'striscione', 'certificato', 'invito', 'libero'])('on the %s sheet a ground enters at 30', (format) => {
+    const { window } = app;
+    window.APP_STATE.tipo = format;
+    expect(window.editor.addKitPiece('animals', 'ground').widthPct).toBe(30);
+  });
+
   test('kit pieces sit between the template svg and the texts in the DOM', () => {
     const { window, canvas } = app;
     window.editor.addKitPiece('test', 'hero');

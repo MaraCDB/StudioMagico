@@ -207,7 +207,8 @@ const EDITABLE_COLLECTIONS = {
   letterings: { selectedKey: 'selectedLetteringId', selector: '.lettering-el' }
 };
 
-const KIT_PIECE_SCALE_LIMITS = { min: 5, max: 130 };
+const KIT_PIECE_SIZING = { insertWidthPct: 30, scaleLimits: { min: 5, max: 130 } };
+const BOOKMARK_GROUND_SIZING = { insertWidthPct: 300, scaleLimits: { min: 5, max: 400 } };
 const BADGE_FALLBACK_COLOR = '#5BC0EB';
 const LETTERING_MAX_LENGTH = 40;
 const LETTERING_DEFAULT_WIDTH_PCT = 40;
@@ -263,6 +264,11 @@ const UNSAVED_SELECTION_KEYS = new Set([
 const TAP_SLOP_PX = 5;
 const TEXT_EL_SIDE_CHROME_PX = 10;
 const TEXT_EL_MIN_WIDTH_PX = 80;
+
+function kitPieceSizing(piece) {
+  const isBookmarkGround = piece === 'ground' && window.APP_STATE.tipo === 'segnalibro';
+  return isBookmarkGround ? BOOKMARK_GROUND_SIZING : KIT_PIECE_SIZING;
+}
 
 window.editor = {
   // catalogo forme esposto per il pannello tools.shape (legge da qui per
@@ -1685,7 +1691,7 @@ window.editor = {
     }]));
     layer.registerKind('kitPieces', {
       ...photoFamily('kitPieces', (id) => this._removeKitPiece(id)),
-      scaleLimits: KIT_PIECE_SCALE_LIMITS
+      scaleLimits: (id) => kitPieceSizing(this._elementData('kitPieces', id).piece).scaleLimits
     });
     layer.registerKind('badges', photoFamily('badges', (id) => this._removeBadge(id)));
     layer.registerKind('letterings', photoFamily('letterings', (id) => this._removeLettering(id)));
@@ -1883,7 +1889,7 @@ window.editor = {
       piece,
       xPct: 50,
       yPct: 50,
-      widthPct: 30,
+      widthPct: kitPieceSizing(piece).insertWidthPct,
       rotation: 0,
       z: window.LayerOrder.nextZ(state),
       childAdded: true
