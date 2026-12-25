@@ -1691,7 +1691,7 @@ window.editor = {
     }]));
     layer.registerKind('kitPieces', {
       ...photoFamily('kitPieces', (id) => this._removeKitPiece(id)),
-      scaleLimits: (id) => kitPieceSizing(this._elementData('kitPieces', id).piece).scaleLimits
+      scaleLimits: (id) => kitPieceSizing(this._elementData('kitPieces', id)?.piece).scaleLimits
     });
     layer.registerKind('badges', photoFamily('badges', (id) => this._removeBadge(id)));
     layer.registerKind('letterings', photoFamily('letterings', (id) => this._removeLettering(id)));

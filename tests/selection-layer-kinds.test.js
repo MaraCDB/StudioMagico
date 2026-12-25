@@ -173,6 +173,34 @@ describe('selection layer for every element type', () => {
       dragCornerBy(10, data);
       expect(data.widthPct).toBe(130);
     });
+
+    test('a ground dragged inwards stops at 5', () => {
+      const data = app.window.editor.addKitPiece('animals', 'ground');
+      dragCornerBy(0, data);
+      expect(data.widthPct).toBe(5);
+    });
+
+    test('undoing a new ground while its corner is dragged does not throw', () => {
+      const { window, layer } = app;
+      const errorMessages = [];
+      const collectError = (event) => {
+        event.preventDefault();
+        errorMessages.push(event.message);
+      };
+      window.editor.addKitPiece('animals', 'ground');
+      window.addEventListener('error', collectError);
+      const handle = layer.querySelector('.layer-handle-se');
+
+      firePointer(handle, 'pointerdown', { clientX: 220, clientY: 348 });
+      expect(window.PointerDrag.isActive()).toBe(true);
+      window.editor.undo();
+      firePointer(handle, 'pointermove', { clientX: 200, clientY: 345 });
+      firePointer(handle, 'pointerup', { clientX: 200, clientY: 345 });
+      window.removeEventListener('error', collectError);
+
+      expect(window.APP_STATE.kitPieces).toEqual([]);
+      expect(errorMessages).toEqual([]);
+    });
   });
 
   test('a photo rotate handle turns the photo with one undo step', () => {
