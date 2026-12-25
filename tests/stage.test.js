@@ -862,9 +862,18 @@ describe('sheet stage', () => {
           firePointer(sheetEl, 'pointerup', { pointerType: 'mouse', clientX: 200, clientY: 5150 });
         }
 
+        function pinchDown({ sheetEl }) {
+          const fingers = [{ pointerId: 1, clientX: 200 }, { pointerId: 2, clientX: 300, isPrimary: false }]
+            .map((finger) => ({ ...finger, pointerType: 'touch' }));
+          fingers.forEach((finger) => firePointer(sheetEl, 'pointerdown', { ...finger, clientY: 150 }));
+          fingers.forEach((finger) => firePointer(sheetEl, 'pointermove', { ...finger, clientY: 5150 }));
+          fingers.forEach((finger) => firePointer(sheetEl, 'pointerup', { ...finger, clientY: 5150 }));
+        }
+
         const waysDown = [
           ['the hand', dragDown],
           ['the wheel', ({ stageEl }) => fireWheel(stageEl, { deltaY: -5000 })],
+          ['a pinch', pinchDown],
         ];
 
         test.each(waysDown)('on the desktop %s brings the top edge just below the buttons', (_name, moveDown) => {
