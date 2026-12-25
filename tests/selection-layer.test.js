@@ -1,5 +1,6 @@
 const { loadApp } = require('./helpers/load-app');
 const { firePointer } = require('./helpers/pointer');
+const { readCss } = require('./helpers/read-css');
 
 const sheetRect = { left: 0, top: 0, right: 700, bottom: 466.67, width: 700, height: 466.67 };
 const stageRect = { left: 0, top: 0, right: 700, bottom: 500, width: 700, height: 500 };
@@ -64,6 +65,12 @@ describe('selection layer', () => {
     const shapeEl = canvas.querySelector('.shape-el');
     expect(shapeEl.querySelector('.layer-handle, .layer-rotate-handle, .layer-delete-btn')).toBeNull();
     expect(layer.parentElement.id).toBe('canvas-wrapper');
+  });
+
+  test('the layer clips an outline larger than the stage, so the page does not widen', () => {
+    const rule = readCss('canvas').match(/^#selection-layer\s*\{([^}]*)\}/m);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/overflow:\s*hidden/);
   });
 
   test('the east handle stretches one axis and keeps the west edge fixed with one undo step', () => {
