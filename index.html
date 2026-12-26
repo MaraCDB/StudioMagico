@@ -14,7 +14,7 @@
   />
   <link rel="stylesheet" href="css/base.css?v=2e5d9e3a" />
   <link rel="stylesheet" href="css/board.css?v=08a0abb5" />
-  <link rel="stylesheet" href="css/canvas.css?v=9b6b0d44" />
+  <link rel="stylesheet" href="css/canvas.css?v=b750a3ba" />
   <link rel="stylesheet" href="css/home.css?v=22c0c332" />
   <link rel="stylesheet" href="css/wizard.css?v=b88855e3" />
   <link rel="stylesheet" href="css/gallery.css?v=2243b493" />
@@ -264,6 +264,13 @@
           <span class="zoom-indicator" hidden></span>
           <button type="button" class="zoom-button layer-button ui-sticker ui-sticker-icon-only" data-layer-action="up" aria-label="Porta su" title="Porta su" hidden><span data-icon="arrow-up" aria-hidden="true"></span></button>
           <button type="button" class="zoom-button layer-button ui-sticker ui-sticker-icon-only" data-layer-action="down" aria-label="Porta giù" title="Porta giù" hidden><span data-icon="arrow-down" aria-hidden="true"></span></button>
+          <div class="centre-control" hidden>
+            <button type="button" class="zoom-button centre-toggle ui-sticker ui-sticker-icon-only" data-centre-toggle aria-expanded="false" aria-controls="centre-options" aria-label="Centra" title="Centra"><span data-icon="crosshair-simple" aria-hidden="true"></span></button>
+            <div id="centre-options" class="centre-options" role="group" aria-label="Centra">
+              <button type="button" class="zoom-button ui-sticker ui-sticker-icon-only" data-centre-axis="horizontal" aria-label="Centra in orizzontale" title="Centra in orizzontale"><span data-icon="align-center-horizontal" aria-hidden="true"></span></button>
+              <button type="button" class="zoom-button ui-sticker ui-sticker-icon-only" data-centre-axis="vertical" aria-label="Centra in verticale" title="Centra in verticale"><span data-icon="align-center-vertical" aria-hidden="true"></span></button>
+            </div>
+          </div>
           <button type="button" class="zoom-button pan-button ui-sticker ui-sticker-icon-only" data-zoom-action="pan" aria-pressed="false" aria-label="Sposta il foglio" title="Sposta il foglio"><span data-icon="hand" aria-hidden="true"></span></button>
           <button type="button" class="zoom-button ui-sticker ui-sticker-icon-only" data-zoom-action="out" aria-label="Rimpicciolisci" title="Rimpicciolisci"><span data-icon="minus" aria-hidden="true"></span></button>
           <button type="button" class="zoom-button ui-sticker ui-sticker-icon-only" data-zoom-action="in" aria-label="Ingrandisci" title="Ingrandisci"><span data-icon="plus" aria-hidden="true"></span></button>
@@ -432,7 +439,7 @@
           crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="js/safe-values.js?v=be104897"></script>
   <script src="js/coloring-lines.js?v=951c34bc"></script>
-  <script src="js/ui-icons.js?v=4785dab2"></script>
+  <script src="js/ui-icons.js?v=0475b0d4"></script>
   <script src="js/templates.js?v=7f4ea154"></script>
   <script src="js/festas.js?v=7acff0e6"></script>
   <script src="js/double-tap.js?v=53d64590"></script>
@@ -451,7 +458,7 @@
   <script src="js/selection-layer.js?v=08b778e1"></script>
   <script src="js/fullscreen.js?v=7938d8ba"></script>
   <script src="js/mobile-shell.js?v=d1d5ac16"></script>
-  <script src="js/editor.js?v=f3a55919"></script>
+  <script src="js/editor.js?v=e04110aa"></script>
   <script src="js/tools.js?v=722e8451"></script>
   <script src="js/back-navigation.js?v=351dfa7b"></script>
 </body>

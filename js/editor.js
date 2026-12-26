@@ -488,6 +488,7 @@ window.editor = {
     });
     this._registerSelectionKinds();
     this._bindLayerButtons();
+    this._bindCentreControl();
     window.SheetStage.setSheetSize(
       window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
     );
@@ -1270,6 +1271,7 @@ window.editor = {
     const buttons = document.querySelectorAll('[data-layer-action]');
     if (buttons.length === 0) return;
     const hasSelection = Boolean(window.APP_STATE && this.selectedElement());
+    this._syncCentreControl(hasSelection);
     const boxes = hasSelection ? this._layerBoxes() : null;
     const focusedButton = [...buttons].find((button) => button === document.activeElement);
     buttons.forEach((button) => {
@@ -1291,6 +1293,58 @@ window.editor = {
       };
     });
     this._updateLayerButtons();
+  },
+
+  _setCentreOptionsOpen(isOpen) {
+    const toggle = document.querySelector('[data-centre-toggle]');
+    if (toggle) toggle.setAttribute('aria-expanded', String(isOpen));
+  },
+
+  _syncCentreControl(hasSelection) {
+    const control = document.querySelector('.centre-control');
+    if (!control) return;
+    const hadFocus = control.contains(document.activeElement);
+    control.hidden = !hasSelection;
+    control.closest('.zoom-controls').classList.toggle('has-selection', hasSelection);
+    if (hasSelection) return;
+    this._setCentreOptionsOpen(false);
+    if (hadFocus) document.querySelector('[data-zoom-action="fit"]')?.focus();
+  },
+
+  _bindCentreControl() {
+    const control = document.querySelector('.centre-control');
+    if (!control) return;
+    control.onclick = (event) => {
+      event.stopPropagation();
+      const toggle = event.target.closest('[data-centre-toggle]');
+      if (toggle) {
+        this._setCentreOptionsOpen(toggle.getAttribute('aria-expanded') !== 'true');
+        return;
+      }
+      const axisButton = event.target.closest('[data-centre-axis]');
+      if (!axisButton) return;
+      this._blurActiveTextContent();
+      this.centreSelected(axisButton.dataset.centreAxis);
+    };
+    this._attachCentreDismiss();
+  },
+
+  _attachCentreDismiss() {
+    if (this._centreDismissAttached) return;
+    this._centreDismissAttached = true;
+    document.addEventListener('pointerdown', (event) => {
+      const control = document.querySelector('.centre-control');
+      if (control && !control.contains(event.target)) this._setCentreOptionsOpen(false);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const toggle = document.querySelector('[data-centre-toggle][aria-expanded="true"]');
+      if (!toggle) return;
+      event.stopPropagation();
+      event.preventDefault();
+      this._setCentreOptionsOpen(false);
+      toggle.focus();
+    }, true);
   },
 
   /**

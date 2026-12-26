@@ -9,6 +9,7 @@ const REQUIRED = [
   'pizza', 'heart', 'sparkle', 'confetti', 'globe', 'cake', 'tree-evergreen', 'rocket', 'horse',
   'tree', 'car', 'magic-wand', 'file', 'ruler', 'upload-simple', 'palette', 'gradient',
   'envelope-simple', 'envelope-open', 'flag-banner', 'certificate', 'bookmark-simple', 'plus', 'minus',
+  'align-center-horizontal', 'align-center-vertical', 'crosshair-simple',
 ];
 
 describe('UiIcons', () => {
