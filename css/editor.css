@@ -493,6 +493,7 @@ body[class*="mode-editor-"] .editor-bar {
   max-height: 260px;
   overflow-y: auto;
   padding-right: 2px;
+  touch-action: pan-y;
 }
 
 .sticker-grid[hidden] {
@@ -522,6 +523,10 @@ body[class*="mode-editor-"] .editor-bar {
 
 .sticker-item:active {
   transform: scale(0.95);
+}
+
+.sticker-item > * {
+  pointer-events: none;
 }
 
 .sticker-tab-kit img {
@@ -584,6 +589,17 @@ body[class*="mode-editor-"] .editor-bar {
 .sticker-item-badge text {
   fill: var(--ui-paper);
   font-family: var(--ui-font-title);
+}
+
+.sticker-drag-preview {
+  position: fixed;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.5);
 }
 
 .font-grid {
