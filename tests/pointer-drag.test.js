@@ -142,4 +142,164 @@ describe('PointerDrag', () => {
     expect(handlers.onEnd).toHaveBeenCalledTimes(1);
     expect(handlers.onCancel).not.toHaveBeenCalled();
   });
+
+  test('onEnd receives the distance from the start', () => {
+    firePointer(target, 'pointerdown', { clientX: 10, clientY: 10 });
+    firePointer(target, 'pointerup', { clientX: 14, clientY: 30 });
+    expect(handlers.onEnd.mock.calls[0][1]).toEqual({ dx: 4, dy: 20 });
+  });
+
+  test('without a start condition a lost capture from a child still cancels', () => {
+    const child = window.document.createElement('span');
+    target.appendChild(child);
+    firePointer(target, 'pointerdown');
+    firePointer(child, 'lostpointercapture');
+    expect(handlers.onCancel).toHaveBeenCalledTimes(1);
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+});
+
+describe('PointerDrag with a start condition', () => {
+  let window;
+  let target;
+  let inner;
+  let handlers;
+
+  const press = () => firePointer(target, 'pointerdown', { clientX: 10, clientY: 10 });
+  const moveBy = (dx, dy, options) =>
+    firePointer(window, 'pointermove', { clientX: 10 + dx, clientY: 10 + dy, ...options });
+  const startDrag = () => {
+    press();
+    moveBy(0, 10);
+  };
+  const expectSilentEnd = () => {
+    expect(handlers.onStart).not.toHaveBeenCalled();
+    expect(handlers.onEnd).not.toHaveBeenCalled();
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(false);
+  };
+
+  beforeEach(() => {
+    ({ window } = loadApp());
+    target = window.document.createElement('div');
+    inner = window.document.createElement('span');
+    target.appendChild(inner);
+    window.document.body.appendChild(target);
+    target.setPointerCapture = jest.fn();
+    handlers = {
+      shouldStart: jest.fn((event, { dy }) => Math.abs(dy) >= 6),
+      onStart: jest.fn(),
+      onMove: jest.fn(),
+      onEnd: jest.fn(),
+      onCancel: jest.fn(),
+    };
+    window.PointerDrag.attach(target, handlers);
+  });
+
+  afterEach(() => {
+    window.PointerDrag.cancelActive();
+    window.PointerDrag.setSuspended(false);
+  });
+
+  test('the press alone starts nothing', () => {
+    const down = press();
+    expect(down.defaultPrevented).toBe(false);
+    expect(target.setPointerCapture).not.toHaveBeenCalled();
+    expect(handlers.onStart).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(true);
+  });
+
+  test('the first accepted move starts the drag', () => {
+    press();
+    moveBy(0, 3);
+    const accepted = moveBy(0, 10);
+    expect(handlers.onStart).toHaveBeenCalledTimes(1);
+    expect(handlers.onStart).toHaveBeenCalledWith(accepted);
+    expect(handlers.onMove).toHaveBeenCalledTimes(1);
+    expect(handlers.onMove).toHaveBeenCalledWith(accepted, { dx: 0, dy: 10 });
+    expect(target.setPointerCapture).toHaveBeenCalledTimes(1);
+  });
+
+  test('later moves do not ask again', () => {
+    startDrag();
+    moveBy(0, 1);
+    expect(handlers.onMove).toHaveBeenCalledTimes(2);
+    expect(handlers.shouldStart).toHaveBeenCalledTimes(1);
+  });
+
+  test('a release before the start is silent', () => {
+    press();
+    moveBy(0, 3);
+    firePointer(window, 'pointerup', { clientX: 10, clientY: 13 });
+    expectSilentEnd();
+  });
+
+  test('a cancel before the start is silent', () => {
+    press();
+    firePointer(window, 'pointercancel');
+    expectSilentEnd();
+  });
+
+  test('cancelActive before the start is silent', () => {
+    press();
+    window.PointerDrag.cancelActive();
+    moveBy(0, 10);
+    expectSilentEnd();
+  });
+
+  test('a move without buttons before the start ends the gesture', () => {
+    press();
+    moveBy(0, 10, { buttons: 0 });
+    expectSilentEnd();
+    startDrag();
+    expect(handlers.onStart).toHaveBeenCalledTimes(1);
+    expect(handlers.onMove).toHaveBeenCalledTimes(1);
+  });
+
+  test('onStart false drops the gesture', () => {
+    handlers.onStart.mockReturnValue(false);
+    startDrag();
+    firePointer(window, 'pointerup', { clientX: 10, clientY: 20 });
+    expect(target.setPointerCapture).not.toHaveBeenCalled();
+    expect(handlers.onMove).not.toHaveBeenCalled();
+    expect(handlers.onEnd).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(false);
+  });
+
+  test('a gesture ended by onStart is neither captured nor moved', () => {
+    handlers.onStart.mockImplementation(() => window.PointerDrag.cancelActive());
+    startDrag();
+    expect(handlers.onCancel).toHaveBeenCalledTimes(1);
+    expect(target.setPointerCapture).not.toHaveBeenCalled();
+    expect(handlers.onMove).not.toHaveBeenCalled();
+  });
+
+  test('the end reports the distance', () => {
+    startDrag();
+    firePointer(window, 'pointerup', { clientX: 14, clientY: 30 });
+    expect(handlers.onEnd.mock.calls[0][1]).toEqual({ dx: 4, dy: 20 });
+  });
+
+  test('a lost capture of a descendant is ignored', () => {
+    startDrag();
+    firePointer(inner, 'lostpointercapture');
+    expect(handlers.onCancel).not.toHaveBeenCalled();
+    expect(window.PointerDrag.isActive()).toBe(true);
+  });
+
+  test.each([
+    ['the target', () => target],
+    ['document', () => window.document],
+  ])('a lost capture on %s cancels', (label, lostOn) => {
+    startDrag();
+    firePointer(lostOn(), 'lostpointercapture');
+    expect(handlers.onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  test('a suspended engine ignores the press', () => {
+    window.PointerDrag.setSuspended(true);
+    press();
+    moveBy(0, 10);
+    expect(handlers.shouldStart).not.toHaveBeenCalled();
+  });
 });
