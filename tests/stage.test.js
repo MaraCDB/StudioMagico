@@ -785,6 +785,46 @@ describe('sheet stage', () => {
         expect(SheetStage.getView()).toEqual(zoomedView);
       });
 
+      test('a stage resized while neutralized keeps the zoom and the hand after the restore', () => {
+        const mounted = mountZoomedStage();
+        mounted.panButton.click();
+        const zoomedView = SheetStage.getView();
+        const restore = SheetStage.neutralize();
+        resizeStage(mounted.stageEl, { width: 844, height: 300 });
+        window.dispatchEvent(new window.Event('resize'));
+        expect(SheetStage.getView()).toEqual({ scale: 1, x: 0, y: 0 });
+        restore();
+        expectHand(mounted, true);
+        expect(SheetStage.getFitScale()).toBeCloseTo((300 - 32) / 466.67, 3);
+        expect(SheetStage.getView()).toEqual(
+          ZoomMath.clampPan(zoomedView, { width: 844, height: 300 }, { width: 700, height: 466.67 }),
+        );
+      });
+
+      test('overlapping neutralizations keep the zoom when the first one ends first', () => {
+        const mounted = mountZoomedStage();
+        mounted.panButton.click();
+        const zoomedView = SheetStage.getView();
+        const restoreFirst = SheetStage.neutralize();
+        const restoreSecond = SheetStage.neutralize();
+        SheetStage.setRightInset(0);
+        restoreFirst();
+        restoreSecond();
+        expectHand(mounted, true);
+        expect(SheetStage.getView()).toEqual(zoomedView);
+      });
+
+      test('a new sheet set while neutralized is fitted on restore', () => {
+        const mounted = mountZoomedStage();
+        const restore = SheetStage.neutralize();
+        SheetStage.setRightInset(0);
+        SheetStage.setSheetSize({ width: 220, height: 660 });
+        SheetStage.setRightInset(0);
+        restore();
+        expect(SheetStage.isAtFit()).toBe(true);
+        expectHand(mounted, false);
+      });
+
       test('zooming out down to fit switches the hand off', () => {
         const mounted = mountZoomedStage();
         mounted.panButton.click();

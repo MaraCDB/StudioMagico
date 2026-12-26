@@ -115,4 +115,57 @@ describe('editor sheet stage', () => {
     window.editor._postPrint();
     expect(canvas.style.transform).toBe(transformBefore);
   });
+
+  function openDesktopPanel({ zoomSteps }) {
+    const { window, document } = loadApp({ width: 1100, height: 800 });
+    window.scrollTo = () => {};
+    const stageEl = document.getElementById('canvas-wrapper');
+    Object.defineProperty(stageEl, 'clientWidth', { value: 1000, configurable: true });
+    window.APP_STATE.tipo = 'biglietto';
+    window.APP_STATE.template = window.TEMPLATES.biglietto[0];
+    window.editor.init();
+    const panel = document.getElementById('panel-background');
+    Object.defineProperty(panel, 'offsetWidth', { value: 320, configurable: true });
+    for (let step = 0; step < zoomSteps; step += 1) window.SheetStage.zoomIn();
+    const handButton = stageEl.querySelector('[data-zoom-action="pan"]');
+    handButton.click();
+    document.querySelector('#toolbar .tool-btn[data-tool="background"]').click();
+    expect(window.SheetStage.getInsets().right).toBe(336);
+    return { window, panel, handButton };
+  }
+
+  function printSheet({ editor }) {
+    editor._prePrint();
+    editor._postPrint();
+  }
+
+  test('print with a tool panel open keeps the zoom and the hand', () => {
+    const { window, panel, handButton } = openDesktopPanel({ zoomSteps: 4 });
+    expect(handButton.getAttribute('aria-pressed')).toBe('true');
+    const scaleBefore = window.SheetStage.getView().scale;
+    printSheet(window);
+    expect(panel.hidden).toBe(true);
+    expect(window.SheetStage.getInsets().right).toBe(0);
+    expect(window.SheetStage.getView().scale).toBe(scaleBefore);
+    expect(handButton.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  test('print with a tool panel open leaves a sheet at fit fitted', () => {
+    const { window } = openDesktopPanel({ zoomSteps: 0 });
+    printSheet(window);
+    expect(window.SheetStage.getInsets().right).toBe(0);
+    expect(window.SheetStage.isAtFit()).toBe(true);
+  });
+
+  test('print with the colour bar visible on the phone keeps the zoom', () => {
+    const { window, document } = openEditor('biglietto', { phoneStage: true });
+    document.querySelector('#toolbar .tool-btn[data-tool="color"]').click();
+    document.querySelector('#panel-color .sheet-close').click();
+    expect(document.getElementById('color-bar').hidden).toBe(false);
+    for (let step = 0; step < 4; step += 1) window.SheetStage.zoomIn();
+    const viewBefore = window.SheetStage.getView();
+    printSheet(window);
+    expect(document.getElementById('color-bar').hidden).toBe(true);
+    expect(window.SheetStage.getView()).toEqual(viewBefore);
+  });
 });

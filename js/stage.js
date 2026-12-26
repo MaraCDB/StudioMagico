@@ -50,7 +50,8 @@
   let resizeHandler = null;
   let sizeObserver = null;
   let neutralizedDepth = 0;
-  let refitPending = false;
+  let viewBeforeNeutral = null;
+  let pendingRefit = null;
   let observedSize = { width: 0, height: 0 };
   let bottomInset = 0;
   let rightInset = 0;
@@ -158,7 +159,7 @@
   function fit() {
     if (!stageEl || !sheetEl) return;
     if (neutralizedDepth > 0) {
-      refitPending = true;
+      pendingRefit = fit;
       return;
     }
     applyView(measureFit());
@@ -209,10 +210,15 @@
   /**
    * Recomputes the fit for the current stage size and keeps the user's zoom: a stage at fit stays at fit,
    * a zoomed stage keeps its scale clamped to [fit, 4] with the pan clamped inside the stage.
+   * While the sheet is neutralized the refit is postponed until the restore, unless a full fit is already waiting.
    */
   function refitKeepingZoom() {
     if (!stageEl || !sheetEl) return;
-    if (neutralizedDepth > 0 || isAtFit()) {
+    if (neutralizedDepth > 0) {
+      pendingRefit = pendingRefit || refitKeepingZoom;
+      return;
+    }
+    if (isAtFit()) {
       fit();
       return;
     }
@@ -543,11 +549,10 @@
 
   /**
    * Resets the sheet to scale 1 at the origin with the stage overflow visible.
-   * @returns {() => void} restores the previous transform and overflow
+   * @returns {() => void} restores the previous overflow and view, then runs the refit asked for in the meantime
    */
   function neutralize() {
-    const previousView = view;
-    const previousFitScale = fitScale;
+    if (neutralizedDepth === 0) viewBeforeNeutral = { view, fitScale };
     const previousOverflow = stageEl.style.overflow;
     stageEl.style.overflow = 'visible';
     neutralizedDepth += 1;
@@ -559,13 +564,15 @@
       stageEl.style.overflow = previousOverflow;
       neutralizedDepth -= 1;
       if (neutralizedDepth > 0) return;
-      if (refitPending) {
-        refitPending = false;
-        fit();
+      const refit = pendingRefit;
+      pendingRefit = null;
+      fitScale = viewBeforeNeutral.fitScale;
+      if (!refit) {
+        applyView(viewBeforeNeutral.view);
         return;
       }
-      fitScale = previousFitScale;
-      applyView(previousView);
+      view = viewBeforeNeutral.view;
+      refit();
     };
   }
 
