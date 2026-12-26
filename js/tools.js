@@ -109,10 +109,20 @@ const KIT_PIECE_LABELS = {
   ground: 'Prato'
 };
 
+const STICKER_DRAG_START_PX = 6;
+const STICKER_TAP_SLOP_PX = 16;
+
+function swallowClick(event) {
+  event.stopImmediatePropagation();
+  event.preventDefault();
+}
+
 window.tools.sticker = {
   buttonEl: null,
   panelEl: null,
   _docClickHandler: null,
+  _dragPreviewEl: null,
+  _clickGuardTimer: null,
 
   /**
    * Adds the sticker button to the toolbar and builds the hidden sticker panel.
@@ -167,6 +177,7 @@ window.tools.sticker = {
    * Rimuove bottone, pannello e listener globali.
    */
   destroy() {
+    this._cancelDrag();
     if (this.buttonEl) {
       this.buttonEl.remove();
       this.buttonEl = null;
@@ -188,6 +199,7 @@ window.tools.sticker = {
 
   _setOpen(open) {
     if (!this.panelEl || !this.buttonEl) return;
+    if (!open) this._cancelDrag();
     this.panelEl.hidden = !open;
     this.buttonEl.classList.toggle('active', open);
     if (open) window.tools.closeAllExcept('sticker');
@@ -246,7 +258,7 @@ window.tools.sticker = {
   _buildKitItemsHTML(kit) {
     const pieces = KIT_PANEL_PIECES.map(piece => `
       <button type="button" class="sticker-item sticker-item-piece" data-kit-piece="${piece}" title="${KIT_PIECE_LABELS[piece]}" aria-label="${KIT_PIECE_LABELS[piece]}">
-        <img src="${window.ThemeKits.pieceSrc(kit.id, piece)}" alt="">
+        <img src="${window.ThemeKits.pieceSrc(kit.id, piece)}" alt="" draggable="false">
       </button>
     `).join('');
 
@@ -286,23 +298,85 @@ window.tools.sticker = {
     });
 
     panel.querySelectorAll('.sticker-item').forEach(item => {
-      item.addEventListener('click', () => this._handleItemClick(item));
+      item.addEventListener('click', () => this._insertItem(item));
+      PointerDrag.attach(item, {
+        shouldStart: (event, delta) => this._shouldStartDrag(item, event, delta),
+        onStart: () => {
+          window.editor._blurActiveTextContent();
+          this._createDragPreview(item);
+        },
+        onMove: ({ clientX, clientY }) => {
+          this._dragPreviewEl.style.left = `${clientX}px`;
+          this._dragPreviewEl.style.top = `${clientY}px`;
+        },
+        onEnd: (event, delta) => {
+          this._removeDragPreview();
+          this._releaseItem(item, event, delta);
+        },
+        onCancel: () => this._removeDragPreview(),
+      });
     });
   },
 
-  _handleItemClick(item) {
+  _shouldStartDrag(item, { pointerType }, { dx, dy }) {
+    const panel = this.panelEl;
+    if (!panel || panel.hidden || !panel.contains(item)) return false;
+    if (Math.hypot(dx, dy) < STICKER_DRAG_START_PX) return false;
+    if (pointerType === 'mouse') return true;
+    const scrollsSideways = window.LayoutMode.getMode() === 'mobile';
+    return scrollsSideways ? Math.abs(dy) > Math.abs(dx) : Math.abs(dx) > Math.abs(dy);
+  },
+
+  _createDragPreview(item) {
+    const preview = document.createElement('div');
+    preview.className = item.className;
+    preview.classList.replace('sticker-item', 'sticker-drag-preview');
+    preview.setAttribute('aria-hidden', 'true');
+    preview.style.width = `${item.offsetWidth}px`;
+    preview.style.height = `${item.offsetHeight}px`;
+    preview.style.setProperty('--ui-kit-accent', item.style.getPropertyValue('--ui-kit-accent'));
+    preview.append(...item.cloneNode(true).childNodes);
+    document.body.appendChild(preview);
+    this._dragPreviewEl = preview;
+  },
+
+  _removeDragPreview() {
+    this._dragPreviewEl.remove();
+    this._dragPreviewEl = null;
+  },
+
+  _cancelDrag() {
+    if (this._dragPreviewEl) PointerDrag.cancelActive();
+  },
+
+  _releaseItem(item, { clientX, clientY }, { dx, dy }) {
+    if (item.contains(document.elementFromPoint(clientX, clientY))) return;
+    const point = window.editor.sheetPointFromClient(clientX, clientY);
+    if (!point && Math.hypot(dx, dy) <= STICKER_TAP_SLOP_PX) return;
+    this._swallowReleaseClick();
+    if (point) this._insertItem(item, point);
+  },
+
+  _swallowReleaseClick() {
+    clearTimeout(this._clickGuardTimer);
+    window.addEventListener('click', swallowClick, { capture: true, once: true });
+    this._clickGuardTimer = setTimeout(() => window.removeEventListener('click', swallowClick, true), 0);
+  },
+
+  _insertItem(item, placement) {
     const editor = window.editor;
     if (!editor) return;
+    const placementArgs = placement ? [placement] : [];
     if (item.dataset.kitPiece) {
       const kitId = item.closest('.sticker-grid-kit').dataset.cat.slice('kit-'.length);
-      editor.addKitPiece(kitId, item.dataset.kitPiece);
+      editor.addKitPiece(kitId, item.dataset.kitPiece, ...placementArgs);
     } else if (item.dataset.lettering) {
       const index = Number(item.dataset.letteringIndex);
-      editor.addLettering(item.dataset.lettering, index % 2 ? 'pill' : 'ribbon', index);
+      editor.addLettering(item.dataset.lettering, index % 2 ? 'pill' : 'ribbon', index, ...placementArgs);
     } else if (item.hasAttribute('data-badge')) {
-      editor.addAgeBadge(window.APP_STATE.age || 5);
+      editor.addAgeBadge(window.APP_STATE.age || 5, ...placementArgs);
     } else if (typeof editor.addSticker === 'function') {
-      editor.addSticker(item.dataset.emoji || item.textContent.trim());
+      editor.addSticker(item.dataset.emoji || item.textContent.trim(), ...placementArgs);
     }
   }
 };
