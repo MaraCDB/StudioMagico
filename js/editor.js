@@ -251,6 +251,7 @@ const LAYER_NODE_SELECTORS = {
 };
 const KINDS_PAINTED_ABOVE_TEXT = new Set(['stickers', 'badges', 'letterings']);
 const TAPE_THICKNESS_PX = 28;
+const CENTRE_TOLERANCE_PCT = 0.01;
 const UNSAVED_SELECTION_KEYS = new Set([
   'selectedPhotoId',
   'selectedKitPieceId',
@@ -1198,6 +1199,70 @@ window.editor = {
     this._applyLayerOrder();
     this._updateLayerButtons();
     return true;
+  },
+
+  /**
+   * Moves the centre of the selected element to the middle of the sheet on one axis, as one undo step.
+   * The other coordinate is kept, and the element may stick out of the sheet when it is larger than it.
+   * @param {'horizontal'|'vertical'} axis
+   * @returns {boolean} true when the element moved
+   */
+  centreSelected(axis) {
+    const selected = this.selectedElement();
+    const canvas = document.getElementById('card-canvas');
+    if (!selected || !canvas) return false;
+    const { kind, id } = selected;
+    const box = window.SelectionLayer.boxOf(kind, id, canvas.getBoundingClientRect());
+    if (!box) return false;
+    const coordinate = axis === 'horizontal' ? 'x' : 'y';
+    const shift = kind === 'textElements' && coordinate === 'x'
+      ? this._textCentringShift(id, canvas)
+      : 50 - box[`${coordinate}Pct`];
+    if (Math.abs(shift) < CENTRE_TOLERANCE_PCT) return false;
+    this._moveToCentre(kind, id, coordinate, shift);
+    window.SelectionLayer.refresh();
+    this._updateLayerButtons();
+    return true;
+  },
+
+  _textCentringShift(id, canvas) {
+    const el = this._elementNode('textElements', id);
+    const { left } = el.style;
+    el.style.left = '0';
+    const widthPct = el.offsetWidth / window.SheetStage.layoutSize(canvas).width * 100;
+    el.style.left = left;
+    return 50 - widthPct / 2 - this._elementData('textElements', id).x;
+  },
+
+  _moveToCentre(kind, id, coordinate, shift) {
+    const centrePatch = { [`${coordinate}Pct`]: 50 };
+    if (kind === 'shapes') this.updateShape(id, centrePatch);
+    else if (kind === 'tapes') this._shiftTape(id, coordinate, shift);
+    else if (kind === 'stickers' || kind === 'textElements') this._shiftTopLeftElement(kind, id, coordinate, shift);
+    else this._updatePhotoFamilyElement(kind, id, centrePatch);
+  },
+
+  _shiftTopLeftElement(kind, id, coordinate, shift) {
+    this.saveSnapshot();
+    const data = this._elementData(kind, id);
+    data[coordinate] += shift;
+    this._placeNode(this._elementNode(kind, id), data.x, data.y);
+    if (kind === 'textElements') this._styleSnapshotTextId = null;
+  },
+
+  _shiftTape(id, coordinate, shift) {
+    this.saveSnapshot();
+    const tape = this._elementData('tapes', id);
+    tape[`${coordinate}1`] += shift;
+    tape[`${coordinate}2`] += shift;
+    const node = [...document.querySelectorAll(`#card-canvas ${LAYER_NODE_SELECTORS.tapes}`)]
+      .find(el => el.dataset.tapeId === id);
+    if (node) this._placeNode(node, tape.x1, tape.y1);
+  },
+
+  _placeNode(el, xPct, yPct) {
+    el.style.left = xPct + '%';
+    el.style.top = yPct + '%';
   },
 
   /** Shows the "Porta su" / "Porta giù" buttons with a selection and disables a direction with nothing to pass. */
