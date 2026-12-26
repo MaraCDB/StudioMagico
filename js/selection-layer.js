@@ -28,6 +28,7 @@
   let teardown = null;
   let draggedControl = null;
   let notifyChange = () => {};
+  let discardSnapshot = () => {};
 
   function selectedDescriptor() {
     return selection ? descriptors[selection.kind] : undefined;
@@ -244,6 +245,7 @@
       },
       onCancel: () => {
         start.descriptor.update(start.id, start.box, { snapshot: false });
+        if (snapshotTaken) discardSnapshot();
         draggedControl = null;
         refresh();
       },
@@ -358,13 +360,15 @@
    * Builds the layer inside the stage and keeps it in step with the sheet view.
    * @param {HTMLElement} stage the clipping stage that holds the sheet
    * @param {HTMLElement} sheet the sheet element
-   * @param {{onChange?: function(): void}} [options] onChange runs when the controls show, hide or finish a drag
+   * @param {{onChange?: function(): void, discardSnapshot?: function(): void}} [options] onChange runs when the
+   * controls show, hide or finish a drag; discardSnapshot takes back the undo step of a cancelled drag
    */
-  function mount(stage, sheet, { onChange = () => {} } = {}) {
+  function mount(stage, sheet, { onChange = () => {}, discardSnapshot: discard = () => {} } = {}) {
     if (teardown) teardown();
     stageEl = stage;
     sheetEl = sheet;
     notifyChange = onChange;
+    discardSnapshot = discard;
     layerEl = stage.querySelector('#selection-layer');
     if (!layerEl) {
       layerEl = document.createElement('div');

@@ -392,6 +392,7 @@ window.editor = {
     state.undoStack = [];
     state.redoStack = [];
     this._historyTruncated = false;
+    this._latestSnapshot = null;
 
     // se il template scelto è un template utente, sovrascrivi lo stato
     // con lo snapshot salvato (sticker, testi liberi, tape, zone colorate).
@@ -480,7 +481,10 @@ window.editor = {
     }
     const stageEl = document.getElementById('canvas-wrapper');
     window.SheetStage.mount({ stageEl, sheetEl: canvas });
-    window.SelectionLayer.mount(stageEl, canvas, { onChange: () => this._updateLayerButtons() });
+    window.SelectionLayer.mount(stageEl, canvas, {
+      onChange: () => this._updateLayerButtons(),
+      discardSnapshot: () => this.discardLastSnapshot(),
+    });
     this._registerSelectionKinds();
     this._bindLayerButtons();
     window.SheetStage.setSheetSize(
@@ -1323,6 +1327,7 @@ window.editor = {
         el.style.left = startX + '%';
         el.style.top = startY + '%';
         el.classList.remove('dragging');
+        if (snapshotTaken) this.discardLastSnapshot();
         window.SelectionLayer.refresh();
       },
     });
@@ -1630,6 +1635,7 @@ window.editor = {
         data.xPct = startX;
         data.yPct = startY;
         this._applyPhotoStyle(el, data);
+        if (moved) this.discardLastSnapshot();
         window.SelectionLayer.refresh();
       },
     });
@@ -2677,6 +2683,7 @@ window.editor = {
         data.xPct = startX;
         data.yPct = startY;
         this._applyShapeStyle(el, data);
+        if (moved) this.discardLastSnapshot();
         window.SelectionLayer.refresh();
       },
     });
@@ -3033,6 +3040,7 @@ window.editor = {
         el.style.left = startX + '%';
         el.style.top = startY + '%';
         el.classList.remove('dragging');
+        if (snapshotTaken) this.discardLastSnapshot();
         window.SelectionLayer.refresh();
       },
     });
@@ -3244,6 +3252,7 @@ window.editor = {
         tapeObj.y2 = startY2;
         applyTapePosition();
         wrapper.classList.remove('dragging');
+        if (snapshotTaken) this.discardLastSnapshot();
         window.SelectionLayer.refresh();
       },
     });
@@ -3562,6 +3571,7 @@ window.editor = {
    * undo/redo/renderAll/clearAll.
    */
   saveSnapshot() {
+    this._latestSnapshot = null;
     if (this._suppressSnapshot) return;
     const state = window.APP_STATE;
     if (!state) return;
@@ -3583,6 +3593,11 @@ window.editor = {
     state.redoStack = redo;
     if (!snap) return;
 
+    this._latestSnapshot = {
+      undoStack: [...undo],
+      redoStack: redo,
+      historyTruncated: this._historyTruncated,
+    };
     state.undoStack.push(snap);
     if (state.undoStack.length > 30) {
       state.undoStack.shift();
@@ -3594,12 +3609,36 @@ window.editor = {
   },
 
   /**
+   * Takes back the latest saveSnapshot(): undo and redo return to the steps they had before it.
+   * Does nothing when that snapshot was already taken back.
+   */
+  discardLastSnapshot() {
+    const state = window.APP_STATE;
+    const latest = this._latestSnapshot;
+    this._latestSnapshot = null;
+    if (!latest) return;
+    state.undoStack = latest.undoStack;
+    state.redoStack = latest.redoStack;
+    this._historyTruncated = latest.historyTruncated;
+    this._updateUndoRedoBadges();
+  },
+
+  _cancelGestureWithSnapshot() {
+    const state = window.APP_STATE;
+    const { undoStack } = state;
+    PointerDrag.cancelActive();
+    return state.undoStack !== undoStack;
+  },
+
+  /**
    * Pop dell'ultimo snapshot da undoStack, spinge lo stato corrente
    * in redoStack e ripristina i campi su APP_STATE.
+   * A drag that already changed an element is only cancelled.
    */
   undo() {
     const state = window.APP_STATE;
     if (!state) return;
+    if (this._cancelGestureWithSnapshot()) return;
     if (!Array.isArray(state.undoStack) || state.undoStack.length === 0) return;
     if (!Array.isArray(state.redoStack)) state.redoStack = [];
 
@@ -3633,10 +3672,12 @@ window.editor = {
   /**
    * Pop dell'ultimo snapshot da redoStack, spinge lo stato corrente
    * in undoStack e ripristina i campi su APP_STATE. È l'inverso di undo().
+   * A drag that already changed an element is only cancelled.
    */
   redo() {
     const state = window.APP_STATE;
     if (!state) return;
+    if (this._cancelGestureWithSnapshot()) return;
     if (!Array.isArray(state.redoStack) || state.redoStack.length === 0) return;
     if (!Array.isArray(state.undoStack)) state.undoStack = [];
 
@@ -3955,6 +3996,7 @@ window.editor = {
 
   _afterDraftSave: null,
   _historyTruncated: false,
+  _latestSnapshot: null,
   _styleSnapshotTextId: null,
 
   /**
