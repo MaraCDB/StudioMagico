@@ -124,6 +124,21 @@ describe('start of a panel drag', () => {
     expect(images).toHaveLength(9);
     images.forEach((image) => expect(image.getAttribute('draggable')).toBe('false'));
   });
+
+  test.each([
+    ['emoji', '[data-emoji]'],
+    ['piece', '[data-kit-piece]'],
+    ['lettering', '[data-lettering]'],
+    ['badge', '[data-badge]'],
+  ])('a selection that covers the panel starts no native drag from the %s', (kind, selector) => {
+    openPanel();
+    const item = find(`.sticker-item${selector}`);
+    [item, item.firstChild].forEach((source) => {
+      const nativeDrag = new app.window.Event('dragstart', { bubbles: true, cancelable: true });
+      source.dispatchEvent(nativeDrag);
+      expect(nativeDrag.defaultPrevented).toBe(true);
+    });
+  });
 });
 
 describe('drag preview', () => {

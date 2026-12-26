@@ -299,6 +299,7 @@ window.tools.sticker = {
 
     panel.querySelectorAll('.sticker-item').forEach(item => {
       item.addEventListener('click', () => this._insertItem(item));
+      item.addEventListener('dragstart', (event) => event.preventDefault());
       PointerDrag.attach(item, {
         shouldStart: (event, delta) => this._shouldStartDrag(item, event, delta),
         onStart: () => {
