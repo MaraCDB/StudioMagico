@@ -45,6 +45,30 @@ describe('sticker grid scroll axis and layout', () => {
   });
 });
 
+describe('sticker tab row on the phone', () => {
+  const stickerTabsSelector = 'body[class*="mode-editor-"] #toolbar .sticker-tabs';
+  const stickerTabSelector = 'body[class*="mode-editor-"] #toolbar .sticker-tab';
+
+  test('the row scrolls sideways by touch', () => {
+    const body = ruleBody(mobileBlock, stickerTabsSelector);
+    expect(body).toMatch(/overflow-x:\s*auto;/);
+    expect(body).toMatch(/touch-action:\s*pan-x;/);
+  });
+
+  test('the tabs never shrink, so the last visible one is cut', () => {
+    expect(ruleBody(mobileBlock, stickerTabSelector)).toMatch(/flex:\s*1 0 min\(56px, \(100% - 6 \* 8px\) \/ 6\.5\);/);
+    expect(ruleBody(landscapeBlock, stickerTabSelector)).toMatch(/flex-basis:\s*var\(--ui-touch-target\);/);
+  });
+
+  test('the row does not cut the scroll chain that stops the back swipe', () => {
+    expect(ruleBody(mobileBlock, stickerTabsSelector)).not.toMatch(/overscroll-behavior/);
+  });
+
+  test('the desktop row does not scroll', () => {
+    expect(ruleBody(editorCss, '.sticker-tabs')).not.toMatch(/overflow/);
+  });
+});
+
 describe('sticker drag styles', () => {
   test('the content of a sticker item ignores the pointer', () => {
     expect(ruleBody(editorCss, '.sticker-item > *')).toMatch(/pointer-events:\s*none;/);
