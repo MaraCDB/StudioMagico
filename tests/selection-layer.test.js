@@ -352,4 +352,100 @@ describe('selection layer', () => {
       expect(farthest).toBeGreaterThanOrEqual(44 - 1e-6);
     });
   });
+
+  describe('handles pushed onto each other on a phone', () => {
+    const phoneSheetRect = { left: 85, top: 83, right: 305, bottom: 743, width: 220, height: 660 };
+
+    function usePhoneLayout({ canvas, document }, sheet) {
+      canvas.getBoundingClientRect = () => sheet;
+      document.getElementById('canvas-wrapper').getBoundingClientRect = () => (
+        { left: 6, top: 52, right: 384, bottom: 774, width: 378, height: 722 }
+      );
+      document.querySelector('#canvas-wrapper .zoom-controls').getBoundingClientRect = () => (
+        { left: 128, top: 54, right: 372, bottom: 98, width: 244, height: 44 }
+      );
+    }
+
+    function visibleHandleNames(layer) {
+      return [...layer.querySelectorAll('.layer-handle')]
+        .filter((handleEl) => !handleEl.hidden)
+        .map((handleEl) => handleEl.className.replace('layer-handle layer-handle-', ''))
+        .sort();
+    }
+
+    function expectClearTouchAreas(layer) {
+      const centres = [...layer.querySelectorAll('.layer-handle')].filter((handleEl) => !handleEl.hidden).map(centreOf);
+      centres.forEach((centre, index) => {
+        centres.slice(index + 1).forEach((other) => {
+          expect(Math.max(Math.abs(centre.x - other.x), Math.abs(centre.y - other.y))).toBeGreaterThanOrEqual(30 - 1e-6);
+        });
+      });
+    }
+
+    test.each([
+      ['top edge', { xPct: 50, yPct: 0 }, ['s', 'se', 'sw']],
+      ['bottom edge', { xPct: 50, yPct: 100 }, ['e', 'n', 'ne', 'nw', 'w']],
+      ['middle', { xPct: 50, yPct: 50 }, ['e', 'n', 'ne', 'nw', 's', 'se', 'sw', 'w']],
+    ])('a small shape at the %s shows only handles with a free touch area', (_position, position, expectedNames) => {
+      const { window, layer } = app;
+      usePhoneLayout(app, phoneSheetRect);
+      window.editor.addShape('quadrato');
+      window.editor.updateShape(window.APP_STATE.shapes[0].id, { ...position, widthPct: 20, heightPct: 20 }, { snapshot: false });
+      expect(visibleHandleNames(layer)).toEqual(expectedNames);
+      expectClearTouchAreas(layer);
+    });
+
+    test('a kit piece at the top edge keeps the bottom handles, also when zoomed in', () => {
+      const { window, layer } = app;
+      usePhoneLayout(app, phoneSheetRect);
+      const data = window.editor.addKitPiece('animals', 'ground');
+      Object.assign(data, { xPct: 50, yPct: 0, widthPct: 30 });
+      window.SelectionLayer.refresh();
+      expect(visibleHandleNames(layer)).toEqual(['se', 'sw']);
+      usePhoneLayout(app, { left: -25, top: 37, right: 415, bottom: 1357, width: 440, height: 1320 });
+      window.SelectionLayer.refresh();
+      expect(visibleHandleNames(layer)).toEqual(['se', 'sw']);
+      expectClearTouchAreas(layer);
+    });
+
+    test.each([
+      [3, ['se', 'sw']],
+      [4, ['ne', 'nw', 'se', 'sw']],
+    ])('a pushed handle shows again once it is 30 px from the next one (centre at %s%% of the sheet)', (yPct, expectedNames) => {
+      const { window, layer } = app;
+      usePhoneLayout(app, phoneSheetRect);
+      const data = window.editor.addKitPiece('animals', 'ground');
+      Object.assign(data, { xPct: 50, yPct, widthPct: 30 });
+      window.SelectionLayer.refresh();
+      expect(visibleHandleNames(layer)).toEqual(expectedNames);
+    });
+
+    test('a handle dragged onto another one stays visible until it is released', () => {
+      const { window, layer } = app;
+      usePhoneLayout(app, phoneSheetRect);
+      window.editor.addShape('quadrato');
+      const data = window.APP_STATE.shapes[0];
+      window.editor.updateShape(data.id, { xPct: 50, yPct: 11, widthPct: 20, heightPct: 20 }, { snapshot: false });
+      const northWest = handle(layer, 'nw');
+      expect(northWest.hidden).toBe(false);
+      firePointer(northWest, 'pointerdown', { clientX: 151, clientY: 120 });
+      firePointer(northWest, 'pointermove', { clientX: 111, clientY: 80 });
+      expect(data.widthPct).toBeGreaterThan(25);
+      expect(northWest.hidden).toBe(false);
+      firePointer(northWest, 'pointerup');
+      expect(northWest.hidden).toBe(true);
+      expect(handle(layer, 'w').hidden).toBe(false);
+    });
+
+    test('hidden handles come back when the element leaves the edge', () => {
+      const { window, layer } = app;
+      usePhoneLayout(app, phoneSheetRect);
+      window.editor.addShape('quadrato');
+      const { id } = window.APP_STATE.shapes[0];
+      window.editor.updateShape(id, { xPct: 50, yPct: 0, widthPct: 20, heightPct: 20 }, { snapshot: false });
+      expect(handle(layer, 'nw').hidden).toBe(true);
+      window.editor.updateShape(id, { yPct: 50 }, { snapshot: false });
+      expect(visibleHandleNames(layer)).toHaveLength(8);
+    });
+  });
 });

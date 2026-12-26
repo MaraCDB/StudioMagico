@@ -1,6 +1,7 @@
 (function (root) {
   const edgeMargin = 22;
-  const minHandleDistance = 44;
+  const minCentreDistance = 44;
+  const minHandleDistance = 30;
   const handleNamesByMode = {
     sides: ['n', 's', 'e', 'w', 'nw', 'ne', 'se', 'sw'],
     corners: ['nw', 'ne', 'se', 'sw'],
@@ -57,6 +58,10 @@
     };
   }
 
+  function axisDistance(first, second) {
+    return Math.max(Math.abs(first.x - second.x), Math.abs(first.y - second.y));
+  }
+
   function placeAt(element, point) {
     element.style.left = `${point.x}px`;
     element.style.top = `${point.y}px`;
@@ -76,7 +81,8 @@
    * the visible stage area are pinned to its nearest inner point, clear of the zoom controls.
    * The rotate handle, the delete button and the extra buttons step inward to stay 44 px from the other points.
    * On an element too small for its handles, the handles sit on an enlarged box so a 44 px square stays free at the centre.
-   * Handles that end up closer than 44 px to the centre are hidden, except the one being dragged.
+   * A handle moved closer than 44 px to that centre, or closer than 30 px to another visible handle, is hidden,
+   * except the one being dragged. Between two such handles the one moved less stays visible.
    * Hides the layer when the selected element no longer exists.
    */
   function refresh() {
@@ -114,14 +120,21 @@
       y: sheetRect.top + box.yPct / 100 * sheetRect.height,
     });
     const placedPoints = isEnlarged ? [elementCentre] : [];
-    Object.entries(controls.handles).forEach(([name, handleEl]) => {
+    const handlesByDisplacement = Object.entries(controls.handles).map(([name, handleEl]) => {
+      const exactPosition = toLocal(points[name]);
       const position = pinHandle(points[name]);
+      const displacement = handleEl === draggedControl ? 0 : axisDistance(position, exactPosition);
+      return { handleEl, position, displacement };
+    }).sort((first, second) => first.displacement - second.displacement);
+    const visiblePositions = [];
+    handlesByDisplacement.forEach(({ handleEl, position, displacement }) => {
       placeAt(handleEl, position);
-      const isTooClose = isEnlarged && handleEl !== draggedControl &&
-        Math.max(Math.abs(position.x - elementCentre.x), Math.abs(position.y - elementCentre.y)) < minHandleDistance - 1e-6;
-      handleEl.hidden = isTooClose;
-      if (!isTooClose) placedPoints.push(position);
+      const isOverCentre = isEnlarged && axisDistance(position, elementCentre) < minCentreDistance - 1e-6;
+      const isOverHandle = visiblePositions.some((visible) => axisDistance(position, visible) < minHandleDistance - 1e-6);
+      handleEl.hidden = displacement > 0 && (isOverCentre || isOverHandle);
+      if (!handleEl.hidden) visiblePositions.push(position);
     });
+    placedPoints.push(...visiblePositions);
     if (controls.rotate) placeControl(controls.rotate, points.rotate, placedPoints);
     if (controls.remove) placeControl(controls.remove, points.remove, placedPoints);
     controls.extras.forEach((extraEl) => placeControl(extraEl, points.s, placedPoints));
