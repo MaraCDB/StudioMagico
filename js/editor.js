@@ -1014,10 +1014,12 @@ window.editor = {
      ===================================================== */
 
   /**
-   * Aggiunge uno sticker al canvas e allo stato.
-   * Chiamata da tools.js quando l'utente clicca un emoji.
+   * Adds an emoji sticker to the sheet.
+   * @param {string} emoji emoji to show
+   * @param {{xPct: number, yPct: number}} [placement] centre in sheet percent, kept inside the sheet;
+   *   without it the top-left corner is at 45/45
    */
-  addSticker(emoji) {
+  addSticker(emoji, placement) {
     if (!emoji) return;
     this.saveSnapshot();
     if (!Array.isArray(window.APP_STATE.stickers)) {
@@ -1027,7 +1029,35 @@ window.editor = {
                Math.random().toString(36).slice(2, 7);
     const data = { id, emoji, x: 45, y: 45, z: window.LayerOrder.nextZ(window.APP_STATE) };
     window.APP_STATE.stickers.push(data);
-    this._createStickerEl(data);
+    const el = this._createStickerEl(data);
+    if (el && placement) this._centreStickerEl(el, data, placement);
+  },
+
+  _centreStickerEl(el, data, { xPct, yPct }) {
+    const box = this._topLeftElementBox('stickers', data.id);
+    const heightOfSheetPct = 2 * (box.yPct - data.y);
+    data.x = Math.max(0, Math.min(100 - box.widthPct, xPct - box.widthPct / 2));
+    data.y = Math.max(0, Math.min(100 - heightOfSheetPct, yPct - heightOfSheetPct / 2));
+    el.style.left = data.x + '%';
+    el.style.top = data.y + '%';
+  },
+
+  /**
+   * Converts a point of the window to sheet percentages, zoom and pan included.
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{xPct: number, yPct: number}|null} null when the point is off the sheet or something covers it there
+   */
+  sheetPointFromClient(clientX, clientY) {
+    const canvas = document.getElementById('card-canvas');
+    if (!canvas) return null;
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return null;
+    const xPct = (clientX - left) / width * 100;
+    const yPct = (clientY - top) / height * 100;
+    if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return null;
+    const topmost = document.elementFromPoint(clientX, clientY);
+    return document.getElementById('canvas-wrapper').contains(topmost) ? { xPct, yPct } : null;
   },
 
   /**
@@ -1873,13 +1903,14 @@ window.editor = {
   },
 
   /**
-   * Adds a kit piece at the centre of the canvas, above the other pieces, and selects it.
+   * Adds a kit piece above the other pieces, at the centre of the canvas unless placed, and selects it.
    * The piece is marked as added by the child, so Clear all removes it.
    * @param {string} kitId id of the theme kit
    * @param {string} piece piece name, for example 'hero'
+   * @param {{xPct: number, yPct: number}} [placement] centre in canvas percent
    * @returns {object} the created kit piece
    */
-  addKitPiece(kitId, piece) {
+  addKitPiece(kitId, piece, { xPct, yPct } = { xPct: 50, yPct: 50 }) {
     const state = window.APP_STATE;
     if (!Array.isArray(state.kitPieces)) state.kitPieces = [];
     this.saveSnapshot();
@@ -1887,8 +1918,8 @@ window.editor = {
       id: this._newKitPieceId(),
       kitId,
       piece,
-      xPct: 50,
-      yPct: 50,
+      xPct,
+      yPct,
       widthPct: kitPieceSizing(piece).insertWidthPct,
       rotation: 0,
       z: window.LayerOrder.nextZ(state),
@@ -1975,7 +2006,8 @@ window.editor = {
   /**
    * Adds an age badge on top of the sticker layer and selects it.
    * @param {number} value age shown on the badge
-   * @param {{xPct: number, yPct: number, widthPct: number}} [placement] centre and width in canvas percent
+   * @param {{xPct: number, yPct: number, widthPct?: number}} [placement] centre and width in canvas percent,
+   *   by default the centre of the canvas and a width of 16
    * @returns {object} the created badge
    */
   addAgeBadge(value, placement) {
@@ -2002,14 +2034,14 @@ window.editor = {
       .forEach(data => this._createBadgeEl(data));
   },
 
-  _createBadgeData(value, placement = { xPct: 50, yPct: 50, widthPct: 16 }) {
+  _createBadgeData(value, { xPct = 50, yPct = 50, widthPct = 16 } = {}) {
     const createdAt = Date.now();
     return {
       id: 'bd_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
       value,
-      xPct: placement.xPct,
-      yPct: placement.yPct,
-      widthPct: placement.widthPct,
+      xPct,
+      yPct,
+      widthPct,
       rotation: 0,
       z: window.LayerOrder.nextZ(window.APP_STATE),
       createdAt,
@@ -2156,9 +2188,10 @@ window.editor = {
    * @param {string} text phrase shown on the sticker
    * @param {'ribbon'|'pill'} style shape of the sticker
    * @param {number} colorIndex index in the five-colour palette, wrapped
+   * @param {{xPct: number, yPct: number}} [placement] centre in canvas percent, by default the centre of the canvas
    * @returns {object} the created lettering
    */
-  addLettering(text, style, colorIndex) {
+  addLettering(text, style, colorIndex, { xPct, yPct } = { xPct: 50, yPct: 50 }) {
     const state = window.APP_STATE;
     if (!Array.isArray(state.letterings)) state.letterings = [];
     this.saveSnapshot();
@@ -2170,8 +2203,8 @@ window.editor = {
       text,
       style,
       colorIndex,
-      xPct: 50,
-      yPct: 50,
+      xPct,
+      yPct,
       widthPct: Math.min(LETTERING_MAX_WIDTH_PCT, LETTERING_DEFAULT_WIDTH_PCT * viewWidth / LETTERING_MIN_VIEW_WIDTH),
       rotation: 0,
       z: window.LayerOrder.nextZ(state)
