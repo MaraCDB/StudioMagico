@@ -28,6 +28,7 @@
   let selection = null;
   let teardown = null;
   let draggedControl = null;
+  let pressedTarget = null;
   let notifyChange = () => {};
   let discardSnapshot = () => {};
 
@@ -308,14 +309,23 @@
     });
   }
 
-  function createButton(className, onClick) {
-    const buttonEl = document.createElement('div');
-    buttonEl.className = className;
+  function rememberPressedTarget(event) {
+    pressedTarget = event.target;
+  }
+
+  function attachButtonPress(buttonEl, onPress) {
     buttonEl.addEventListener('pointerdown', (event) => event.stopPropagation());
     buttonEl.addEventListener('click', (event) => {
       event.stopPropagation();
-      if (selection) onClick(selection.id);
+      const hasOwnPress = event.detail === 0 || buttonEl.contains(pressedTarget);
+      if (selection && hasOwnPress) onPress(selection.id);
     });
+  }
+
+  function createButton(className, onClick) {
+    const buttonEl = document.createElement('div');
+    buttonEl.className = className;
+    attachButtonPress(buttonEl, onClick);
     layerEl.appendChild(buttonEl);
     return buttonEl;
   }
@@ -327,11 +337,7 @@
     buttonEl.title = extra.ariaLabel;
     buttonEl.setAttribute('aria-label', extra.ariaLabel);
     buttonEl.innerHTML = extra.label;
-    buttonEl.addEventListener('pointerdown', (event) => event.stopPropagation());
-    buttonEl.addEventListener('click', (event) => {
-      event.stopPropagation();
-      if (selection) extra.onClick(selection.id);
-    });
+    attachButtonPress(buttonEl, extra.onClick);
     layerEl.appendChild(buttonEl);
     return buttonEl;
   }
@@ -396,9 +402,11 @@
     controls = { handles: {}, rotate: null, remove: null, extras: [] };
     const stopViewChanges = root.SheetStage.onViewChange(refresh);
     root.addEventListener('resize', refresh);
+    root.addEventListener('pointerdown', rememberPressedTarget, true);
     teardown = () => {
       stopViewChanges();
       root.removeEventListener('resize', refresh);
+      root.removeEventListener('pointerdown', rememberPressedTarget, true);
       teardown = null;
     };
   }

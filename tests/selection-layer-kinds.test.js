@@ -284,6 +284,94 @@ describe('selection layer for every element type', () => {
     expect(layer.hidden).toBe(true);
   });
 
+  describe('the click of a tap acts on a layer button only when the press started there', () => {
+    const removableKinds = [
+      ['photos', '.photo-el', (editor) => editor.addPhoto(photoSource, 1)],
+      ['kitPieces', '.kitpiece-el', (editor) => editor.addKitPiece('animals', 'ground')],
+      ['badges', '.badge-el', (editor) => editor.addAgeBadge(5)],
+      ['letterings', '.lettering-el', (editor) => editor.addLettering('Evviva!', 'pill', 1)],
+      ['shapes', '.shape-hit', (editor) => editor.addShape('rettangolo')],
+      ['stickers', '.sticker-el', (editor) => editor.addSticker('A')],
+    ];
+
+    function press(target) {
+      firePointer(target, 'pointerdown', { clientX: 350, clientY: 233 });
+      firePointer(target, 'pointerup', { clientX: 350, clientY: 233 });
+    }
+
+    function clickOfTap(target) {
+      const { window } = app;
+      target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, detail: 1 }));
+    }
+
+    test.each(removableKinds)('%s: the selecting tap keeps the element, a tap on delete removes it', (kind, selector, addElement) => {
+      const { window, layer, canvas } = app;
+      addElement(window.editor);
+      const { id } = window.APP_STATE[kind][0];
+      window.editor.clearSelection();
+      const steps = window.APP_STATE.undoStack.length;
+
+      press(canvas.querySelector(selector));
+      clickOfTap(layer.querySelector('.layer-delete-btn'));
+      expect(window.APP_STATE[kind]).toHaveLength(1);
+      expect(window.SelectionLayer.current()).toEqual({ kind, id });
+      expect(window.APP_STATE.undoStack).toHaveLength(steps);
+
+      const deleteButton = layer.querySelector('.layer-delete-btn');
+      press(deleteButton);
+      clickOfTap(deleteButton);
+      expect(window.APP_STATE[kind]).toHaveLength(0);
+      expect(layer.hidden).toBe(true);
+    });
+
+    test('textElements: the tap whose click selects the text keeps it, a tap on delete removes it', () => {
+      const { window, layer, canvas } = app;
+      const id = window.editor.addTextElement(45, 45);
+      window.editor.clearSelection();
+
+      const text = canvas.querySelector('.text-el');
+      press(text);
+      clickOfTap(text);
+      expect(window.SelectionLayer.current()).toEqual({ kind: 'textElements', id });
+      clickOfTap(layer.querySelector('.layer-delete-btn'));
+      expect(window.APP_STATE.textElements).toHaveLength(1);
+
+      const deleteButton = layer.querySelector('.layer-delete-btn');
+      press(deleteButton);
+      clickOfTap(deleteButton);
+      expect(window.APP_STATE.textElements).toHaveLength(0);
+    });
+
+    test('a press on delete that ends elsewhere does not arm the next selecting tap', () => {
+      const { window, layer, canvas } = app;
+      window.editor.addShape('rettangolo');
+      const deleteButton = layer.querySelector('.layer-delete-btn');
+      firePointer(deleteButton, 'pointerdown');
+      firePointer(canvas, 'pointerup');
+
+      firePointer(canvas, 'pointerdown');
+      clickOfTap(deleteButton);
+      expect(window.APP_STATE.shapes).toHaveLength(1);
+    });
+
+    test('the change photo button ignores the selecting tap and opens on its own tap', () => {
+      const { window, layer, canvas } = app;
+      const pickFor = jest.spyOn(window.tools.photo, 'pickFor').mockImplementation(() => {});
+      const frameId = window.editor.addEmptyFrame();
+      window.editor.setPhotoSource(frameId, photoSource, 1);
+      window.editor.clearSelection();
+
+      press(canvas.querySelector('.photo-el'));
+      clickOfTap(layer.querySelector('.photo-change-btn'));
+      expect(pickFor).not.toHaveBeenCalled();
+
+      const icon = layer.querySelector('.photo-change-btn svg');
+      press(icon);
+      clickOfTap(icon);
+      expect(pickFor).toHaveBeenCalledWith(frameId);
+    });
+  });
+
   describe('small elements', () => {
     function placeKitPiece(window, geometry) {
       const data = window.editor.addKitPiece('animals', 'ground');
