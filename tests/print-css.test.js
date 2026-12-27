@@ -42,6 +42,13 @@ describe('print stylesheet', () => {
     expect(body).toMatch(/overflow:\s*hidden/);
   });
 
+  test('print page height leaves out the phone browser bars, which vh includes', () => {
+    const wrapperBody = ruleBodies(printRules, '#canvas-wrapper').join('\n');
+    const wrapperHeights = wrapperBody.match(/(?<![\w-])height:\s*[^;]+/g);
+    expect(wrapperHeights[wrapperHeights.length - 1]).toMatch(/^height:\s*100svh\s*!important$/);
+    expect(ruleBodies(printRules, 'body').join('\n')).toMatch(/min-height:\s*0\s*!important/);
+  });
+
   test('crop marks are hidden on screen and visible in print', () => {
     expect(ruleBodies(screenRules, '#print-crop-marks').join('\n')).toMatch(/display:\s*none/);
     expect(ruleBodies(printRules, '#print-crop-marks').join('\n')).toMatch(/display:\s*block/);

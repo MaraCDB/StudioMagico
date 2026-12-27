@@ -95,6 +95,7 @@ body.printing #selection-layer { display: none !important; }
     background-image: none !important;
     width: 100% !important;
     height: 100% !important;
+    min-height: 0 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -134,6 +135,7 @@ body.printing #selection-layer { display: none !important; }
     min-height: 0 !important;
     width: 100% !important;
     height: 100vh !important;
+    height: 100svh !important;
   }
 
   #card-canvas {
