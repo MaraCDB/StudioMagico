@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { loadApp } = require('./helpers/load-app');
 const { findEmoji } = require('./helpers/emoji');
 const { readCss } = require('./helpers/read-css');
@@ -126,6 +128,19 @@ describe('home screen', () => {
     expect(logo.querySelector(':scope > img[src$="assets/ui/logo.png"]')).not.toBeNull();
   });
 
+  test('lab logo links to the Lab in the same tab', () => {
+    const { document } = loadApp(size);
+    const link = document.getElementById('lab-link');
+    expect(link.matches('#screen-menu > a.lab-link')).toBe(true);
+    expect(link.getAttribute('href')).toBe('https://lab.maramelchiori.it/');
+    expect(link.hasAttribute('target')).toBe(false);
+    expect(link.getAttribute('aria-label')).toBe('Torna al Lab');
+    expect(link.previousElementSibling.matches('.menu-container')).toBe(true);
+    const image = link.querySelector(':scope > img[src="assets/ui/lab-logo.svg"]');
+    expect(image.getAttribute('alt')).toBe('');
+    expect(fs.existsSync(path.join(__dirname, '..', image.getAttribute('src')))).toBe(true);
+  });
+
   test('extras keep their icon, label and count', () => {
     const { document } = loadApp(size);
     const drafts = document.getElementById('path-drafts');
@@ -238,6 +253,28 @@ describe('home stylesheet', () => {
     expect(homePin).toMatch(/--pin-size:\s*clamp\(11px, calc\(14px \+ 8 \* var\(--board-t\)\), 31px\)/);
   });
 
+  test('lab logo shows only on the home, in the bottom right corner', () => {
+    expect(ruleBody(css, '.lab-link')).toMatch(/display:\s*none/);
+    const link = ruleBody(css, 'body.mode-menu .lab-link');
+    expect(link).toMatch(/display:\s*block/);
+    expect(link).toMatch(/transform:\s*rotate\(4deg\)/);
+    expect(link).toMatch(/position:\s*absolute/);
+    expect(link).toMatch(/z-index:\s*1;/);
+    expect(link).not.toMatch(/(^|[\s;])(top|left|background|box-shadow)\s*:/);
+    const logo = ruleBody(css, 'body.mode-menu #header-logo');
+    const valueOf = (rule, property) => new RegExp(`(?:^|[\\s;])${property}:\\s*([^;]+);`).exec(rule)[1];
+    expect(valueOf(link, 'right')).toBe(valueOf(logo, 'left').replace('safe-area-inset-left', 'safe-area-inset-right'));
+    expect(valueOf(link, 'bottom')).toBe(valueOf(logo, 'top').replace('safe-area-inset-top', 'safe-area-inset-bottom'));
+    ['width', 'height'].forEach((property) => expect(valueOf(link, property)).toBe(valueOf(logo, property)));
+  });
+
+  test('lab logo stays visible next to the fullscreen exit button', () => {
+    const hidingRules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selector, body]) => selector.includes('.lab-link') && /display:\s*none/.test(body))
+      .map(([, selector]) => selector.trim());
+    expect(hidingRules).toEqual(['.lab-link']);
+  });
+
   test('home-only layout rules stay on the home', () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
     const scoped = rules.filter(([, , body]) =>
@@ -298,7 +335,7 @@ describe('home stylesheet', () => {
   });
 
   test('keyboard focus outlines the paper', () => {
-    ['.pedina:focus-visible', '.note:focus-visible'].forEach((selector) => {
+    ['.pedina:focus-visible', '.note:focus-visible', '.lab-link:focus-visible'].forEach((selector) => {
       const focus = ruleBody(css, selector);
       expect(focus).toContain('outline: 4px solid var(--board-ink)');
       expect(focus).toContain('outline-offset: 4px');
@@ -324,12 +361,19 @@ describe('home stylesheet', () => {
       const logo = ruleBody(block, 'body.mode-menu #header-logo');
       expect(logo).toContain('width: clamp(44px, 6cqh, 60px)');
       expect(logo).toContain('height: clamp(44px, 6cqh, 60px)');
+      expect(block).toMatch(/body\.mode-menu \.lab-link,\s*body\.mode-menu #header-logo\s*\{/);
       expect(ruleBody(block, '.menu-title')).toContain('white-space: nowrap');
       expect(ruleBody(block, '.menu-title')).not.toMatch(/font-size/);
       expect(ruleBody(block, '.menu-banner')).toContain('--banner-font-size: clamp(18px, 5.6cqw, 27px)');
       expect(ruleBody(block, '.menu-banner')).toContain('--banner-width: fit-content');
       expect(ruleBody(block, '.menu-extras')).toContain('gap: clamp(6px, 1.4cqh, 14px)');
       expect(ruleBody(block, '.menu-extra-icon')).toContain('width: clamp(22px, 4.2cqh, 32px)');
+    });
+
+    test('notes on narrow phones leave room for the lab logo', () => {
+      const narrow = /@container\s*\(max-width:\s*375px\)\s*\{\s*\.menu-extras\s*\{([^}]*)\}/.exec(block);
+      expect(narrow).not.toBeNull();
+      expect(narrow[1]).toMatch(/padding-right:\s*36px/);
     });
 
     test('portrait cards drop the vertical offsets', () => {
@@ -428,6 +472,8 @@ describe('home stylesheet', () => {
     const hover = ruleBody(reduced, '.pedina:hover img');
     expect(hover).toContain('animation: none');
     expect(hover).toContain('transform: translateY(-6px)');
+    expect(ruleBody(reduced, 'body.mode-menu .lab-link')).toContain('transition: none');
+    expect(ruleBody(reduced, 'body.mode-menu .lab-link:active')).toMatch(/transform:\s*rotate\(4deg\);/);
   });
 
   test('hidden extras stay hidden despite the sticker display', () => {
