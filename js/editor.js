@@ -489,6 +489,7 @@ window.editor = {
     this._registerSelectionKinds();
     this._bindLayerButtons();
     this._bindCentreControl();
+    this._attachZoomRowGuard();
     window.SheetStage.setSheetSize(
       window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
     );
@@ -1272,13 +1273,15 @@ window.editor = {
     const hasSelection = Boolean(window.APP_STATE && this.selectedElement());
     this._syncCentreControl(hasSelection);
     const boxes = hasSelection ? this._layerBoxes() : null;
+    const isDisabled = (button) => button.getAttribute('aria-disabled') === 'true';
     const focusedButton = [...buttons].find((button) => button === document.activeElement);
+    const wasDisabled = Boolean(focusedButton) && isDisabled(focusedButton);
     buttons.forEach((button) => {
       button.hidden = !hasSelection;
-      button.disabled = !hasSelection || !this._layerStep(button.dataset.layerAction, boxes);
+      button.setAttribute('aria-disabled', String(!hasSelection || !this._layerStep(button.dataset.layerAction, boxes)));
     });
-    if (focusedButton && focusedButton.disabled) {
-      const enabledButton = [...buttons].find((button) => !button.disabled);
+    if (focusedButton && (focusedButton.hidden || (!wasDisabled && isDisabled(focusedButton)))) {
+      const enabledButton = [...buttons].find((button) => !isDisabled(button));
       const focusTarget = enabledButton || document.querySelector('[data-zoom-action="fit"]');
       if (focusTarget) focusTarget.focus();
     }
@@ -1292,6 +1295,28 @@ window.editor = {
       };
     });
     this._updateLayerButtons();
+  },
+
+  _attachZoomRowGuard() {
+    if (this._zoomRowGuardAttached) return;
+    this._zoomRowGuardAttached = true;
+    document.addEventListener('click', (event) => {
+      const row = event.target.closest && event.target.closest('.zoom-controls');
+      if (!row) return;
+      const press = window.SelectionLayer.ownPress(row, event);
+      const isZoomAction = Boolean(event.target.closest('[data-zoom-action]'));
+      const continuesTextTap = press !== null && !isZoomAction && this._continuesTextDoubleTap(press);
+      if (press && !continuesTextTap) return;
+      event.stopPropagation();
+      if (continuesTextTap) this._openTextForEditing(this.selectedElement().id);
+    }, true);
+  },
+
+  _continuesTextDoubleTap({ startedAt, clickCount }) {
+    const selected = this.selectedElement();
+    if (!selected || selected.kind !== 'textElements') return false;
+    const text = this._elementNode('textElements', selected.id);
+    return DoubleTap.continuesDoubleTap(text, { startedAt, clickCount: Math.min(clickCount, 1) });
   },
 
   _setCentreOptionsOpen(isOpen) {

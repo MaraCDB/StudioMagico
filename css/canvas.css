@@ -91,7 +91,7 @@
   display: none;
 }
 
-.zoom-button.layer-button:disabled {
+.zoom-button.layer-button[aria-disabled='true'] {
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;

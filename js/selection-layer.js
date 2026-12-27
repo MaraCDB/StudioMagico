@@ -316,12 +316,24 @@
     pressedAt = Date.now();
   }
 
+  /**
+   * Reads the press behind a click on a control that a selection can bring under the finger.
+   * @param {Element} controlEl a button or a group of buttons
+   * @param {MouseEvent} event the click on the control
+   * @returns {{startedAt: number, clickCount: number}|null} start time in ms and click count, 0 without a pointer;
+   * null when the press started outside the control, as with the tap that selects an element
+   */
+  function ownPress(controlEl, event) {
+    const hasOwnPress = event.detail === 0 || controlEl.contains(pressedTarget);
+    return hasOwnPress ? { startedAt: pressedAt, clickCount: event.detail } : null;
+  }
+
   function attachButtonPress(buttonEl, onPress) {
     buttonEl.addEventListener('pointerdown', (event) => event.stopPropagation());
     buttonEl.addEventListener('click', (event) => {
       event.stopPropagation();
-      const hasOwnPress = event.detail === 0 || buttonEl.contains(pressedTarget);
-      if (selection && hasOwnPress) onPress(selection.id, { startedAt: pressedAt, clickCount: event.detail });
+      const press = ownPress(buttonEl, event);
+      if (selection && press) onPress(selection.id, press);
     });
   }
 
@@ -414,7 +426,7 @@
     };
   }
 
-  const api = { mount, registerKind, show, showShape, hide, refresh, current, currentId, boxOf };
+  const api = { mount, registerKind, show, showShape, hide, refresh, current, currentId, boxOf, ownPress };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SelectionLayer = api;

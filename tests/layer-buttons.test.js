@@ -28,6 +28,10 @@ function layerButton(document, direction) {
   return document.querySelector(`.zoom-controls [data-layer-action="${direction}"]`);
 }
 
+function isDisabled(button) {
+  return button.getAttribute('aria-disabled') === 'true';
+}
+
 function click(window, element) {
   element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 }
@@ -63,14 +67,14 @@ describe('Porta su / Porta giù', () => {
     const down = layerButton(document, 'down');
     expect(up.hidden).toBe(false);
     expect(down.hidden).toBe(false);
-    expect(up.disabled).toBe(false);
-    expect(down.disabled).toBe(true);
+    expect(isDisabled(up)).toBe(false);
+    expect(isDisabled(down)).toBe(true);
     const undoDepth = window.APP_STATE.undoStack.length;
     click(window, up);
     expect(inlineZ(document, '.photo-el[data-id="ph_1"]')).toBeGreaterThan(inlineZ(document, '.shape-el[data-id="sh_1"]'));
     expect(window.APP_STATE.undoStack.length).toBe(undoDepth + 1);
-    expect(up.disabled).toBe(true);
-    expect(down.disabled).toBe(false);
+    expect(isDisabled(up)).toBe(true);
+    expect(isDisabled(down)).toBe(false);
     expect(window.editor.selectedElement()).toEqual({ kind: 'photos', id: 'ph_1' });
   });
 
@@ -81,7 +85,7 @@ describe('Porta su / Porta giù', () => {
     const up = layerButton(document, 'up');
     up.focus();
     click(window, up);
-    expect(up.disabled).toBe(true);
+    expect(isDisabled(up)).toBe(true);
     expect(document.activeElement).toBe(layerButton(document, 'down'));
   });
 
@@ -95,14 +99,27 @@ describe('Porta su / Porta giù', () => {
     expect(document.activeElement).toBe(document.querySelector('.zoom-controls [data-zoom-action="fit"]'));
   });
 
+  test('a button that was already disabled keeps its focus on a refresh and gives it up when the selection ends', () => {
+    const { window, document } = openDraft({ photos: [photo('ph_1', 2)], shapes: [shape('sh_1', 3)] });
+    stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'shapes:sh_1': [box(150, 150)], 'brush:brush': [] });
+    window.editor.selectElement('photos', 'ph_1');
+    const down = layerButton(document, 'down');
+    expect(isDisabled(down)).toBe(true);
+    down.focus();
+    window.editor._updateLayerButtons();
+    expect(document.activeElement).toBe(down);
+    window.editor.clearSelection();
+    expect(document.activeElement).toBe(document.querySelector('.zoom-controls [data-zoom-action="fit"]'));
+  });
+
   test('a new brush stroke over the selected photo turns Porta su on', () => {
     const { window, document } = openDraft({ photos: [photo('ph_1', 2)] });
     stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'brush:brush': [box(120, 120)] });
     window.editor.selectElement('photos', 'ph_1');
     const up = layerButton(document, 'up');
-    expect(up.disabled).toBe(true);
+    expect(isDisabled(up)).toBe(true);
     window.APP_STATE.brushStrokes.push({ color: '#000', size: 4, points: [{ x: 0.1, y: 0.1 }] });
-    expect(up.disabled).toBe(false);
+    expect(isDisabled(up)).toBe(false);
   });
 
   test('a font size change on the selected text refreshes the buttons', () => {
@@ -113,10 +130,10 @@ describe('Porta su / Porta giù', () => {
     stubBoxes(window, { 'textElements:tx_1': [box(100, 100)], 'shapes:sh_1': [box(400, 400)], 'brush:brush': [] });
     window.editor.selectElement('textElements', 'tx_1');
     const up = layerButton(document, 'up');
-    expect(up.disabled).toBe(true);
+    expect(isDisabled(up)).toBe(true);
     stubBoxes(window, { 'textElements:tx_1': [box(380, 380)], 'shapes:sh_1': [box(400, 400)], 'brush:brush': [] });
     window.editor.updateSelectedTextElement({ size: 60 });
-    expect(up.disabled).toBe(false);
+    expect(isDisabled(up)).toBe(false);
   });
 
   test('one tap skips elements that do not overlap', () => {
@@ -138,9 +155,10 @@ describe('Porta su / Porta giù', () => {
     const { window, document } = openDraft({ photos: [photo('ph_1', 2)], shapes: [shape('sh_1', 3)] });
     stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'shapes:sh_1': [box(400, 400)], 'brush:brush': [] });
     window.editor.selectElement('photos', 'ph_1');
-    expect(layerButton(document, 'up').disabled).toBe(true);
-    expect(layerButton(document, 'down').disabled).toBe(true);
+    expect(isDisabled(layerButton(document, 'up'))).toBe(true);
+    expect(isDisabled(layerButton(document, 'down'))).toBe(true);
     const undoDepth = window.APP_STATE.undoStack.length;
+    click(window, layerButton(document, 'up'));
     expect(window.editor.moveLayer('up')).toBe(false);
     expect(window.APP_STATE.undoStack.length).toBe(undoDepth);
   });
@@ -177,7 +195,7 @@ describe('Porta su / Porta giù', () => {
     });
     stubBoxes(window, { 'photos:ph_1': [box(100, 100)], 'brush:brush': [box(120, 120)] });
     window.editor.selectElement('photos', 'ph_1');
-    expect(layerButton(document, 'up').disabled).toBe(false);
+    expect(isDisabled(layerButton(document, 'up'))).toBe(false);
     click(window, layerButton(document, 'up'));
     expect(window.APP_STATE.photos[0].z).toBeGreaterThan(window.APP_STATE.brushLayerZ);
     expect(inlineZ(document, '.photo-el[data-id="ph_1"]')).toBeGreaterThan(Number(document.getElementById('brush-canvas').style.zIndex));
@@ -210,12 +228,12 @@ describe('Porta su / Porta giù', () => {
     window.editor.selectElement('shapes', 'sh_1');
     const target = dragTarget(document);
     firePointer(target, 'pointerdown', { clientX: 500, clientY: 200 });
-    expect(layerButton(document, 'up').disabled).toBe(true);
+    expect(isDisabled(layerButton(document, 'up'))).toBe(true);
     stubBoxes(window, { 'shapes:sh_1': [box(380, 380)], 'shapes:sh_2': [box(400, 400)], 'brush:brush': [] });
     firePointer(target, 'pointermove', { clientX: 540, clientY: 240 });
-    expect(layerButton(document, 'up').disabled).toBe(true);
+    expect(isDisabled(layerButton(document, 'up'))).toBe(true);
     firePointer(target, 'pointerup', { clientX: 540, clientY: 240 });
-    expect(layerButton(document, 'up').disabled).toBe(false);
+    expect(isDisabled(layerButton(document, 'up'))).toBe(false);
   });
 
   test('layer boxes convert element boxes and painted strokes to sheet pixels, leaving fills out', () => {
