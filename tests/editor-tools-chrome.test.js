@@ -1,6 +1,7 @@
 const { loadApp } = require('./helpers/load-app');
 const { findEmoji } = require('./helpers/emoji');
 const { readCss } = require('./helpers/read-css');
+const { mediaBlock } = require('./helpers/css-rules');
 
 const toolLabels = ['Sticker', 'Testo', 'Nastro', 'Colore', 'Forme', 'Sfondo', 'Foto'];
 const panelIds = ['panel-sticker', 'panel-text', 'panel-tape', 'panel-color', 'panel-background', 'panel-shape', 'panel-photo'];
@@ -136,5 +137,18 @@ describe('editor tool tray stylesheets', () => {
   test('zoom controls move left of any open side panel on every layout', () => {
     expect(ruleBody(canvasCss, '.zoom-controls')).toMatch(/right:\s*calc\(12px \+ var\(--sheet-inset-right, 0px\)\)/);
     expect(readCss('mobile')).not.toMatch(/\.zoom-controls/);
+  });
+
+  test('landscape phone side sheets leave room for the zoom controls', () => {
+    const landscape = mediaBlock(readCss('mobile'), '@media screen and (orientation: landscape) and (max-height: 500px) {');
+    const sheetWidth = 'width: clamp(240px, 100vw - 380px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 320px);';
+    ['#toolbar [id^="panel-"]', '#tape-popup'].forEach((selector) => {
+      expect(ruleBody(landscape, `body[class*="mode-editor-"] ${selector}`)).toContain(sheetWidth);
+    });
+  });
+
+  test('a narrow window with a mouse tightens the zoom controls of a zoomed sheet with a selection', () => {
+    const narrowMouse = mediaBlock(canvasCss, '@media (max-width: 900px) and (pointer: fine) {');
+    expect(ruleBody(narrowMouse, '#canvas-wrapper.is-zoomed .zoom-controls.has-selection')).toMatch(/gap:\s*4px/);
   });
 });

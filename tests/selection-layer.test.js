@@ -201,6 +201,26 @@ describe('selection layer', () => {
     expect(centreOf(handle(layer, 'ne')).y).toBe(40 + edgeMargin);
   });
 
+  test('the change subscriber runs before the handles are placed on a selection', () => {
+    const { window, layer, document, canvas } = app;
+    const stage = document.getElementById('canvas-wrapper');
+    let zoomRect = { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    stage.querySelector('.zoom-controls').getBoundingClientRect = () => zoomRect;
+    window.SelectionLayer.mount(stage, canvas, {
+      onChange: () => {
+        zoomRect = { left: 560, top: 2, right: 690, bottom: 40, width: 130, height: 38 };
+      },
+    });
+    window.SelectionLayer.registerKind('probe', {
+      getBox: () => ({ xPct: 50, yPct: 0, widthPct: 100, heightPct: 20, rotation: 0 }),
+      handles: 'corners',
+      rotate: false,
+      remove: false,
+    });
+    window.SelectionLayer.show('probe', 'probe_1');
+    expect(centreOf(handle(layer, 'ne')).y).toBe(40 + edgeMargin);
+  });
+
   test('handle and rotate drags that change nothing add no undo step', () => {
     const { window, layer } = app;
     window.editor.addShape('rettangolo');

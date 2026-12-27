@@ -53,6 +53,12 @@
   }
 }
 
+@media (max-width: 900px) and (pointer: fine) {
+  #canvas-wrapper.is-zoomed .zoom-controls.has-selection {
+    gap: 4px;
+  }
+}
+
 .zoom-controls .pan-button[aria-pressed='true'],
 .zoom-controls .pan-button[aria-pressed='true']:hover {
   --ui-icon-accent: var(--ui-yellow);

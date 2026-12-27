@@ -1339,7 +1339,7 @@ window.editor = {
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       const toggle = document.querySelector('[data-centre-toggle][aria-expanded="true"]');
-      if (!toggle) return;
+      if (!toggle || window.getComputedStyle(toggle).display === 'none') return;
       event.stopPropagation();
       event.preventDefault();
       this._setCentreOptionsOpen(false);

@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadApp } = require('./helpers/load-app');
 const { firePointer } = require('./helpers/pointer');
+const { mediaBlock, ruleBody } = require('./helpers/css-rules');
 
 const photo = { id: 'ph_1', src: 'data:image/png;base64,AAAA', aspect: 1, widthPct: 30, xPct: 30, yPct: 20, rotation: 0, z: 2 };
 const tape = { id: 'tape-1', tipo: 0, x1: 5, y1: 10, x2: 35, y2: 20, z: 2 };
@@ -154,6 +155,16 @@ describe('centre controls', () => {
     expect(outerKeydown).toHaveBeenCalledTimes(1);
   });
 
+  test('Escape with the box open and Centra not displayed reaches the other listeners', () => {
+    const { window, document, toggle } = openBoxOn({ photos: [photo] }, 'photos', 'ph_1');
+    const outerKeydown = jest.fn();
+    document.addEventListener('keydown', outerKeydown);
+    toggle.style.display = 'none';
+    pressEscape(window, document.body);
+    expect(outerKeydown).toHaveBeenCalledTimes(1);
+    expect(outerKeydown.mock.calls[0][0].defaultPrevented).toBe(false);
+  });
+
   test('the end of the selection hides the control, moves its focus to fit and the next selection finds the box closed', () => {
     const { window, document, control, toggle, horizontal } = openBoxOn({ photos: [photo] }, 'photos', 'ph_1');
     horizontal.focus();
@@ -192,7 +203,11 @@ describe('centre controls', () => {
   });
 
   test('the compact layout rules live in canvas.css only', () => {
-    expect(readCss('canvas')).toContain(compactQuery);
+    const compactRules = mediaBlock(readCss('canvas'), compactQuery);
+    expect(ruleBody(compactRules, '.zoom-controls.has-selection .zoom-indicator')).toMatch(/display:\s*none/);
+    expect(ruleBody(compactRules, '.centre-control .centre-toggle')).toMatch(/display:\s*inline-flex/);
+    expect(ruleBody(compactRules, '.centre-options')).toMatch(/display:\s*none/);
+    expect(ruleBody(compactRules, ".centre-toggle[aria-expanded='true'] + .centre-options")).toMatch(/display:\s*flex/);
     expect(readCss('mobile')).not.toContain('.centre-');
   });
 });

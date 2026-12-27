@@ -183,8 +183,8 @@
     }
     selection = { kind, id };
     buildControls(descriptor, id);
-    refresh();
     notifyChange();
+    refresh();
   }
 
   /**
