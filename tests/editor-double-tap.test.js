@@ -178,6 +178,124 @@ describe('double tap on a text opens the Text panel in edit mode', () => {
   });
 });
 
+describe('a double tap on a text whose second tap lands on the delete button', () => {
+  const tapPosition = { clientX: 100, clientY: 100 };
+  let app;
+  let text;
+
+  beforeEach(() => {
+    app = openEditor();
+    app.window.editor.addTextElement(10, 10);
+    app.window.editor.clearSelection();
+    text = app.canvas.querySelector('.text-el');
+  });
+
+  afterEach(() => {
+    app.window.PointerDrag.cancelActive();
+    jest.restoreAllMocks();
+  });
+
+  const deleteButton = () => app.window.document.querySelector('.layer-delete-btn');
+  const textCount = () => app.window.APP_STATE.textElements.length;
+  const isEditing = () => text.isConnected && text.classList.contains('editing');
+
+  function tapOn(target, { detail = 1, holdMs = 0 } = {}) {
+    firePointer(target, 'pointerdown', tapPosition);
+    app.clock.now += holdMs;
+    firePointer(target, 'pointerup', tapPosition);
+    click(app.window, target, { ...tapPosition, detail });
+  }
+
+  test('keeps the text and opens it for editing', () => {
+    const undoSteps = app.window.APP_STATE.undoStack.length;
+    tapOn(text);
+    app.clock.now += 350;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(1);
+    expect(isEditing()).toBe(true);
+    expect(app.window.document.getElementById('panel-text').hidden).toBe(false);
+    expect(app.canvas.classList.contains('text-tool-active')).toBe(false);
+    expect(app.window.APP_STATE.undoStack).toHaveLength(undoSteps);
+  });
+
+  test('counts the time from the start of the second press, not from its release', () => {
+    tapOn(text);
+    app.clock.now += 200;
+    tapOn(deleteButton(), { holdMs: 600 });
+    expect(textCount()).toBe(1);
+    expect(isEditing()).toBe(true);
+  });
+
+  test('a first tap whose finger moved a little still keeps the text', () => {
+    firePointer(text, 'pointerdown', tapPosition);
+    click(app.window, text, { clientX: 105, clientY: 100, detail: 1 });
+    app.clock.now += 200;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(1);
+    expect(isEditing()).toBe(true);
+  });
+
+  test('a slower double click that the browser reports as such opens the text too', () => {
+    tapOn(text);
+    app.clock.now += 450;
+    tapOn(deleteButton(), { detail: 2 });
+    expect(textCount()).toBe(1);
+    expect(isEditing()).toBe(true);
+  });
+
+  test('a third quick tap on the delete button keeps the text', () => {
+    tapOn(text);
+    app.clock.now += 300;
+    tapOn(deleteButton());
+    app.clock.now += 300;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(1);
+    expect(isEditing()).toBe(true);
+  });
+
+  test('a separate tap on the delete button removes the text', () => {
+    tapOn(text);
+    app.clock.now += 351;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(0);
+  });
+
+  test('a separate tap on the delete button removes the text after the editing opened this way', () => {
+    tapOn(text);
+    app.clock.now += 100;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(1);
+    app.clock.now += 351;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(0);
+  });
+
+  test('a tap on another text does not protect the selected one', () => {
+    app.window.editor.addTextElement(50, 50);
+    tapOn(text);
+    app.window.editor.selectTextElement(app.window.APP_STATE.textElements[1].id);
+    app.clock.now += 100;
+    tapOn(deleteButton());
+    expect(textCount()).toBe(1);
+    expect(text.isConnected).toBe(true);
+  });
+
+  test('a click without a pointer removes the text at once', () => {
+    tapOn(text);
+    deleteButton().click();
+    expect(textCount()).toBe(0);
+  });
+
+  test('on a sticker a quick second tap on the delete button still removes it', () => {
+    app.window.editor.addSticker('A');
+    app.window.editor.clearSelection();
+    tapOn(app.canvas.querySelector('.sticker-el'));
+    app.clock.now += 100;
+    tapOn(deleteButton(), { detail: 2 });
+    expect(app.window.APP_STATE.stickers).toHaveLength(0);
+  });
+});
+
 describe('a text created with the toolbar Text tool', () => {
   let app;
   let focusSpy;

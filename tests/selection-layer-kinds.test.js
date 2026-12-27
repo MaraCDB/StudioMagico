@@ -326,6 +326,8 @@ describe('selection layer for every element type', () => {
 
     test('textElements: the tap whose click selects the text keeps it, a tap on delete removes it', () => {
       const { window, layer, canvas } = app;
+      const clock = { now: 1000 };
+      jest.spyOn(window.Date, 'now').mockImplementation(() => clock.now);
       const id = window.editor.addTextElement(45, 45);
       window.editor.clearSelection();
 
@@ -336,6 +338,7 @@ describe('selection layer for every element type', () => {
       clickOfTap(layer.querySelector('.layer-delete-btn'));
       expect(window.APP_STATE.textElements).toHaveLength(1);
 
+      clock.now += 351;
       const deleteButton = layer.querySelector('.layer-delete-btn');
       press(deleteButton);
       clickOfTap(deleteButton);

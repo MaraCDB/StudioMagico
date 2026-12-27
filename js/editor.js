@@ -1872,7 +1872,10 @@ window.editor = {
       handles: 'none',
       rotate: false,
       remove: true,
-      removeElement: (id) => this._removeTextElement(id)
+      removeElement: (id, press) => {
+        if (DoubleTap.continuesDoubleTap(this._elementNode('textElements', id), press)) this._openTextForEditing(id);
+        else this._removeTextElement(id);
+      }
     });
     layer.registerKind('stickers', {
       getBox: (id) => this._topLeftElementBox('stickers', id),
@@ -3015,6 +3018,11 @@ window.editor = {
     } catch { /* selection può fallire se vuoto */ }
   },
 
+  _openTextForEditing(id) {
+    if (window.tools && window.tools.text) window.tools.text.openForEditing();
+    this.startEditingTextElement(id);
+  },
+
   /**
    * Builds the .text-el div with its contenteditable content
    * and attaches every handler.
@@ -3081,8 +3089,7 @@ window.editor = {
     DoubleTap.onDoubleTap(el, (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (window.tools && window.tools.text) window.tools.text.openForEditing();
-      this.startEditingTextElement(data.id);
+      this._openTextForEditing(data.id);
     });
 
     this._attachTextDrag(el, data);

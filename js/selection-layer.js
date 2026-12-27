@@ -29,6 +29,7 @@
   let teardown = null;
   let draggedControl = null;
   let pressedTarget = null;
+  let pressedAt = 0;
   let notifyChange = () => {};
   let discardSnapshot = () => {};
 
@@ -161,10 +162,11 @@
    *   rotate: boolean,
    *   remove: boolean,
    *   update?: function(string, object, {snapshot: boolean}): boolean,
-   *   removeElement?: function(string): void,
+   *   removeElement?: function(string, {startedAt: number, clickCount: number}): void,
    *   extraButtons?: Array<{className: string, label: string, ariaLabel: string, visible: function(string): boolean, onClick: function(string): void}>
    * }} descriptor getBox heightPct is in sheet-width units; scaleLimits returns the widthPct range of a centre resize
    *   for an element id, default 5 to 95; update returns true when the element changed;
+   *   removeElement also gets the press on the delete button: start time in ms and click count, 0 without a pointer;
    *   an extra button label is trusted markup
    */
   function registerKind(kind, descriptor) {
@@ -311,6 +313,7 @@
 
   function rememberPressedTarget(event) {
     pressedTarget = event.target;
+    pressedAt = Date.now();
   }
 
   function attachButtonPress(buttonEl, onPress) {
@@ -318,7 +321,7 @@
     buttonEl.addEventListener('click', (event) => {
       event.stopPropagation();
       const hasOwnPress = event.detail === 0 || buttonEl.contains(pressedTarget);
-      if (selection && hasOwnPress) onPress(selection.id);
+      if (selection && hasOwnPress) onPress(selection.id, { startedAt: pressedAt, clickCount: event.detail });
     });
   }
 
@@ -363,8 +366,8 @@
     }
     let removeEl = null;
     if (descriptor.remove) {
-      removeEl = createButton('layer-delete-btn', (selectedId) => {
-        descriptor.removeElement(selectedId);
+      removeEl = createButton('layer-delete-btn', (selectedId, press) => {
+        descriptor.removeElement(selectedId, press);
         refresh();
       });
       removeEl.textContent = '×';
