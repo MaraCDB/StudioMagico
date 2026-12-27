@@ -17,6 +17,7 @@ beforeEach(() => useApp(loadApp(phoneViewport)));
 
 const hint = () => document.getElementById('scroll-hint');
 const isVisible = () => hint().classList.contains('is-visible');
+const isEntering = () => hint().classList.contains('is-entering');
 const offset = () => hint().style.getPropertyValue('--scroll-hint-offset');
 const freeRow = () => document.querySelector(freeRowSelector);
 const nextFrame = () => new Promise((resolve) => window.requestAnimationFrame(() => resolve()));
@@ -134,11 +135,33 @@ describe('while the screen is entering', () => {
     layOut(row, contentBelow);
     await scrollPage();
     expect(isVisible()).toBe(false);
+    expect(isEntering()).toBe(true);
     expect(screen.getAnimations).toHaveBeenLastCalledWith();
 
     animation.playState = 'finished';
     await dispatch(screen, 'animationend');
     expect(isVisible()).toBe(true);
+    expect(isEntering()).toBe(false);
+  });
+
+  test('the arrow that hides at the end of the page keeps its fade', async () => {
+    const row = await showArrow();
+    layOut(row, { contentBottom: 630, rowTop: 630, rowBottom: 700 });
+    await scrollPage();
+    expect(isVisible()).toBe(false);
+    expect(isEntering()).toBe(false);
+  });
+
+  test('a screen that is left while entering is no longer entering', async () => {
+    const row = stepRow();
+    row.closest('.wizard-step').getAnimations = () => [{ playState: 'running' }];
+    layOut(row, contentBelow);
+    await scrollPage();
+    expect(isEntering()).toBe(true);
+
+    row.getClientRects = () => [];
+    await scrollPage();
+    expect(isEntering()).toBe(false);
   });
 
   test('a cancelled animation shows the arrow', async () => {
@@ -231,7 +254,7 @@ describe('when the arrow recalculates', () => {
     expect(offset()).toBe('62px');
   });
 
-  test('after a section changes size', async () => {
+  test('at once after a section changes size, before the next frame', async () => {
     const observers = [];
     const appWindow = createAppWindow(phoneViewport);
     appWindow.ResizeObserver = class {
@@ -256,12 +279,17 @@ describe('when the arrow recalculates', () => {
     expect(sectionObservers).toHaveLength(1);
     expect(sectionObservers[0].targets.map((target) => target.id)).toEqual(['step1', 'step2', 'step3', 'screen-free']);
 
-    layOut(stepRow(), contentBelow);
+    const row = stepRow();
+    layOut(row, contentBelow);
     await nextFrame();
     expect(isVisible()).toBe(false);
     sectionObservers[0].callback([]);
-    await nextFrame();
     expect(isVisible()).toBe(true);
+
+    row.closest('.wizard-step').getAnimations = () => [{ playState: 'running' }];
+    sectionObservers[0].callback([]);
+    expect(isVisible()).toBe(false);
+    expect(isEntering()).toBe(true);
   });
 
   test('once per frame, however many events arrive', async () => {

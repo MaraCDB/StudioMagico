@@ -66,7 +66,7 @@ In Crea libero with "Tinta unita" the previous sibling of `nav` is the hidden gr
 
 Each screen enters with `fadeUp`, which shifts it by up to 24 px for half a second. In the first prototype the arrow followed that movement and entered the navigation row by 9 to 13 px.
 
-The moving element is `nav.closest('.wizard-step, .free-container')`. The arrow stays hidden while one of that element's own `getAnimations()` has `playState === 'running'`, and the state is recalculated when the animation ends or is cancelled. The play state matters, not the length of the list: fill mode `both` keeps finished animations in it. Without an animation, or without `getAnimations`, the arrow can show at once.
+The moving element is `nav.closest('.wizard-step, .free-container')`. The arrow stays hidden while one of that element's own `getAnimations()` has `playState === 'running'`, and the state is recalculated when the animation ends or is cancelled. The play state matters, not the length of the list: fill mode `both` keeps finished animations in it. Without an animation, or without `getAnimations`, the arrow can show at once. At a step change the arrow disappears at once, without the fade, and stops receiving taps in the same moment.
 
 Measured: never visible while the animation runs, one single appearance about 15 ms after it ends, 12 px from the row. With reduced motion the CSS removes the animation and the arrow is there from the first frame.
 
@@ -94,7 +94,7 @@ The icon moves by 4 px, 1.2 s per bounce, three times at each appearance, then i
 
 ### When it recalculates
 
-At most once per frame, after: window `scroll` and `resize`; document `focusin`, `focusout`, `animationend`, `animationcancel`; a size change of `#step1`, `#step2`, `#step3` or `#screen-free`. The last one covers step changes, "Misura libera", "Sfumatura" and images that load late, which send no event of their own.
+At most once per frame, after: window `scroll` and `resize`; document `focusin`, `focusout`, `animationend`, `animationcancel`; a size change of `#step1`, `#step2`, `#step3` or `#screen-free`. The last one covers step changes, "Misura libera", "Sfumatura" and images that load late, which send no event of their own. A size change is the exception to the once per frame: it recalculates before the paint, not in the next frame.
 
 ### Accessibility and print
 

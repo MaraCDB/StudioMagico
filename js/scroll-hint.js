@@ -1,5 +1,6 @@
 (function (root) {
   const visibleClass = 'is-visible';
+  const enteringClass = 'is-entering';
   const offsetProperty = '--scroll-hint-offset';
   const navigationRowSelector = '#wizard .nav-buttons, #screen-free .nav-buttons';
   const enteringSelector = '.wizard-step, .free-container';
@@ -45,10 +46,12 @@
   function update() {
     const row = root.LayoutMode.isMobile() ? findNavigationRow() : undefined;
     const measures = row && measure(row);
+    const isScreenEntering = Boolean(row) && isEntering(row);
     const isVisible = Boolean(measures)
       && measures.remaining > minimumRemainingPixels
       && !isTyping()
-      && !isEntering(row);
+      && !isScreenEntering;
+    hint.classList.toggle(enteringClass, isScreenEntering);
     hint.classList.toggle(visibleClass, isVisible);
     if (isVisible) hint.style.setProperty(offsetProperty, `${root.innerHeight - measures.anchor}px`);
   }
@@ -71,7 +74,7 @@
 
   function observeSectionSizes() {
     if (typeof root.ResizeObserver !== 'function') return;
-    const observer = new root.ResizeObserver(scheduleUpdate);
+    const observer = new root.ResizeObserver(update);
     observedSectionIds.forEach((id) => observer.observe(root.document.getElementById(id)));
   }
 

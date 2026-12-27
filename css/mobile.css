@@ -481,6 +481,10 @@
     transition: opacity 0.2s ease;
   }
 
+  .scroll-hint.is-entering {
+    transition: none;
+  }
+
   .scroll-hint.is-visible .ui-icon {
     animation: scroll-hint-bounce 1.2s ease-in-out 3;
   }

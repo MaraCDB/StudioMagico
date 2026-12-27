@@ -38,6 +38,10 @@ describe('the phone arrow that says there is more below', () => {
     expect(visible).not.toMatch(/0\.4s/);
   });
 
+  test('disappears at once while a screen enters', () => {
+    expect(ruleBody(mobileBlock, '.scroll-hint.is-entering')).toMatch(/transition:\s*none;/);
+  });
+
   test.each(['.scroll-hint:hover', '.scroll-hint:active'])('%s does not move', (selector) => {
     expect(ruleBody(mobileBlock, selector)).toMatch(/transform:\s*none;/);
   });
