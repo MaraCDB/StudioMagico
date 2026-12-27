@@ -236,16 +236,13 @@ const LETTERING_SHAPES = {
   }
 };
 const LETTERING_LEGACY_STYLES = { bubble: 'pill' };
-const SELECTION_NODE_SELECTORS = {
+const LAYER_NODE_SELECTORS = {
   photos: '.photo-el',
   kitPieces: '.kitpiece-el',
   badges: '.badge-el',
   letterings: '.lettering-el',
   textElements: '.text-el',
-  stickers: '.sticker-el'
-};
-const LAYER_NODE_SELECTORS = {
-  ...SELECTION_NODE_SELECTORS,
+  stickers: '.sticker-el',
   shapes: '.shape-el',
   tapes: '.tape-el'
 };
@@ -490,6 +487,7 @@ window.editor = {
     this._bindLayerButtons();
     this._bindCentreControl();
     this._attachZoomRowGuard();
+    this._attachSelectingTapGuard();
     window.SheetStage.setSheetSize(
       window.SheetStage.sheetReferenceSize(state.tipo, { orientation, freeSize: state.freeSize })
     );
@@ -1312,6 +1310,19 @@ window.editor = {
     }, true);
   },
 
+  _attachSelectingTapGuard() {
+    if (this._selectingTapGuardAttached) return;
+    this._selectingTapGuardAttached = true;
+    document.addEventListener('click', (event) => {
+      const selected = this.selectedElement();
+      if (!selected || !event.target.closest || !event.target.closest('#card-canvas')) return;
+      const node = this._elementNode(selected.kind, selected.id);
+      if (!node || node.contains(event.target)) return;
+      const press = window.SelectionLayer.ownPress(node, event);
+      if (press && press.clickCount > 0) event.stopPropagation();
+    }, true);
+  },
+
   _continuesTextDoubleTap({ startedAt, clickCount }) {
     const selected = this.selectedElement();
     if (!selected || selected.kind !== 'textElements') return false;
@@ -1925,7 +1936,7 @@ window.editor = {
   _elementNode(kind, id) {
     const canvas = document.getElementById('card-canvas');
     if (!canvas) return null;
-    return [...canvas.querySelectorAll(SELECTION_NODE_SELECTORS[kind])].find(el => el.dataset.id === id) || null;
+    return [...canvas.querySelectorAll(LAYER_NODE_SELECTORS[kind])].find(el => el.dataset.id === id) || null;
   },
 
   _isFilledFrame(id) {
