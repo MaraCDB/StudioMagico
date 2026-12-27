@@ -2,6 +2,10 @@
   display: none;
 }
 
+.scroll-hint {
+  display: none;
+}
+
 .sheet-handle,
 .sheet-close {
   display: none;
@@ -448,6 +452,46 @@
 
   @media (prefers-reduced-motion: reduce) {
     .rotate-hint-icon {
+      animation: none;
+    }
+  }
+
+  .scroll-hint {
+    position: fixed;
+    bottom: calc(var(--scroll-hint-offset, 0px) + 12px);
+    left: 50%;
+    z-index: 30;
+    display: inline-flex;
+    margin-left: calc(var(--ui-touch-target) / -2);
+    background: var(--ui-paper);
+    border-radius: 50%;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0s 0.4s;
+  }
+
+  .scroll-hint:hover,
+  .scroll-hint:active {
+    transform: none;
+  }
+
+  .scroll-hint.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.2s ease;
+  }
+
+  .scroll-hint.is-visible .ui-icon {
+    animation: scroll-hint-bounce 1.2s ease-in-out 3;
+  }
+
+  @keyframes scroll-hint-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-hint.is-visible .ui-icon {
       animation: none;
     }
   }
