@@ -589,6 +589,7 @@
     left: auto;
     bottom: var(--frame-edge);
     width: clamp(240px, 100vw - 380px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px), 320px);
+    padding-top: var(--ui-touch-target);
     border-radius: 22px 0 0 0;
     animation-name: sheetSlide;
   }

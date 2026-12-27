@@ -1256,8 +1256,7 @@ window.editor = {
     const tape = this._elementData('tapes', id);
     tape[`${coordinate}1`] += shift;
     tape[`${coordinate}2`] += shift;
-    const node = [...document.querySelectorAll(`#card-canvas ${LAYER_NODE_SELECTORS.tapes}`)]
-      .find(el => el.dataset.tapeId === id);
+    const node = document.querySelector(`#card-canvas .tape-el[data-tape-id="${window.SafeValues.escapeSelectorValue(id)}"]`);
     if (node) this._placeNode(node, tape.x1, tape.y1);
   },
 

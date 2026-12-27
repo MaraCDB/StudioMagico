@@ -147,6 +147,11 @@ describe('editor tool tray stylesheets', () => {
     });
   });
 
+  test('the landscape phone tape popup keeps its swatches below the close button', () => {
+    const landscape = mediaBlock(readCss('mobile'), '@media screen and (orientation: landscape) and (max-height: 500px) {');
+    expect(ruleBody(landscape, 'body[class*="mode-editor-"] #tape-popup')).toContain('padding-top: var(--ui-touch-target);');
+  });
+
   test('a narrow window with a mouse tightens the zoom controls of a zoomed sheet with a selection', () => {
     const narrowMouse = mediaBlock(canvasCss, '@media (max-width: 900px) and (pointer: fine) {');
     expect(ruleBody(narrowMouse, '#canvas-wrapper.is-zoomed .zoom-controls.has-selection')).toMatch(/gap:\s*4px/);
