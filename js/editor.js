@@ -5874,7 +5874,7 @@ window.editor = {
     const btn = document.getElementById('path-drafts');
     if (!btn) return;
     const list = (typeof window.getDrafts === 'function') ? window.getDrafts() : [];
-    this._refreshCountNote(btn, '#drafts-count', list.length, 'Riprendi bozza', ['bozza salvata', 'bozze salvate']);
+    this._refreshCountNote(btn, '#drafts-count', list.length, 'Bozze', ['bozza salvata', 'bozze salvate']);
   },
 
   /** Format compatto DD/MM HH:MM di un timestamp. @private */

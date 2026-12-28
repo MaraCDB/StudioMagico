@@ -145,7 +145,7 @@ describe('home screen', () => {
     const { document } = loadApp(size);
     const drafts = document.getElementById('path-drafts');
     const templates = document.getElementById('path-my-tpls');
-    [[drafts, 'icon-drafts.png', 'Riprendi bozza'], [templates, 'icon-templates.png', 'I miei modelli']].forEach(
+    [[drafts, 'icon-drafts.png', 'Bozze'], [templates, 'icon-templates.png', 'I miei modelli']].forEach(
       ([button, file, label]) => {
         const icon = button.querySelector(`img[src$="${file}"]`);
         expect(icon).not.toBeNull();
@@ -155,6 +155,12 @@ describe('home screen', () => {
     );
     expect(document.getElementById('drafts-count')).not.toBeNull();
     expect(document.getElementById('my-tpls-count')).not.toBeNull();
+  });
+
+  test('the old drafts label is gone', () => {
+    ['index.html', 'js/editor.js'].forEach((file) => {
+      expect(fs.readFileSync(path.join(__dirname, '..', file), 'utf8')).not.toContain('Riprendi bozza');
+    });
   });
 
   test('no emoji on home', () => {
@@ -355,9 +361,9 @@ describe('home stylesheet', () => {
 
     test('portrait sizes follow the screen height', () => {
       expect(ruleBody(block, '.path-card')).toContain('width: min(62cqw, 240px)');
-      expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(56px, 11cqh, 120px)');
+      expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(56px, calc(11cqh - 6px), 120px)');
       expect(ruleBody(block, '.pedina .path-name')).toContain('font-size: clamp(16px, 2.6cqh, 22px)');
-      expect(ruleBody(block, '.menu-paths')).toContain('gap: clamp(6px, 1.2cqh, 16px)');
+      expect(ruleBody(block, '.menu-paths')).toContain('gap: 15px');
       const logo = ruleBody(block, 'body.mode-menu #header-logo');
       expect(logo).toContain('width: clamp(44px, 6cqh, 60px)');
       expect(logo).toContain('height: clamp(44px, 6cqh, 60px)');
@@ -370,10 +376,16 @@ describe('home stylesheet', () => {
       expect(ruleBody(block, '.menu-extra-icon')).toContain('width: clamp(22px, 4.2cqh, 32px)');
     });
 
-    test('notes on narrow phones leave room for the lab logo', () => {
-      const narrow = /@container\s*\(max-width:\s*375px\)\s*\{\s*\.menu-extras\s*\{([^}]*)\}/.exec(block);
-      expect(narrow).not.toBeNull();
-      expect(narrow[1]).toMatch(/padding-right:\s*36px/);
+    test('notes leave the lab corner free in portrait', () => {
+      const corner = 'calc(clamp(44px, 6cqh, 60px) + 8px)';
+      const narrow = ruleBody(block, '.menu-extras');
+      expect(narrow).toContain('justify-content: flex-start');
+      expect(narrow).toContain(`padding-right: ${corner}`);
+      const wide = /@container\s*\(min-width:\s*340px\)\s*\{\s*\.menu-extras\s*\{([^}]*)\}/.exec(block);
+      expect(wide).not.toBeNull();
+      expect(wide[1]).toContain('justify-content: center');
+      expect(wide[1]).toContain(`padding-left: ${corner}`);
+      expect(wide.index).toBeGreaterThan(block.indexOf('.menu-extras {'));
     });
 
     test('portrait cards drop the vertical offsets', () => {
@@ -386,6 +398,26 @@ describe('home stylesheet', () => {
       expect(ruleBody(block, '.menu-banner')).toMatch(/margin-top:\s*calc\(clamp\(44px, 6cqh, 60px\)/);
       expect(block).toMatch(/@container\s*\(min-width:\s*340px\)\s*\{\s*\.menu-banner\s*\{[^}]*margin-top:\s*0/);
     });
+  });
+
+  test('compact portrait block', () => {
+    const query = '(max-width: 760px) and (max-height: 620px) and (orientation: portrait), '
+      + '(max-width: 351px) and (orientation: portrait)';
+    const block = extractMediaBlock(css, query);
+    const card = ruleBody(block, '.path-card');
+    expect(card).toContain('width: min(58cqw, 240px)');
+    expect(card).toContain('padding: 12px 10px 8px');
+    expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(36px, calc((100cqh - 410px) / 3), 68px)');
+    expect(css.indexOf(query)).toBeGreaterThan(css.indexOf('(max-width: 760px) and (orientation: portrait)'));
+  });
+
+  test('low landscape block', () => {
+    const block = extractMediaBlock(css, '(orientation: landscape) and (max-height: 320px)');
+    expect(ruleBody(block, '.menu-banner')).toContain('--banner-height: 34px');
+    expect(ruleBody(block, '.path-card')).toContain('max-width: calc((100cqw - 190px) / 3)');
+    expect(ruleBody(block, '.pedina-box')).toContain('height: clamp(40px, calc(100cqh - 174px), 96px)');
+    expect(ruleBody(block, '.note')).toContain('padding-block: 4px');
+    expect(block).not.toMatch(/min-height/);
   });
 
   test('pedina names are uppercase and bold', () => {
@@ -506,7 +538,7 @@ describe('home notes count', () => {
     const { window, document, editor } = loadApp(size);
     const note = document.getElementById('path-drafts');
     const count = document.getElementById('drafts-count');
-    [[1, 'Riprendi bozza, 1 bozza salvata'], [3, 'Riprendi bozza, 3 bozze salvate']].forEach(([total, label]) => {
+    [[1, 'Bozze, 1 bozza salvata'], [3, 'Bozze, 3 bozze salvate']].forEach(([total, label]) => {
       window.getDrafts = () => items(total);
       editor._refreshDraftsMenuButton();
       expect(note.hidden).toBe(false);
