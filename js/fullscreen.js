@@ -15,7 +15,7 @@
    * Creates the landscape fullscreen controller.
    * It uses the native Fullscreen API and falls back to a pseudo-fullscreen body class when the API is missing or rejects.
    * @param {{doc?: Document, screenObj?: Screen, matchMediaFn?: (query: string) => MediaQueryList, bodyEl?: HTMLElement}} [options]
-   * @returns {{enter: () => Promise<void>, exit: () => Promise<void>, toggle: () => Promise<void>, getState: () => {active: boolean, native: boolean, pseudo: boolean, showRotateHint: boolean}, dismissRotateHint: () => void, onChange: (listener: (state: object) => void) => () => void}}
+   * @returns {{enter: (options?: {keepAcrossScreens?: boolean}) => Promise<void>, exit: () => Promise<void>, toggle: () => Promise<void>, getState: () => {active: boolean, native: boolean, pseudo: boolean, showRotateHint: boolean, keepsAcrossScreens: boolean}, dismissRotateHint: () => void, onChange: (listener: (state: object) => void) => () => void}}
    */
   function create({
     doc = root.document,
@@ -28,6 +28,7 @@
     let active = false;
     let native = false;
     let hintDismissed = false;
+    let keepsAcrossScreens = false;
     let lastSnapshot = '';
 
     function getState() {
@@ -37,6 +38,7 @@
         native,
         pseudo: active && !native,
         showRotateHint: active && portrait && !hintDismissed,
+        keepsAcrossScreens,
       };
     }
 
@@ -86,20 +88,25 @@
     function reset() {
       active = false;
       native = false;
+      keepsAcrossScreens = false;
       unlockOrientation();
       sync();
     }
 
     /**
      * Enters fullscreen, natively when possible, and tries to lock the orientation to landscape.
+     * With `keepAcrossScreens` it neither locks the orientation nor shows the rotate hint, and the state
+     * marks the fullscreen as one to keep across screens until it ends.
+     * @param {{keepAcrossScreens?: boolean}} [options]
      * @returns {Promise<void>}
      */
-    async function enter() {
-      hintDismissed = false;
+    async function enter({ keepAcrossScreens = false } = {}) {
+      hintDismissed = keepAcrossScreens;
       native = await requestNative();
       active = true;
+      keepsAcrossScreens = keepAcrossScreens;
       sync();
-      await lockLandscape();
+      if (!keepAcrossScreens) await lockLandscape();
     }
 
     /**

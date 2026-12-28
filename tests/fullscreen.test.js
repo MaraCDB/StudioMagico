@@ -171,4 +171,78 @@ describe('fullscreen mode', () => {
     setPortrait(true);
     expect(listener).toHaveBeenCalledTimes(callsAfterEnter + 1);
   });
+
+  test('kept fullscreen does not lock', async () => {
+    const { doc, orientation, controller } = createFakes();
+    await controller.enter({ keepAcrossScreens: true });
+    expect(doc.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+    expect(orientation.lock).not.toHaveBeenCalled();
+    expect(controller.getState()).toMatchObject({ active: true, native: true, keepsAcrossScreens: true });
+  });
+
+  test('kept fullscreen shows no rotate hint', async () => {
+    const { bodyEl, controller, setPortrait } = createFakes({ portrait: true });
+    await controller.enter({ keepAcrossScreens: true });
+    expect(controller.getState().showRotateHint).toBe(false);
+    setPortrait(false);
+    setPortrait(true);
+    expect(controller.getState().showRotateHint).toBe(false);
+    expect(bodyEl.classList.contains('rotate-hint-visible')).toBe(false);
+  });
+
+  test('kept fullscreen works in pseudo mode', async () => {
+    const { controller } = createFakes({ nativeApi: false });
+    await controller.enter({ keepAcrossScreens: true });
+    expect(controller.getState()).toMatchObject({
+      active: true,
+      pseudo: true,
+      keepsAcrossScreens: true,
+      showRotateHint: false,
+    });
+  });
+
+  test.each([
+    ['enter', (controller) => controller.enter()],
+    ['toggle', (controller) => controller.toggle()],
+  ])('plain %s locks and does not keep across screens', async (_name, open) => {
+    const { orientation, controller } = createFakes();
+    await open(controller);
+    expect(controller.getState()).toMatchObject({ active: true, keepsAcrossScreens: false });
+    expect(orientation.lock).toHaveBeenCalledWith('landscape');
+  });
+
+  test('plain enter over a kept fullscreen drops the mark and brings the hint back', async () => {
+    const { orientation, controller } = createFakes({ portrait: true });
+    await controller.enter({ keepAcrossScreens: true });
+    await controller.enter();
+    expect(controller.getState()).toMatchObject({ keepsAcrossScreens: false, showRotateHint: true });
+    expect(orientation.lock).toHaveBeenCalledWith('landscape');
+  });
+
+  test('exit forgets the mark', async () => {
+    const { controller } = createFakes({ portrait: true });
+    await controller.enter({ keepAcrossScreens: true });
+    await controller.exit();
+    expect(controller.getState().keepsAcrossScreens).toBe(false);
+    await controller.enter();
+    expect(controller.getState()).toMatchObject({ showRotateHint: true, keepsAcrossScreens: false });
+  });
+
+  test('native exit forgets the mark', async () => {
+    const { controller, nativeExit } = createFakes();
+    await controller.enter({ keepAcrossScreens: true });
+    nativeExit();
+    expect(controller.getState()).toMatchObject({ active: false, keepsAcrossScreens: false });
+  });
+
+  test('the mark reaches listeners with the active state, after the browser has answered', async () => {
+    const { controller } = createFakes();
+    const listener = jest.fn();
+    controller.onChange(listener);
+    const entering = controller.enter({ keepAcrossScreens: true });
+    expect(controller.getState()).toMatchObject({ active: false, keepsAcrossScreens: false });
+    await entering;
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenLastCalledWith(expect.objectContaining({ active: true, keepsAcrossScreens: true }));
+  });
 });
