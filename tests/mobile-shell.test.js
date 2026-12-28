@@ -1,5 +1,6 @@
 const { loadApp, createAppWindow, bootApp, evaluateMediaQuery } = require('./helpers/load-app');
 const { readCss } = require('./helpers/read-css');
+const { mediaBlock, ruleBody } = require('./helpers/css-rules');
 
 const menuOrder = [
   'action-btn-print',
@@ -736,5 +737,190 @@ describe('fullscreen exit button outside the editor', () => {
 
   test('is never shown inside the editor', () => {
     expect(readCss('base')).toMatch(/body\[class\*="mode-editor-"\] #btn-fullscreen-exit\s*\{\s*display:\s*none;/);
+  });
+});
+
+describe('fullscreen button on the home', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const phone = { width: 390, height: 844 };
+
+  const byId = (app, id) => app.document.getElementById(id);
+  const enterButtonOf = (app) => byId(app, 'btn-fullscreen-enter');
+  const exitButtonOf = (app) => byId(app, 'btn-fullscreen-exit');
+  const isFullscreen = (app) => app.document.body.classList.contains('fullscreen-active');
+
+  function setNativeElement(app, element) {
+    Object.defineProperty(app.document, 'fullscreenElement', { value: element, configurable: true });
+  }
+
+  function changeNativeFullscreen(app, element) {
+    setNativeElement(app, element);
+    app.document.dispatchEvent(new app.window.Event('fullscreenchange'));
+  }
+
+  async function enterFromHome(app) {
+    enterButtonOf(app).click();
+    await flush();
+  }
+
+  test('sits in the header right after the exit button', () => {
+    const app = loadApp(phone);
+    const button = enterButtonOf(app);
+    expect(button.parentElement.matches('.app-header')).toBe(true);
+    expect(button.previousElementSibling).toBe(exitButtonOf(app));
+    expect(button.getAttribute('aria-label')).toBe('Schermo intero');
+    expect(button.querySelector('svg.ui-icon-corners-out')).not.toBeNull();
+  });
+
+  test.each([
+    [390, 844],
+    [844, 390],
+  ])('shows on a %ix%i phone, without the exit button', (width, height) => {
+    const app = loadApp({ width, height });
+    expect(enterButtonOf(app).hidden).toBe(false);
+    expect(exitButtonOf(app).hidden).toBe(true);
+  });
+
+  test('is absent on the computer', () => {
+    expect(enterButtonOf(loadApp({ width: 1280, height: 800 })).hidden).toBe(true);
+  });
+
+  test('enters fullscreen without the rotate hint and swaps the buttons', async () => {
+    const app = loadApp(phone);
+    await enterFromHome(app);
+    expect(isFullscreen(app)).toBe(true);
+    expect(app.document.body.classList.contains('rotate-hint-visible')).toBe(false);
+    expect(enterButtonOf(app).hidden).toBe(true);
+    expect(exitButtonOf(app).hidden).toBe(false);
+  });
+
+  test('moves the focus to the button that takes the place of the focused one', async () => {
+    const app = loadApp(phone);
+    enterButtonOf(app).focus();
+    await enterFromHome(app);
+    expect(app.document.activeElement).toBe(exitButtonOf(app));
+    exitButtonOf(app).click();
+    await flush();
+    expect(app.document.activeElement).toBe(enterButtonOf(app));
+  });
+
+  test('leaves the focus on another element', async () => {
+    const app = loadApp(phone);
+    const card = byId(app, 'path-wizard');
+    card.focus();
+    await enterFromHome(app);
+    expect(app.document.activeElement).toBe(card);
+  });
+
+  test.each([
+    '_showWizard',
+    '_showColora',
+    '_showScreenFree',
+    '_showDrafts',
+    '_showMyTemplates',
+    '_showMenu',
+  ])('stays on after %s', async (showScreen) => {
+    const app = loadApp(phone);
+    await enterFromHome(app);
+    app.window.editor[showScreen]();
+    await flush();
+    expect(isFullscreen(app)).toBe(true);
+    expect(exitButtonOf(app).hidden).toBe(false);
+  });
+
+  test('stays on through the editor', async () => {
+    const app = loadApp(phone);
+    await enterFromHome(app);
+    startEditor(app.window, 'biglietto');
+    app.window.editor.exitEditor();
+    await flush();
+    expect(isFullscreen(app)).toBe(true);
+  });
+
+  test('is left from another screen with the exit button', async () => {
+    const app = loadApp(phone);
+    await enterFromHome(app);
+    app.window.editor._showWizard();
+    expect(isFullscreen(app)).toBe(true);
+    exitButtonOf(app).click();
+    await flush();
+    expect(isFullscreen(app)).toBe(false);
+    expect(enterButtonOf(app).hidden).toBe(false);
+  });
+
+  test('belongs to the editor once restarted there', async () => {
+    const app = loadApp(phone);
+    await enterFromHome(app);
+    startEditor(app.window, 'biglietto');
+    byId(app, 'btn-fullscreen').click();
+    await flush();
+    expect(isFullscreen(app)).toBe(false);
+    byId(app, 'btn-fullscreen').click();
+    await flush();
+    expect(isFullscreen(app)).toBe(true);
+    app.window.editor.exitEditor();
+    await flush();
+    expect(isFullscreen(app)).toBe(false);
+  });
+
+  test('is not lost when the screen changes during a slow request', async () => {
+    const app = loadApp(phone);
+    let grantRequest;
+    app.document.documentElement.requestFullscreen = jest.fn(() => new Promise((resolve) => {
+      grantRequest = resolve;
+    }));
+    enterButtonOf(app).click();
+    app.window.editor._showWizard();
+    setNativeElement(app, app.document.documentElement);
+    grantRequest();
+    await flush();
+    expect(isFullscreen(app)).toBe(true);
+    app.window.editor._showColora();
+    await flush();
+    expect(isFullscreen(app)).toBe(true);
+  });
+
+  test('swaps the buttons back after a native exit', async () => {
+    const app = loadApp(phone);
+    app.document.documentElement.requestFullscreen = jest.fn(() => {
+      setNativeElement(app, app.document.documentElement);
+      return Promise.resolve();
+    });
+    await enterFromHome(app);
+    expect(exitButtonOf(app).hidden).toBe(false);
+    changeNativeFullscreen(app, null);
+    expect(enterButtonOf(app).hidden).toBe(false);
+    expect(exitButtonOf(app).hidden).toBe(true);
+  });
+
+  test('gives way to the exit button on a native fullscreen the app did not start', () => {
+    const app = loadApp(phone);
+    changeNativeFullscreen(app, app.document.documentElement);
+    expect(enterButtonOf(app).hidden).toBe(true);
+    expect(exitButtonOf(app).hidden).toBe(false);
+  });
+
+  test('ends and hides on the computer layout, then comes back on the phone one', async () => {
+    const app = openEditorWithResizableViewport(390, 844);
+    app.window.editor._showMenu();
+    await enterFromHome(app);
+    app.resize(1280, 800);
+    await flush();
+    expect(isFullscreen(app)).toBe(false);
+    expect(enterButtonOf(app).hidden).toBe(true);
+    app.resize(390, 844);
+    expect(enterButtonOf(app).hidden).toBe(false);
+  });
+
+  test('CSS keeps it on the home and takes the exit button out of the header rows', () => {
+    const css = readCss('base');
+    const narrow = mediaBlock(css, '@media (max-width: 760px)');
+    expect(ruleBody(css, 'body:not(.mode-menu) #btn-fullscreen-enter')).toMatch(/display:\s*none/);
+    const exitRule = ruleBody(narrow, 'body:not(.mode-menu) #btn-fullscreen-exit');
+    expect(exitRule).toMatch(/position:\s*absolute/);
+    expect(exitRule).toMatch(/top:\s*14px/);
+    expect(exitRule).toContain('right: max(16px, env(safe-area-inset-right, 0px))');
+    expect(ruleBody(narrow, 'body:not(.mode-menu):not([class*="mode-editor-"]) .app-header'))
+      .toMatch(/position:\s*relative/);
   });
 });

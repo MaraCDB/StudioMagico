@@ -449,7 +449,7 @@ window.editor = {
 
     // 1. nascondi tutte le altre schermate, mostra editor
     //    (l'editor è raggiungibile da wizard / screen-colora / screen-free /
-    //    riprendi bozza / i miei template — qualsiasi screen visibile prima
+    //    bozze / i miei template — qualsiasi screen visibile prima
     //    deve sparire altrimenti l'editor si apre "sotto")
     const screenMenu    = document.getElementById('screen-menu');
     const screenFree    = document.getElementById('screen-free');
@@ -4716,7 +4716,8 @@ window.editor = {
   },
 
   /**
-   * Replaces the body mode classes with the requested one and leaves fullscreen.
+   * Replaces the body mode classes with the requested one and leaves fullscreen,
+   * unless it was started from the home, which stays on.
    * The mode-* classes let the CSS hide the step bar outside the wizard flow.
    * @param {string} mode Mode name without the "mode-" prefix.
    */
@@ -4728,7 +4729,7 @@ window.editor = {
     );
     if (mode) document.body.classList.add('mode-' + mode);
     if (window.MobileShell) {
-      window.MobileShell.exitFullscreen();
+      window.MobileShell.exitFullscreenOnScreenChange();
       const state = window.APP_STATE;
       window.MobileShell.setModeChip(state && state.freeMode ? 'libero' : state && state.tipo);
     }

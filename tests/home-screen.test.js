@@ -297,6 +297,7 @@ describe('home stylesheet', () => {
     expect(header).toMatch(/pointer-events:\s*none/);
     expect(header).toMatch(/top:\s*var\(--frame-edge\)/);
     expect(ruleBody(css, 'body.mode-menu #header-logo')).toMatch(/pointer-events:\s*auto/);
+    expect(css).toMatch(/body\.mode-menu #btn-fullscreen-enter,\s*body\.mode-menu #btn-fullscreen-exit\s*\{/);
     expect(ruleBody(css, 'body.mode-menu #btn-fullscreen-exit')).toMatch(/pointer-events:\s*auto/);
   });
 

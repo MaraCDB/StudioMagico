@@ -263,11 +263,14 @@ body.mode-editor-colora .step-bar {
   display: none;
 }
 
+#btn-fullscreen-enter[hidden],
+body:not(.mode-menu) #btn-fullscreen-enter,
 #btn-fullscreen-exit[hidden],
 body[class*="mode-editor-"] #btn-fullscreen-exit {
   display: none;
 }
 
+#btn-fullscreen-enter,
 #btn-fullscreen-exit {
   margin-left: auto;
 }
@@ -614,6 +617,16 @@ body.modal-open {
     align-items: flex-start;
     gap: 10px;
     padding: 10px 16px;
+  }
+
+  body:not(.mode-menu):not([class*="mode-editor-"]) .app-header {
+    position: relative;
+  }
+
+  body:not(.mode-menu) #btn-fullscreen-exit {
+    position: absolute;
+    top: 14px;
+    right: max(16px, env(safe-area-inset-right, 0px));
   }
 
   .step-label {

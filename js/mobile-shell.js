@@ -306,6 +306,13 @@
     if (fullscreenController && fullscreenController.getState().active) fullscreenController.exit();
   }
 
+  /**
+   * Leaves an active fullscreen when the screen changes, unless it is marked to stay across screens.
+   */
+  function exitFullscreenOnScreenChange() {
+    if (fullscreenController && !fullscreenController.getState().keepsAcrossScreens) exitFullscreen();
+  }
+
   function nativeFullscreenElement() {
     const doc = root.document;
     return doc.fullscreenElement || doc.webkitFullscreenElement;
@@ -326,23 +333,39 @@
     if (exitNative) Promise.resolve(exitNative.call(doc)).catch(() => {});
   }
 
-  function wireFullscreenExitButton() {
+  function syncHomeFullscreenButtons() {
     const doc = root.document;
-    const button = doc.getElementById('btn-fullscreen-exit');
-    if (!button) return;
-    const syncButton = () => { button.hidden = !isAnyFullscreenActive(); };
-    button.addEventListener('click', exitAnyFullscreen);
-    if (fullscreenController) fullscreenController.onChange(syncButton);
-    doc.addEventListener('fullscreenchange', syncButton);
-    doc.addEventListener('webkitfullscreenchange', syncButton);
-    syncButton();
+    const enterButton = doc.getElementById('btn-fullscreen-enter');
+    const exitButton = doc.getElementById('btn-fullscreen-exit');
+    if (!enterButton || !exitButton) return;
+    const focusedElement = doc.activeElement;
+    const active = isAnyFullscreenActive();
+    enterButton.hidden = active || !root.LayoutMode.isMobile();
+    exitButton.hidden = !active;
+    if (focusedElement === enterButton && enterButton.hidden && !exitButton.hidden) exitButton.focus();
+    else if (focusedElement === exitButton && exitButton.hidden && !enterButton.hidden) enterButton.focus();
+  }
+
+  function wireHomeFullscreenButtons() {
+    const doc = root.document;
+    const enterButton = doc.getElementById('btn-fullscreen-enter');
+    const exitButton = doc.getElementById('btn-fullscreen-exit');
+    if (!enterButton || !exitButton) return;
+    exitButton.addEventListener('click', exitAnyFullscreen);
+    if (fullscreenController) {
+      enterButton.addEventListener('click', () => fullscreenController.enter({ keepAcrossScreens: true }));
+      fullscreenController.onChange(syncHomeFullscreenButtons);
+    }
+    doc.addEventListener('fullscreenchange', syncHomeFullscreenButtons);
+    doc.addEventListener('webkitfullscreenchange', syncHomeFullscreenButtons);
+    syncHomeFullscreenButtons();
   }
 
   function init() {
     wireMoreMenu();
     wireDockWheel();
     fullscreenController = wireFullscreen();
-    wireFullscreenExitButton();
+    wireHomeFullscreenButtons();
     relocateActionButtons();
     const toolbar = root.document.getElementById('toolbar');
     if (toolbar && typeof root.ResizeObserver === 'function') {
@@ -359,6 +382,7 @@
       }
       if (root.SheetStage) root.SheetStage.refitKeepingZoom();
       syncSheetInset();
+      syncHomeFullscreenButtons();
     });
   }
 
@@ -373,6 +397,6 @@
     setModeChip,
     decorateSheet,
     syncSheetInset,
-    exitFullscreen,
+    exitFullscreenOnScreenChange,
   };
 })(window);
