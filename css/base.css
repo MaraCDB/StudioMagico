@@ -179,6 +179,12 @@ body {
   padding: 12px 20px;
 }
 
+body:not(.mode-menu):not([class*="mode-editor-"]) .app-header {
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  padding-right: calc(20px + env(safe-area-inset-right, 0px));
+  padding-left: calc(20px + env(safe-area-inset-left, 0px));
+}
+
 .logo img {
   display: block;
   width: 40px;
@@ -621,11 +627,14 @@ body.modal-open {
 
   body:not(.mode-menu):not([class*="mode-editor-"]) .app-header {
     position: relative;
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-right: calc(16px + env(safe-area-inset-right, 0px));
+    padding-left: calc(16px + env(safe-area-inset-left, 0px));
   }
 
   body:not(.mode-menu) #btn-fullscreen-exit {
     position: absolute;
-    top: 14px;
+    top: calc(14px + env(safe-area-inset-top, 0px));
     right: max(16px, env(safe-area-inset-right, 0px));
   }
 

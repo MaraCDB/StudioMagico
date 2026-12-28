@@ -918,9 +918,22 @@ describe('fullscreen button on the home', () => {
     expect(ruleBody(css, 'body:not(.mode-menu) #btn-fullscreen-enter')).toMatch(/display:\s*none/);
     const exitRule = ruleBody(narrow, 'body:not(.mode-menu) #btn-fullscreen-exit');
     expect(exitRule).toMatch(/position:\s*absolute/);
-    expect(exitRule).toMatch(/top:\s*14px/);
+    expect(exitRule).toContain('top: calc(14px + env(safe-area-inset-top, 0px))');
     expect(exitRule).toContain('right: max(16px, env(safe-area-inset-right, 0px))');
     expect(ruleBody(narrow, 'body:not(.mode-menu):not([class*="mode-editor-"]) .app-header'))
       .toMatch(/position:\s*relative/);
+  });
+
+  test('CSS keeps the header of the other screens out of the phone camera area', () => {
+    const css = readCss('base');
+    const narrowQuery = '@media (max-width: 760px)';
+    const selector = 'body:not(.mode-menu):not([class*="mode-editor-"]) .app-header';
+    const wideRule = ruleBody(css.slice(0, css.indexOf(narrowQuery)), selector);
+    const narrowRule = ruleBody(mediaBlock(css, narrowQuery), selector);
+    [[wideRule, 12, 20], [narrowRule, 10, 16]].forEach(([rule, top, side]) => {
+      expect(rule).toContain(`padding-top: calc(${top}px + env(safe-area-inset-top, 0px))`);
+      expect(rule).toContain(`padding-right: calc(${side}px + env(safe-area-inset-right, 0px))`);
+      expect(rule).toContain(`padding-left: calc(${side}px + env(safe-area-inset-left, 0px))`);
+    });
   });
 });
