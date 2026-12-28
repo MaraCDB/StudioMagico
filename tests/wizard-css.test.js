@@ -68,6 +68,29 @@ describe('wizard stylesheet, page titles', () => {
   });
 });
 
+describe('wizard stylesheet, step 1 on the narrowest phones', () => {
+  const narrowQuery = '@media screen and (max-width: 329px)';
+  const narrowRule = '#wizard #step1 .nav-buttons .btn.ui-sticker';
+
+  test('both footer buttons give up side padding so they fit in one row at 320px', () => {
+    const [button] = ruleBodies(mediaBlock(wizardCss, narrowQuery).body, narrowRule);
+    expect(button).toMatch(/^\s*padding-inline:\s*8px;\s*$/);
+  });
+
+  test('the narrow rule comes after the phone rule it overrides', () => {
+    const phone = mediaBlock(wizardCss, mobileQuery);
+    expect(ruleBodies(phone.body, '#wizard :is(#step1, #step2) .nav-buttons .btn.ui-sticker')[0]).toMatch(
+      /padding:\s*10px 18px/
+    );
+    expect(mediaBlock(wizardCss, narrowQuery).start).toBeGreaterThan(phone.end);
+  });
+
+  test('the narrow block touches step 1 only', () => {
+    const selectors = [...mediaBlock(wizardCss, narrowQuery).body.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
+    expect(selectors).toEqual([narrowRule]);
+  });
+});
+
 describe('wizard stylesheet, step 3', () => {
   test('long text stays clipped inside its zone and inside the sheet', () => {
     expect(ruleBodies(wizardCss, '.mini-sheet-zone')[0]).toMatch(/overflow:\s*hidden/);

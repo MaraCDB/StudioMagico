@@ -647,6 +647,12 @@
   }
 }
 
+@media screen and (max-width: 329px) {
+  #wizard #step1 .nav-buttons .btn.ui-sticker {
+    padding-inline: 8px;
+  }
+}
+
 @media screen and (orientation: landscape) and (max-height: 500px) {
   #wizard .card-thumb {
     --ui-mini-sheet-height: 88px;
