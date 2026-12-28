@@ -91,6 +91,29 @@ describe('wizard stylesheet, step 1 on the narrowest phones', () => {
   });
 });
 
+describe('wizard stylesheet, step 3 on narrow phones', () => {
+  const narrowQuery = '@media screen and (max-width: 359px)';
+  const footerRule = '#wizard #step3 .nav-buttons';
+  const buttonRule = '#wizard #step3 .nav-buttons .btn.ui-sticker';
+
+  test('the footer and its buttons give up side space so the start label stays inside its button', () => {
+    const narrow = mediaBlock(wizardCss, narrowQuery).body;
+    expect(ruleBodies(narrow, footerRule)[0]).toMatch(/^\s*padding-inline:\s*8px;\s*gap:\s*8px;\s*$/);
+    expect(ruleBodies(narrow, buttonRule)[0]).toMatch(/^\s*padding-inline:\s*8px;\s*gap:\s*6px;\s*$/);
+  });
+
+  test('the narrow block comes after the phone block it overrides', () => {
+    const phone = mediaBlock(wizardCss, mobileQuery);
+    expect(ruleBodies(phone.body, buttonRule)[0]).toMatch(/padding:\s*10px 18px/);
+    expect(mediaBlock(wizardCss, narrowQuery).start).toBeGreaterThan(phone.end);
+  });
+
+  test('the narrow block touches step 3 only', () => {
+    const selectors = [...mediaBlock(wizardCss, narrowQuery).body.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
+    expect(selectors).toEqual([footerRule, buttonRule]);
+  });
+});
+
 describe('wizard stylesheet, step 3', () => {
   test('long text stays clipped inside its zone and inside the sheet', () => {
     expect(ruleBodies(wizardCss, '.mini-sheet-zone')[0]).toMatch(/overflow:\s*hidden/);

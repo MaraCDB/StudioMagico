@@ -647,6 +647,18 @@
   }
 }
 
+@media screen and (max-width: 359px) {
+  #wizard #step3 .nav-buttons {
+    padding-inline: 8px;
+    gap: 8px;
+  }
+
+  #wizard #step3 .nav-buttons .btn.ui-sticker {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+}
+
 @media screen and (max-width: 329px) {
   #wizard #step1 .nav-buttons .btn.ui-sticker {
     padding-inline: 8px;
